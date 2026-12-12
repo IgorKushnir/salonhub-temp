@@ -1,0 +1,5 @@
+{
+  "extends": "@salonhub/tsconfig/library.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["src", "messages", "vitest.config.ts"]
+}
