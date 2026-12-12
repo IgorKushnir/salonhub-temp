@@ -1,0 +1,25 @@
+{
+  "name": "salonhub",
+  "private": true,
+  "packageManager": "pnpm@9.12.3",
+  "engines": { "node": ">=22", "pnpm": ">=9" },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean && rimraf node_modules",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md,yml}\"",
+    "docker:up": "docker compose -f docker/compose.yml up -d",
+    "docker:down": "docker compose -f docker/compose.yml down",
+    "spec": "openspec"
+  },
+  "devDependencies": {
+    "@fission-ai/openspec": "^2.4.0",
+    "prettier": "^3.4.0",
+    "rimraf": "^6.0.0",
+    "turbo": "^2.5.0",
+    "typescript": "^5.9.0"
+  }
+}
