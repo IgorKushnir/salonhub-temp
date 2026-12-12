@@ -25,7 +25,7 @@ The system SHALL require either a template or a custom name, and MUST reject a p
 - **THEN** validation fails
 
 ### Requirement: Price rules
-The system SHALL require a price greater than 0 for `FIXED` and `FROM`, and MUST ignore or reject a price for `FREE`. Money MUST be stored as integer minor units with a business currency.
+The system SHALL require a price greater than 0 for `FIXED` and `FROM`, and MUST ignore or reject a price for `FREE`. Money MUST be stored as integer minor units, in the business's currency (currently `UAH`).
 
 #### Scenario: Free with price
 - **WHEN** type is `FREE` and price is 500

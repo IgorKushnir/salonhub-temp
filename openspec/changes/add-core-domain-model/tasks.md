@@ -3,7 +3,7 @@
 ## 1. Shared foundations
 
 - [ ] 1.1 Move the locale tuple (`en`, `ua`) and `Locale` type to `packages/shared`, re-export it from `packages/internationalization`; verify `pnpm typecheck` and the existing i18n tests still pass
-- [ ] 1.2 Add `schemas/common.ts` (uuid, E.164 phone, lower-cased email, slug, ISO datetime, `YYYY-MM-DD` date, `HH:mm` time, money in minor units + currency, geo point, locale-name map, IANA timezone) with `common.test.ts` covering valid and invalid values for each primitive
+- [ ] 1.2 Add `schemas/common.ts` (uuid, `SUPPORTED_CURRENCIES = ['UAH']` and currency code, E.164 phone, lower-cased email, slug, ISO datetime, `YYYY-MM-DD` date, `HH:mm` time, money in minor units + currency, geo point, locale-name map, IANA timezone) with `common.test.ts` covering valid and invalid values for each primitive
 - [ ] 1.3 Add `types/` helpers (`Paginated<T>`, `ApiError`, `Id`) and export `schemas` and `types` from the `@salonhub/shared` root; verify `pnpm --filter @salonhub/shared build` emits CJS, ESM and `.d.ts`, and that the root bundle imports no React or Nest code
 
 ## 2. Identity and sessions
@@ -42,13 +42,27 @@
 - [ ] 7.2 Add DTO classes per domain under `apps/api/src/<domain>/dto/` extending `createZodDto(...)` from the shared schemas (create, update, query and response); verify `pnpm --filter @salonhub/api typecheck` and a test that every DTO exposes its schema
 - [ ] 7.3 Wire `apps/api` tests: replace the placeholder `test` script with Vitest (or the repo's test runner) and verify `pnpm test` runs the API tests
 
-## 8. Persistence handoff and docs
+## 8. Persistence (TypeORM, PostgreSQL, PostGIS)
 
-- [ ] 8.1 Write `docs/data-model.md`: entity list, unique indexes, the `btree_gist` exclusion constraint SQL from design.md, PostGIS geography column, denormalized aggregates; verify the SQL parses with `psql` against the docker Postgres (`docker/compose.yml`) once and record the result
-- [ ] 8.2 Update `CLAUDE.md` with a short note on `snake_case` wire format, money in minor units, and "types are inferred from schemas; DTOs extend `createZodDto`"; verify the rules read consistently with the existing ones
+- [ ] 8.1 Switch `docker/compose.yml` to a PostGIS image, add `typeorm`, `@nestjs/typeorm`, `pg` to `apps/api`; verify `docker compose up -d` is healthy and `SELECT postgis_version()` works
+- [ ] 8.2 Add `src/database/data-source.ts`, `DatabaseModule` (`synchronize: false`) and scripts `migration:run`, `migration:revert`, `migration:generate`; verify `migration:run` succeeds on an empty database and is a no-op the second time
+- [ ] 8.3 Add entities and a migration for identity tables (`users`, `auth_identities`, `otp_codes`, `sessions`) with unique constraints; verify a DB integration test for duplicate email, phone and (provider, subject)
+- [ ] 8.4 Add entities and migration for `cities`, `districts`, `businesses` (owner FK, no uniqueness on owner, currency, slug unique), `business_locations` (unique `business_id`, geography point, GiST index), working hours, media, moderation events; verify tests for duplicate slug, a user owning two businesses, a second location rejected and a radius query
+- [ ] 8.5 Add entities and migration for catalog (`categories`, `procedure_groups`, `procedure_templates` with jsonb names) and `procedures` with `CHECK` constraints from shared enums; verify tests for sibling slug uniqueness and price/type check
+- [ ] 8.6 Add entities and migration for `employees` (partial unique index: one `OWNER` per business), invites, `employee_procedures`, shifts, shift templates, time off, `clients` (partial unique phone/email per business); verify tests for second owner and duplicate client phone
+- [ ] 8.7 Add entities and a hand-written migration for `appointments` with `btree_gist` and the exclusion constraint (`WHERE status <> 'CANCELLED'`); verify tests for overlap, back-to-back after buffer, cancelled frees slot, and two concurrent inserts where exactly one succeeds
+- [ ] 8.8 Add entities and migration for `reminder_settings`, `notifications`, `reviews` (unique appointment), `favorites`; verify tests for duplicate review and favorite, and FK refusal when deleting an employee with appointments
+- [ ] 8.9 Map Postgres errors (`23505` unique, `23P01` exclusion, `23503` FK) to HTTP 409 Conflict via an exception filter; verify a unit test per code
+- [ ] 8.10 Add an idempotent seed for cities and a minimal catalog; verify running the seed twice leaves the same row counts
+- [ ] 8.11 Verify no schema drift: after `migration:run`, `migration:generate` reports no changes; add `test:db` script and run it against the docker database
 
-## 9. Integration check
+## 9. Docs
 
-- [ ] 9.1 Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build` from the repo root and verify all tasks succeed
-- [ ] 9.2 Import `@salonhub/shared` from `apps/api` (CJS) and `apps/web` (ESM) with a smoke test each, verifying the same schema parses a sample business in both
-- [ ] 9.3 Run `openspec validate add-core-domain-model --strict` and verify it reports no errors
+- [ ] 9.1 Write `docs/data-model.md`: entity overview, key constraints (exclusion SQL, partial indexes), money and currency, how to add a currency, how to create and run a migration; verify every documented command runs as written
+- [ ] 9.2 Update `CLAUDE.md` with: `snake_case` wire format and entity properties, money in minor units, types inferred from schemas, DTOs extend `createZodDto`, never use `synchronize`, every schema change needs a migration; verify the rules read consistently with the existing ones
+
+## 10. Integration check
+
+- [ ] 10.1 Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` from the repo root and the `test:db` suite; verify all succeed
+- [ ] 10.2 Import `@salonhub/shared` from `apps/api` (CJS) and `apps/web` (ESM) with a smoke test each, verifying the same schema parses a sample business in both
+- [ ] 10.3 Run `openspec validate add-core-domain-model --strict` and verify it reports no errors

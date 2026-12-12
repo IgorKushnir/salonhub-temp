@@ -37,7 +37,7 @@ The system SHALL guarantee that no two non-cancelled appointments of the same em
 - **THEN** its time range can be booked again
 
 ### Requirement: Snapshot of price and duration
-The system SHALL copy price, duration and buffer onto the appointment at booking time. Later changes to the procedure or employee overrides MUST NOT alter existing appointments.
+The system SHALL copy price, currency, duration and buffer onto the appointment at booking time. Later changes to the procedure or employee overrides MUST NOT alter existing appointments.
 
 #### Scenario: Price changes later
 - **WHEN** a procedure price changes after booking

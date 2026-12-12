@@ -7,7 +7,7 @@ Defines a business (a salon or a solo master) as the unit clients discover and b
 ## ADDED Requirements
 
 ### Requirement: Business contract
-The system SHALL define a business with id, owner (a user), type (`SALON` or `MASTER`), name, unique slug, description, category, status, phones, social links, booking settings, `rating_avg`, `reviews_count` and timestamps. Slug MUST be lowercase letters, digits and hyphens, and unique across all businesses.
+The system SHALL define a business with id, owner (a user), type (`SALON` or `MASTER`), name, unique slug, description, category, status, phones, social links, currency, booking settings, `rating_avg`, `reviews_count` and timestamps. Slug MUST be lowercase letters, digits and hyphens, and unique across all businesses.
 
 #### Scenario: Valid slug
 - **WHEN** a business is created with slug `nails-by-anna`
@@ -20,6 +20,17 @@ The system SHALL define a business with id, owner (a user), type (`SALON` or `MA
 #### Scenario: Duplicate slug
 - **WHEN** a second business uses an existing slug
 - **THEN** the operation is rejected as a conflict
+
+### Requirement: Owner with several businesses
+The system SHALL allow one user to own any number of businesses. Each business has exactly one owner, and the same user MUST be able to switch between their businesses and manage each one independently, with separate staff, procedures and clients.
+
+#### Scenario: Second business
+- **WHEN** a user who already owns a salon creates another business
+- **THEN** both exist and appear in that user's list of businesses
+
+#### Scenario: Separate data
+- **WHEN** the user adds a client in one business
+- **THEN** that client is not visible in the other business
 
 ### Requirement: Business status lifecycle
 The system SHALL restrict business status to `DRAFT`, `PENDING_REVIEW`, `PUBLISHED`, `REJECTED` and `HIDDEN`, with these transitions only: `DRAFT→PENDING_REVIEW`, `PENDING_REVIEW→PUBLISHED`, `PENDING_REVIEW→REJECTED`, `REJECTED→PENDING_REVIEW`, `PUBLISHED→HIDDEN`, `HIDDEN→PUBLISHED`. New businesses start as `DRAFT`.
@@ -56,6 +67,17 @@ The system SHALL hold per-business `booking_min_lead_minutes` (integer ≥ 0, de
 #### Scenario: Too far ahead
 - **WHEN** horizon is 60 days and a client books a slot 90 days away
 - **THEN** the booking is rejected
+
+### Requirement: Business currency
+The system SHALL store a currency code (ISO 4217) on each business. Only currencies in the supported list are accepted, which currently contains `UAH` only, and the default is `UAH`.
+
+#### Scenario: Default
+- **WHEN** a business is created without a currency
+- **THEN** its currency is `UAH`
+
+#### Scenario: Unsupported currency
+- **WHEN** a business is created with currency `USD`
+- **THEN** validation fails
 
 ### Requirement: Business timezone
 The system SHALL store an IANA timezone for each business (default `Europe/Kyiv`) and interpret working hours, shifts and time-of-day values in that zone when converting to instants.

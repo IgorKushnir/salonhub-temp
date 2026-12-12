@@ -3,7 +3,7 @@
 ## Context
 
 - `packages/shared` already exposes a framework-free root entry (`src/index.ts` → `types`, `schemas`) built with tsup to CJS and ESM, and React-only subpaths (`./components`, `./queries`) consumed as source. Today it holds only a sample `loginSchema` and `HealthResponse`.
-- `apps/api` is NestJS 12 (CommonJS, `moduleResolution: Node`) and imports types from `@salonhub/shared` through the built `dist`. It has no DTOs, validation pipe, ORM or database yet.
+- `apps/api` is NestJS 12 (CommonJS, `moduleResolution: Node`) and imports types from `@salonhub/shared` through the built `dist`. It has no DTOs, validation pipe, ORM or database yet. `docker/compose.yml` runs `postgres:17-alpine`, which has no PostGIS.
 - Web (Next.js) and a future mobile app must consume the same contracts. The repo rule is: validation schemas are Zod, in `packages/shared/schemas`; types are inferred from them; non-schema types live in `packages/shared/types`.
 - Supported locales are `en` and `ua`, defined in `packages/internationalization`. See `proposal.md` for motivation and `specs/` for requirements.
 
@@ -13,10 +13,10 @@
 - One Zod schema per entity and per operation shape, with every TypeScript type inferred from it.
 - Backend DTOs that cannot drift from the schemas.
 - Contracts usable from React Native/mobile: no Node, DOM, React or Nest imports in the root entry.
-- Write down cross-field and cross-entity rules in a form the persistence layer can implement (notably the exclusion constraint).
+- Write down cross-field and cross-entity rules and implement the ones that must live in the database (notably the exclusion constraint) as migrations.
 
 **Non-Goals:**
-- Choosing an ORM, writing migrations or running a database. Those are the next change.
+- Query/repository services, controllers and business logic beyond what the persistence layer needs.
 - HTTP endpoints, controllers, auth guards, UI.
 - Enforcing rules that need data access (slug uniqueness, status transitions needing current state, performer-of-procedure checks). Schemas validate shape and local invariants; services enforce the rest.
 
@@ -50,8 +50,8 @@ Everything above is exported from `@salonhub/shared` (the tsup-built root). Zod 
 ### 7. Cross-field rules use `superRefine`; cross-entity rules are documented
 Local invariants (end after start, price vs. price type, contact required, district belongs to city when both ids are given with their parent) are in schemas with `superRefine`, producing issues with a path to the offending field. Status transitions are exported as a pure `canTransition(from, to)` plus a transition map, shared by clients and the API.
 
-### 8. Double-booking guarantee is a database constraint, specified here
-The persistence layer MUST create, on `appointments`:
+### 8. Double-booking guarantee is a database constraint
+A migration creates, on `appointments`:
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
@@ -62,19 +62,35 @@ Half-open ranges let a booking start exactly when the previous buffer ends. Canc
 - *Alternative:* app-level locking or a serializable check-then-insert. Rejected: still racy across instances.
 - Consider whether `NO_SHOW` and `COMPLETED` should keep blocking their range; yes, they stay in the constraint (they occurred in that time).
 
-### 9. Other data-layer hints recorded for the persistence change
+### 9. Database rules implemented in migrations
 - `businesses.slug` unique; `employees` partial unique index so a business has one `OWNER`; `reviews.appointment_id` unique; `favorites (user_id, business_id)` unique; `auth_identities (provider, provider_subject)` unique; `clients (business_id, phone)` and `(business_id, email)` partial unique indexes.
-- `business_locations.geo` is PostGIS `geography(Point, 4326)`; the contract uses `{ lng, lat }`.
+- `business_locations.business_id` unique (one address per business); `businesses.owner_id` is a plain foreign key, so one user may own many businesses.
+- `business_locations.geo` is PostGIS `geography(Point, 4326)` with a GiST index; the contract uses `{ lng, lat }`.
 - Tokens and OTPs are stored as hashes only; `password_hash` uses a memory-hard hash (argon2id).
 - `rating_avg` and `reviews_count` are denormalized on `businesses`, updated in the same transaction as the review write.
 
-### 10. Polymorphic media is validated, not foreign-keyed
+### 10. TypeORM with explicit migrations
+- Entities live in `apps/api/src/database/entities`, one file per table, with decorators (so `shared` stays decorator-free). Entity property names are `snake_case` so they equal the wire format and no mapper is needed.
+- `synchronize` is always `false`. Migrations are SQL-first TypeScript files in `src/database/migrations`, generated with `typeorm migration:generate` where the ORM can express the change and written by hand where it cannot (`EXCLUDE` constraint, `btree_gist`/`postgis` extensions, partial unique indexes, GiST index). Every migration has a working `down`.
+- A `data-source.ts` serves both the Nest app and the TypeORM CLI. The CLI runs against compiled output (`dist`) so no `ts-node` is needed; scripts: `migration:run`, `migration:revert`, `migration:generate`, `seed`.
+- Enums are stored as PostgreSQL native enums or `text` with `CHECK` constraints generated from the shared enum arrays; chosen: `text` + `CHECK`, because altering native enums in migrations is painful.
+- Integration tests run against the docker Postgres (`DATABASE_URL`), in a separate `test:db` script so the default `pnpm test` needs no database.
+- *Alternatives:* Prisma or Drizzle (better typing, but TypeORM was chosen by the team, and Nest integration is first-class); `synchronize: true` (rejected: unsafe and cannot create the exclusion constraint).
+- `docker/compose.yml` switches to a PostGIS image (`postgis/postgis:17-3.5-alpine`).
+
+### 11. Money and currency
+Amounts are integers in minor units (kopiykas for UAH). Currency is an ISO 4217 code stored on the business (`businesses.currency`, default `UAH`) and copied onto procedures' effective price and appointments at booking time. The supported set is a single exported array, `SUPPORTED_CURRENCIES = ['UAH']`; the schema validates against it, so adding a currency is a one-line change plus its display formatting. No exchange rates or multi-currency carts.
+
+### 12. One owner, many businesses; one address per business
+The owner is a user (`businesses.owner_id`) and may own any number of businesses; each business has its own `OWNER` employee row. A business has exactly one location (`business_locations.business_id` unique), required before review.
+
+### 13. Polymorphic media is validated, not foreign-keyed
 `media (owner_type, owner_id)` cannot have a DB foreign key. The schema validates owner type against kind; the service verifies the owner exists. 
 
 ## Risks / Trade-offs
 
 - [Scope: ~25 entities in one change] → Tasks are grouped by domain area so they can land as separate commits; each group ends green on typecheck and tests.
-- [Contracts get ahead of the database and need rework] → Keep the persistence change next and treat any schema/column mismatch as a change to both; the specs are the shared source of truth.
+- [Contract and table drift] → A DB integration test inserts a sample of every contract-valid entity, and migrations are checked by running `migration:run` then `migration:generate` to confirm no pending diff.
 - [`snake_case` on the wire is un-idiomatic in TypeScript] → Accepted for traceability; a mapper can be added at the client boundary without changing schemas.
 - [i18n locale list duplicated] → Single source in `packages/shared`, re-exported by `internationalization`; add a test that catalog name schemas require every locale.
 - [Home-grown Zod DTO helper] → Tiny and tested; replace with `nestjs-zod` once it supports Nest 12.
@@ -83,9 +99,8 @@ Half-open ranges let a booking start exactly when the previous buffer ends. Canc
 
 ## Migration Plan
 
-Nothing to migrate: there is no data and no consumer yet. Rollout is additive in `packages/shared` and `apps/api`; rollback is reverting the commit(s). The persistence change will add migrations separately.
+There is no existing data. Rollout is additive in `packages/shared` and `apps/api`; developers run `docker compose up` (new PostGIS image; existing local volumes from the old image should be recreated) and `pnpm --filter @salonhub/api migration:run`. Rollback is `migration:revert` plus reverting the commits.
 
 ## Open Questions
 
-- Should a business be able to have several locations (chains)? Specs assume one for now; the schema keeps `business_locations` as its own entity so that can change without breaking ids.
-- Currency: assume `UAH` as the default and a per-business currency code; confirm before pricing UI.
+None blocking. Resolved with the team: persistence is included here, an owner may have several businesses, a business has exactly one address, and `UAH` is the only currency for now (kept extensible).

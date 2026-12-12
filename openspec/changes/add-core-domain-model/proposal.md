@@ -15,7 +15,10 @@ SalonHub has a working monorepo but no business domain yet. Web, mobile and the 
   - one review per appointment;
   - business status lifecycle `DRAFT → PENDING_REVIEW → PUBLISHED | REJECTED`, plus `HIDDEN`.
 - Catalog and city names are i18n (`en`, `ua`) with an SEO slug, matching the existing `packages/internationalization` locales.
-- Not in scope: ORM choice, migrations, endpoints/controllers, UI, payment, and the notification delivery providers. The entity and constraint definitions here are the input to a follow-up persistence change.
+- Add persistence with TypeORM on PostgreSQL (with PostGIS): entities for every table, versioned migrations (no schema synchronization), the double-booking exclusion constraint, other database-level uniqueness rules, and idempotent seeds for cities and the catalog.
+- A user can own several businesses; each business is one salon with exactly one address.
+- Money is stored in integer minor units with a currency code. `UAH` is the only supported currency for now, but the currency is a field, not a hard-coded assumption.
+- Not in scope: endpoints/controllers, UI, payment, and the notification delivery providers.
 
 ## Capabilities
 
@@ -23,6 +26,7 @@ SalonHub has a working monorepo but no business domain yet. Web, mobile and the 
 - `identity-sessions`: users, Google/Apple auth identities, OTP codes, sessions and refresh tokens.
 - `business-profile`: business (salon or solo master) profile, status lifecycle, booking settings, working hours, and moderation audit events.
 - `business-locations`: cities, districts and a business's physical location with geo point.
+- `data-persistence`: migrations, database-enforced integrity rules, PostGIS geography, and seed data.
 - `media-assets`: polymorphic images (logo, cover, gallery, avatar) with storage key and variants.
 - `service-catalog`: categories → procedure groups → procedure templates, with i18n names and SEO slugs.
 - `business-procedures`: procedures a business offers (duration, buffer, price, price type, online booking, status).
@@ -42,4 +46,7 @@ SalonHub has a working monorepo but no business domain yet. Web, mobile and the 
 - `packages/shared`: new `src/schemas/*`, `src/types/*` (root entry stays React-free so mobile and the API can import it). `zod` is already a dependency of `shared`.
 - `apps/api`: new DTO classes and a validation pipe; adds a small in-repo `createZodDto` helper and `ZodValidationPipe` (no new runtime dependency; see design.md).
 - `packages/internationalization`: the `en`/`ua` locale tuple moves to `shared` (framework-free) and is re-exported here; no message changes expected.
-- Follow-up changes depend on this one: database persistence (ORM, migrations, exclusion constraint, PostGIS), auth endpoints, booking engine.
+- `apps/api`: adds `typeorm`, `@nestjs/typeorm`, `pg`; entities, migrations, data source and seed under `src/database/`; migration scripts in `package.json`.
+- `docker/compose.yml`: Postgres image changes to one that includes PostGIS.
+- `.env.example`: `DATABASE_URL` is now used (already present).
+- Follow-up changes depend on this one: auth endpoints, booking engine (slot search), business and catalog endpoints.

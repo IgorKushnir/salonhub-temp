@@ -18,7 +18,7 @@ The system SHALL define cities with i18n names (`en`, `ua`) and a unique URL slu
 - **THEN** validation fails
 
 ### Requirement: Business location
-The system SHALL store a business location with address text, optional `place_id`, city, optional district, geo point (longitude, latitude) and an optional directions note. A business MUST have at most one location in this version, and the district, when present, MUST belong to the chosen city.
+The system SHALL store a business location with address text, optional `place_id`, city, optional district, geo point (longitude, latitude) and an optional directions note. A business is one salon and MUST have exactly one location once it leaves `DRAFT` (a draft may have none yet), and never more than one. The district, when present, MUST belong to the chosen city.
 
 #### Scenario: District of another city
 - **WHEN** a location's district belongs to Lviv but its city is Kyiv
@@ -27,6 +27,10 @@ The system SHALL store a business location with address text, optional `place_id
 #### Scenario: Invalid coordinates
 - **WHEN** latitude is 120
 - **THEN** validation fails
+
+#### Scenario: Second location
+- **WHEN** a business that already has a location gets another
+- **THEN** the operation is rejected as a conflict
 
 ### Requirement: Publishing requires a location
 The system SHALL refuse to submit a business for review while it has no location.

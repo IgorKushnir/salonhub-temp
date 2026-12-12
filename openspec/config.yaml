@@ -9,15 +9,16 @@ schema: spec-driven
 #     Designs and tasks must cover Windows, macOS, and Linux
 #     Write all artifacts in Spanish
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  specs:
+    - Keep spect human-readable - first of all spec should  bee logical story about feature (technical details could be moved to separate section). Test scenarios should be separate section and should be addition to story - not replacement
+    - "Break story into parts: creation, edit, deletion, listing, preview details, additional actions (like export, import, etc.) and group test scenarios by parts."
+    - If it's possible - create separate spec for each part of story and make links between them.
+    - "Nest every part spec under one entity folder: openspec/specs/<entity>/<capability>/spec.md. The entity folder is the singular name (client, clinician, guardian, service, tag). Each part stays in its own capability folder (clients for creation, then client-editing, client-deletion, client-listing, client-preview, client-import, client-export, and the same pattern for other entities). Do not add a new part as a sibling of the entity folder. Link a part in another entity with a path that leaves this folder, for example ../../guardian/guardians/spec.md. The docs site lists those capability folders as child pages of the entity."
+    - If you have list of fields, settings, etc. - show it as unordered list with clear explanation for each item instead of inline text.
+  tasks:
+    - Keep related tasks as one - no need to craete many related tasks, that block each other. Easier to create two tasks - for Frontend and Bakend, that will completely implement feature (for example, create new entity - CRUD for BE and create/display/edit/delete for FE). But if there is too many different changes - it's OK to have more, than two tasks.
+    - Each task should have text description, required changes and acceptance criteria. Acceptance criteria should be specific and measurable.
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
