@@ -1,0 +1,43 @@
+# SalonHub
+
+pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `openspec/`.
+
+- `apps/web` — Next.js (Turbopack) + Tailwind v4
+- `apps/api` — NestJS
+- `packages/shared` — shared components, queries, schemas, types
+- `packages/internationalization` — EN/UA JSON messages, locales and localized routes
+- `packages/tokens` — design tokens (`theme.css` is the Tailwind theme)
+- `packages/api-client` — typed fetch client
+
+## Frontend rules
+
+### Styling
+- Always use tokens from the Tailwind theme (`packages/tokens/theme.css`): `primary-*`, `secondary-*`, `text-text-primary`, `text-text-secondary`. No hard-coded hex values, arbitrary colors (`bg-[#...]`) or raw palette classes like `bg-purple-600`.
+- If a needed token is missing, add it to `theme.css` first, then use it.
+
+### Components
+- Use components from `packages/shared/components`. Check there before writing UI.
+- If none fits, create the component there (not inline in the app) so it is reusable.
+- Every component gets tests (colocated, `*.test.tsx`).
+
+### API requests
+- Use TanStack Query for all API requests.
+- Put queries and mutations in `packages/shared/queries`. Do not call `useQuery`/`useMutation` directly in app code.
+
+### Validation and types
+- Validation schemas are written with Zod and live in `packages/shared/schemas`.
+- Extract types from schemas (`z.infer<typeof schema>`) whenever possible instead of declaring them by hand.
+- Types that are not derived from schemas live in `packages/shared/types`. Reuse them; do not redeclare.
+
+### Forms
+- Use react-hook-form with the Zod schema (via the zod resolver).
+- Use controlled inputs: pass `value` explicitly or use `register`.
+- Avoid the `Controller` component and the `control` prop where possible.
+
+### Internationalization
+- All user-facing text goes through `next-intl` and the JSON messages in `packages/internationalization/messages`. No hard-coded strings in components.
+- Add every new key to both `en.json` and `ua.json` (a test fails if the key sets differ).
+- Use `Link`, `useRouter`, `usePathname` and `getPathname` from `@/i18n/navigation`, never `next/link` or `next/navigation` for internal links, so URLs stay localized and typed.
+- New localized routes: add the pathname (with its EN and UA variants) to `routing.pathnames` in `packages/internationalization/src/index.ts`, e.g. `/en/kyiv/salons` and `/ua/kyiv/salony`. Pages live under `app/[locale]/` and call `setRequestLocale(locale)`.
+- Add `alternates` metadata with `localizedAlternates()` from `@/lib/seo` on public pages (canonical + hreflang).
+- URL prefix for Ukrainian is `ua`; `<html lang>` and hreflang use `uk` (`htmlLang` map).

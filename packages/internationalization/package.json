@@ -1,0 +1,26 @@
+{
+  "name": "@salonhub/internationalization",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./messages/en.json": "./messages/en.json",
+    "./messages/ua.json": "./messages/ua.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .turbo"
+  },
+  "dependencies": {
+    "next-intl": "^4.0.0"
+  },
+  "devDependencies": {
+    "@salonhub/eslint-config": "workspace:*",
+    "@salonhub/tsconfig": "workspace:*",
+    "eslint": "^9.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}

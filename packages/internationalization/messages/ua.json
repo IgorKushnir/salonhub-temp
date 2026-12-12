@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "SalonHub",
+    "description": "Знайдіть салони краси поруч із вами"
+  },
+  "home": {
+    "title": "SalonHub",
+    "subtitle": "Next.js + Turbopack + Tailwind працює.",
+    "primaryAction": "Основна",
+    "secondaryAction": "Додаткова",
+    "browse": "Салони у Києві"
+  },
+  "salons": {
+    "title": "Салони у місті {city}",
+    "description": "Каталог салонів краси у місті {city}"
+  },
+  "language": {
+    "label": "Мова",
+    "en": "English",
+    "ua": "Українська"
+  }
+}

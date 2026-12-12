@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+@import '@salonhub/tokens/theme.css';
+@source '../../../../packages/shared/src';
+
+@layer base {
+  body {
+    @apply bg-white text-text-primary antialiased;
+  }
+  a {
+    @apply text-primary hover:text-primary-700;
+  }
+}

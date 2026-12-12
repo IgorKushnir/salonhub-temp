@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "title": "SalonHub",
+    "description": "Find beauty salons near you"
+  },
+  "home": {
+    "title": "SalonHub",
+    "subtitle": "Next.js + Turbopack + Tailwind is running.",
+    "primaryAction": "Primary",
+    "secondaryAction": "Secondary",
+    "browse": "Browse salons in Kyiv"
+  },
+  "salons": {
+    "title": "Salons in {city}",
+    "description": "Browse beauty salons in {city}"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "ua": "Українська"
+  }
+}
