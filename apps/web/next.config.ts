@@ -8,7 +8,6 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@salonhub/shared',
     '@salonhub/tokens',
-    '@salonhub/api-client',
     '@salonhub/internationalization',
   ],
 };

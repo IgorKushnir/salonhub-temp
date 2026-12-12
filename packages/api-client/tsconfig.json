@@ -1,4 +1,0 @@
-{
-  "extends": "@salonhub/tsconfig/library.json",
-  "include": ["src"]
-}

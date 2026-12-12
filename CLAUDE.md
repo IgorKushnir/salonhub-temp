@@ -7,7 +7,6 @@ pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `op
 - `packages/shared` — shared components, queries, schemas, types
 - `packages/internationalization` — EN/UA JSON messages, locales and localized routes
 - `packages/tokens` — design tokens (`theme.css` is the Tailwind theme)
-- `packages/api-client` — typed fetch client
 
 ## Frontend rules
 
@@ -23,7 +22,7 @@ pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `op
 ### API requests
 - Use TanStack Query for all API requests.
 - Put queries and mutations in `packages/shared/queries`. Do not call `useQuery`/`useMutation` directly in app code.
-- HTTP goes through the axios service in `packages/shared/src/api` (import from `@salonhub/shared/api`). Never use `fetch` or a raw `axios` import for API calls, and don't use `packages/api-client` (legacy).
+- HTTP goes through the axios service in `packages/shared/src/api` (import from `@salonhub/shared/api`). Never use `fetch` or a raw `axios` import for API calls.
   - In queries/mutations, get the client with `useApi()` (from `ApiProvider`) and call `api.get<T>(url)`, `api.post<T>(url, body)`, etc. They resolve to the response body.
   - Auth is a Bearer token: the client adds `Authorization: Bearer <token>` from `getToken`. The web app's client and token store live in `apps/web/src/lib/api.ts` (`apiClient`, `tokenStore`); after login call `tokenStore.set(token)`, on logout `tokenStore.clear()`. Never add the header by hand.
   - Errors are thrown as `ApiError` (`status`, `code`, `data`, `isUnauthorized`); a 401 triggers `onUnauthorized`.
