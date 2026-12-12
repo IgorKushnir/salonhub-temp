@@ -12,7 +12,8 @@
       "require": "./dist/index.js"
     },
     "./components": "./src/components/index.ts",
-    "./queries": "./src/queries/index.ts"
+    "./queries": "./src/queries/index.ts",
+    "./api": "./src/api/index.ts"
   },
   "files": [
     "dist"
@@ -47,6 +48,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "axios": "^1.22.0",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

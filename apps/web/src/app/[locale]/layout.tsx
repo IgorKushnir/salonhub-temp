@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { Providers } from '@/components/Providers';
 import '../globals.css';
 
 export function generateStaticParams() {
@@ -28,10 +29,12 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     <html lang={htmlLang[locale]}>
       <body>
         <NextIntlClientProvider>
-          <header className="mx-auto flex max-w-2xl justify-end p-4">
-            <LocaleSwitcher />
-          </header>
-          {children}
+          <Providers>
+            <header className="mx-auto flex max-w-2xl justify-end p-4">
+              <LocaleSwitcher />
+            </header>
+            {children}
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -22,21 +22,29 @@ SalonHub has a working monorepo but no business domain yet. Web, mobile and the 
 
 ## Capabilities
 
+Specs are nested as `<entity>/<capability>`, one capability per part of the entity's story (creation, editing, deletion, listing, preview, extra actions). Parts are linked to each other. Only the parts the product actually needs are created.
+
 ### New Capabilities
-- `identity-sessions`: users, Google/Apple auth identities, OTP codes, sessions and refresh tokens.
-- `business-profile`: business (salon or solo master) profile, status lifecycle, booking settings, working hours, and moderation audit events.
-- `business-locations`: cities, districts and a business's physical location with geo point.
-- `data-persistence`: migrations, database-enforced integrity rules, PostGIS geography, and seed data.
-- `media-assets`: polymorphic images (logo, cover, gallery, avatar) with storage key and variants.
-- `service-catalog`: categories → procedure groups → procedure templates, with i18n names and SEO slugs.
-- `business-procedures`: procedures a business offers (duration, buffer, price, price type, online booking, status).
-- `staff-management`: employees, roles, invites, and which procedures each employee performs (with overrides).
-- `staff-scheduling`: employee shifts, weekly shift templates and time off.
-- `client-records`: per-business CRM client records.
-- `appointment-booking`: appointments, statuses, source, and the no-double-booking guarantee.
-- `appointment-reminders`: per-business reminder settings and the notification outbox/log.
-- `business-reviews`: ratings, text, business replies and aggregate rating on the business.
-- `business-favorites`: users saving businesses.
+- `user/`: `users` (registration), `user-editing`, `user-preview`.
+- `auth-identity/`: `auth-identities` (Google/Apple sign-in links).
+- `otp-code/`: `otp-codes` (issue and verify one-time codes).
+- `session/`: `sessions` (login sessions and refresh-token rotation).
+- `business/`: `businesses` (creation), `business-editing`, `business-status` (draft → published lifecycle), `business-listing`, `business-preview`.
+- `moderation-event/`: `moderation-events` (admin decision log).
+- `working-hour/`: `working-hours`.
+- `city/`: `cities`; `district/`: `districts`.
+- `location/`: `locations` (one address per business), `location-editing`, `location-search`.
+- `media/`: `media-uploads`, `media-editing`, `media-previews`.
+- `category/`: `categories`, `category-listing`; `procedure-group/`: `procedure-groups`; `procedure-template/`: `procedure-templates`.
+- `procedure/`: `procedures` (creation), `procedure-editing`, `procedure-deletion`, `procedure-listing`.
+- `employee/`: `employees`, `employee-editing`, `employee-listing`; `employee-invite/`: `employee-invites`; `employee-procedure/`: `employee-procedures`.
+- `shift/`: `shifts`, `shift-availability`; `shift-template/`: `shift-templates`; `time-off/`: `time-off-entries`.
+- `client/`: `clients`, `client-preview`, `client-deletion`.
+- `appointment/`: `appointments` (creation), `appointment-double-booking`, `appointment-status-changes`.
+- `reminder-setting/`: `reminder-settings`; `notification/`: `notification-scheduling`, `notifications`.
+- `review/`: `reviews`, `review-replies`, `review-moderation`, `review-ratings`.
+- `favorite/`: `favorites`, `favorite-listing`, `favorite-deletion`.
+- `database/`: `migrations` (migrations and seed data), `integrity-constraints`. The database is not a business entity, so it gets its own folder for the cross-cutting rules.
 
 ### Modified Capabilities
 <!-- None: openspec/specs is empty. -->
