@@ -17,7 +17,8 @@ pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `op
 ### Components
 - Use components from `packages/shared/components`. Check there before writing UI.
 - If none fits, create the component there (not inline in the app) so it is reusable.
-- Every component gets tests (colocated, `*.test.tsx`).
+- Every component lives in its own folder: `packages/shared/src/components/<Name>/` with `<Name>.tsx`, `<Name>.test.tsx` and an `index.ts` re-export. Export it from `components/index.ts`.
+- Every component gets tests (colocated in its folder, `*.test.tsx`).
 
 ### API requests
 - Use TanStack Query for all API requests.

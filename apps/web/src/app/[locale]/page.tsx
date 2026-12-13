@@ -17,7 +17,7 @@ export default async function Home({ params }: PageProps<'/[locale]'>) {
       <p className="mt-2 text-text-secondary">{t('subtitle')}</p>
       <div className="mt-6 flex gap-3">
         <Button>{t('primaryAction')}</Button>
-        <Button variant="secondary">{t('secondaryAction')}</Button>
+        <Button variant="secondary-bold">{t('secondaryAction')}</Button>
       </div>
       <Link
         href={{ pathname: '/[city]/salons', params: { city: 'kyiv' } }}

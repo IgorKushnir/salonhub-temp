@@ -31,4 +31,36 @@
   /* Text */
   --color-text-primary: var(--color-gray-900);
   --color-text-secondary: var(--color-gray-600);
+  --color-text-muted: var(--color-gray-400);
+
+  /* Surfaces */
+  --color-surface-muted: var(--color-gray-100);
+
+  /* Disabled */
+  --color-disabled: var(--color-gray-200);
+  --color-disabled-text: var(--color-gray-500);
+
+  /* Feedback */
+  --color-danger: var(--color-red-600);
+  --color-danger-50: var(--color-red-50);
+  --color-danger-100: var(--color-red-100);
+  --color-danger-700: var(--color-red-700);
+  --color-danger-800: var(--color-red-800);
+
+  /* Borders */
+  --color-border: var(--color-gray-200);
+
+  /* Typography scale (font-size + line-height), used by the Typography component */
+  --text-title-xl: 1.625rem;
+  --text-title-xl--line-height: 2rem;
+  --text-title-l: 1.25rem;
+  --text-title-l--line-height: 1.5rem;
+  --text-title-m: 1rem;
+  --text-title-m--line-height: 1.5rem;
+  --text-title-s: 0.75rem;
+  --text-title-s--line-height: 1.5rem;
+  --text-paragraph-l: 1rem;
+  --text-paragraph-l--line-height: 1.5rem;
+  --text-paragraph-m: 0.875rem;
+  --text-paragraph-m--line-height: 1.25rem;
 }
