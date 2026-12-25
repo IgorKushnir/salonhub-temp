@@ -1,4 +1,8 @@
-import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
+import axios, {
+  isAxiosError,
+  type AxiosInstance,
+  type AxiosRequestConfig,
+} from 'axios';
 import { toApiError } from './errors';
 
 export interface ApiClientOptions {
@@ -7,30 +11,69 @@ export interface ApiClientOptions {
   getToken?: () => string | null | undefined;
   /** Called when the API answers 401 (e.g. clear the token and redirect to login). */
   onUnauthorized?: () => void;
+  /**
+   * Gets new tokens after a 401 (see `createTokenRefresher`). Resolves to `false` when the session
+   * is over and rejects when the server could not be asked.
+   */
+  refresh?: (rejected_token: string) => Promise<boolean>;
   timeout?: number;
 }
 
-/** Axios instance that adds `Authorization: Bearer <token>` and throws `ApiError`. */
+const BEARER = 'Bearer ';
+
+type RetryConfig = AxiosRequestConfig & { is_retry?: boolean };
+
+/**
+ * Axios instance that adds `Authorization: Bearer <token>` and throws `ApiError`. With `refresh`,
+ * a request rejected with 401 is repeated once with a new token.
+ */
 export function createAxiosInstance({
   baseURL,
   getToken,
   onUnauthorized,
+  refresh,
   timeout = 15_000,
 }: ApiClientOptions): AxiosInstance {
   const instance = axios.create({ baseURL: baseURL.replace(/\/$/, ''), timeout });
 
+  let refreshing: Promise<boolean> | null = null;
+
   instance.interceptors.request.use((config) => {
     const token = getToken?.();
-    if (token) config.headers.set('Authorization', `Bearer ${token}`);
+    if (token) config.headers.set('Authorization', `${BEARER}${token}`);
     return config;
   });
 
   instance.interceptors.response.use(
     (response) => response,
-    (error: unknown) => {
+    async (error: unknown) => {
       const apiError = toApiError(error);
-      if (apiError.isUnauthorized) onUnauthorized?.();
-      return Promise.reject(apiError);
+      if (!apiError.isUnauthorized) throw apiError;
+
+      const config = isAxiosError(error) ? error.config : undefined;
+      const header = config?.headers.get('Authorization');
+      const sent = typeof header === 'string' ? header.slice(BEARER.length) : null;
+      if (refresh && config && sent && !(config as RetryConfig).is_retry) {
+        let renewed: boolean;
+        try {
+          // Another request may have renewed the token while this one was on its way.
+          const current = getToken?.();
+          renewed =
+            Boolean(current && current !== sent) ||
+            (await (refreshing ??= refresh(sent).finally(() => {
+              refreshing = null;
+            })));
+        } catch {
+          // Unknown whether the session is over, so the tokens are kept.
+          throw apiError;
+        }
+        if (renewed) {
+          const retry: RetryConfig = { ...config, is_retry: true };
+          return instance.request(retry);
+        }
+      }
+      onUnauthorized?.();
+      throw apiError;
     },
   );
 

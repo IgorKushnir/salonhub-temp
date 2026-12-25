@@ -21,6 +21,10 @@ their nullability with the contracts, so the two cannot drift apart.
 | Reviews and favorites | `reviews`, `favorites`                                                            |
 
 - A user may own many businesses. A business has one `OWNER` employee and at most one location.
+- A user has a first name and an optional last name (Google and Apple may not give one).
+  `email_verified_at` is set only when the owner proved the email. A deleted account that has
+  history keeps its row with `deleted_at` set and no personal data; every other account needs an
+  email or a phone (`ck_users_contact`).
 - `clients` are per business: the same person has a separate record in each.
 - `appointments` copy price, currency, duration and buffer at booking, so later edits do not
   change history. Nothing an appointment references can be deleted.
@@ -39,6 +43,9 @@ CONSTRAINT appointments_no_overlap
 
 The range is half-open, so a booking may start exactly when the previous buffer ends. Shifts of one
 employee cannot overlap either (`employee_shifts_no_overlap`).
+
+A trigger (`tr_appointments_lock_employee`) locks the employee before an appointment is written, so
+simultaneous bookings of one employee wait for each other and the loser gets `23P01`, not a deadlock.
 
 Partial and expression indexes:
 

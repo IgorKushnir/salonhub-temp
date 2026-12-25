@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { EmailSchema } from './common';
 
-export const loginSchema = z.object({
-  email: z.string().email('Enter a valid email'),
-  password: z.string().min(8, 'At least 8 characters'),
+/** No minimum length: a short password is simply wrong. */
+export const LoginSchema = z.strictObject({
+  email: EmailSchema,
+  password: z.string().min(1).max(128),
 });
-
-export type LoginInput = z.infer<typeof loginSchema>;
+export type LoginInput = z.input<typeof LoginSchema>;

@@ -88,7 +88,7 @@ describe('BusinessService', () => {
     });
 
   it('creates drafts with an owner employee; one user may own several', async () => {
-    const owner = await make.user({ name: 'Anna Koval' });
+    const owner = await make.user({ first_name: 'Anna', last_name: 'Koval' });
     const salon = await service().create(owner.id, await input('SALON'));
     const master = await service().create(owner.id, await input('MASTER'));
     expect(await db.manager.countBy(Business, { owner_id: owner.id })).toBe(2);

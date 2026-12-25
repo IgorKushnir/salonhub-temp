@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { defaultLocale } from '../locales';
+import { isCompletePhone } from '../utils/mask';
 import {
+  DateSchema,
   DateTimeSchema,
   EmailSchema,
   LocaleSchema,
@@ -19,12 +21,25 @@ export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;
 
 export const PasswordSchema = z.string().min(8).max(128);
 
+const UserNameSchema = textSchema(80);
+
+export const MIN_BIRTHDAY = '1900-01-01';
+export const BirthdaySchema = DateSchema.refine(
+  (date) => date >= MIN_BIRTHDAY && date <= new Date().toISOString().slice(0, 10),
+  'Birthday must be a past date after 1900',
+);
+
 /** Private view: returned only to the user themself. */
 export const UserSchema = z.object({
   id: UuidSchema,
   email: EmailSchema.nullable(),
   phone: PhoneSchema.nullable(),
-  name: textSchema(120),
+  first_name: UserNameSchema,
+  /** `null` when Google or Apple did not give one. */
+  last_name: UserNameSchema.nullable(),
+  birthday: DateSchema.nullable(),
+  /** Consent to news and offers. */
+  news_subscribed: z.boolean(),
   /** Id of a media item of kind `AVATAR`. */
   avatar: UuidSchema.nullable(),
   locale: LocaleSchema,
@@ -34,14 +49,23 @@ export const UserSchema = z.object({
 export type User = z.infer<typeof UserSchema>;
 
 /** Safe to show to other users. */
-export const PublicUserSchema = UserSchema.pick({ id: true, name: true, avatar: true });
+export const PublicUserSchema = UserSchema.pick({
+  id: true,
+  first_name: true,
+  last_name: true,
+  avatar: true,
+});
 export type PublicUser = z.infer<typeof PublicUserSchema>;
 
+/** Any new account, also one created by a provider sign-in. */
 export const CreateUserSchema = z
   .strictObject({
     email: EmailSchema.optional(),
     phone: PhoneSchema.optional(),
-    name: textSchema(120),
+    first_name: UserNameSchema,
+    last_name: UserNameSchema.optional(),
+    birthday: BirthdaySchema.optional(),
+    news_subscribed: z.boolean().default(false),
     locale: LocaleSchema.default(defaultLocale),
     /** Absent when the user signs in with a one-time code or a provider. */
     password: PasswordSchema.optional(),
@@ -54,10 +78,44 @@ export const CreateUserSchema = z
   });
 export type CreateUserInput = z.input<typeof CreateUserSchema>;
 
+/** Self-registration: both contacts, both names and a password are required. */
+export const RegisterUserSchema = z.strictObject({
+  first_name: UserNameSchema,
+  last_name: UserNameSchema,
+  birthday: BirthdaySchema.optional(),
+  phone: PhoneSchema,
+  email: EmailSchema,
+  news_subscribed: z.boolean().default(false),
+  password: PasswordSchema,
+  locale: LocaleSchema.default(defaultLocale),
+});
+export type RegisterUserInput = z.input<typeof RegisterUserSchema>;
+
+/** The phone field of our forms takes Ukrainian numbers; a shorter one may still look like E.164. */
+const FormPhoneSchema = z.string().refine(isCompletePhone, 'Phone is incomplete');
+
+export const PhoneLoginFormSchema = z.strictObject({ phone: FormPhoneSchema });
+export type PhoneLoginFormInput = z.input<typeof PhoneLoginFormSchema>;
+
+/** The registration form; the repeated password is never sent. */
+export const RegisterFormSchema = RegisterUserSchema.extend({
+  phone: FormPhoneSchema,
+  password_confirmation: z.string(),
+}).refine((form) => form.password === form.password_confirmation, {
+  path: ['password_confirmation'],
+  message: 'Passwords differ',
+  // Report it together with the errors of other fields.
+  when: () => true,
+});
+export type RegisterFormInput = z.input<typeof RegisterFormSchema>;
+
 /** Email and phone change only through `ChangeContactSchema`. */
 export const UpdateUserSchema = z
   .strictObject({
-    name: textSchema(120),
+    first_name: UserNameSchema,
+    last_name: UserNameSchema,
+    birthday: BirthdaySchema.nullable(),
+    news_subscribed: z.boolean(),
     avatar: UuidSchema.nullable(),
     locale: LocaleSchema,
   })
@@ -84,6 +142,10 @@ export const RequestOtpSchema = z.strictObject({
   purpose: OtpPurposeSchema,
 });
 export type RequestOtpInput = z.input<typeof RequestOtpSchema>;
+
+/** The code step of a form. */
+export const OtpFormSchema = z.strictObject({ code: OtpCodeValueSchema });
+export type OtpFormInput = z.input<typeof OtpFormSchema>;
 
 export const VerifyOtpSchema = RequestOtpSchema.extend({ code: OtpCodeValueSchema });
 export type VerifyOtpInput = z.input<typeof VerifyOtpSchema>;
@@ -116,3 +178,20 @@ export const TokenPairSchema = z.object({
   expires_at: DateTimeSchema,
 });
 export type TokenPair = z.infer<typeof TokenPairSchema>;
+
+/** Answer to registration and to every kind of sign-in. */
+export const AuthResultSchema = z.object({ user: UserSchema, tokens: TokenPairSchema });
+export type AuthResult = z.infer<typeof AuthResultSchema>;
+
+/** Sign-in with Google or Apple. Identity data comes from the verified token, except the name. */
+export const ProviderLoginSchema = z.strictObject({
+  provider: AuthProviderSchema,
+  id_token: z.string().min(1).max(8192),
+  /** Apple gives the name only to the browser, and only the first time. */
+  first_name: UserNameSchema.optional(),
+  last_name: UserNameSchema.optional(),
+  locale: LocaleSchema.default(defaultLocale),
+  /** Confirms connecting the provider to an existing account. */
+  password: z.string().min(1).max(128).optional(),
+});
+export type ProviderLoginInput = z.input<typeof ProviderLoginSchema>;

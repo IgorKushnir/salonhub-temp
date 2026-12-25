@@ -27,14 +27,13 @@ export class BusinessService {
       const owner = await manager.findOneBy(User, { id: owner_id });
       if (!owner) throw notFound('User');
       const { id } = await manager.save(manager.create(Business, { ...dto, owner_id }));
-      const [first_name = owner.name, ...rest] = owner.name.split(/\s+/);
       await manager.insert(Employee, {
         business_id: id,
         user_id: owner_id,
         role: 'OWNER',
-        first_name,
-        // Both names are required; the owner can correct them later.
-        last_name: rest.join(' ') || '-',
+        first_name: owner.first_name,
+        // Required for employees; the owner can correct it later.
+        last_name: owner.last_name ?? '-',
         bookable: dto.type === 'MASTER',
       });
       return manager.findOneByOrFail(Business, { id });

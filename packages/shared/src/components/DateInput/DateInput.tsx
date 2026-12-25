@@ -10,6 +10,8 @@ export interface DateInputProps extends Omit<InputProps, 'value' | 'defaultValue
   /** ISO date `YYYY-MM-DD`, or `''` when empty or not a valid date yet. */
   value: string;
   onChange: (value: string) => void;
+  /** Tells a form about text that is not a valid date (`true`), because its value is `''` too. */
+  onInvalidChange?: (invalid: boolean) => void;
   /** Earliest / latest allowed date (ISO). Typed dates outside the range count as invalid. */
   min?: string;
   max?: string;
@@ -32,6 +34,7 @@ function CalendarIcon() {
 export function DateInput({
   value,
   onChange,
+  onInvalidChange,
   min,
   max,
   calendarLabel,
@@ -69,6 +72,7 @@ export function DateInput({
           setText(masked);
           const next = parseDateText(masked, min, max) ?? '';
           if (next !== value) onChange(next);
+          onInvalidChange?.(masked !== '' && next === '');
         }}
         endAdornment={
           <button
@@ -99,6 +103,7 @@ export function DateInput({
               if ((min && iso < min) || (max && iso > max)) return;
               setText(isoToDateText(iso));
               onChange(iso);
+              onInvalidChange?.(false);
               close();
             }}
           />

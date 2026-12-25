@@ -6,12 +6,13 @@ Defines how a user links Google or Apple sign-in to their account.
 
 ### Story
 
-A person can sign in with Google or Apple. The first time, an account is created or matched by verified email; afterwards the provider account is remembered as an identity of that user.
+A person can sign in with Google or Apple. The first time, an account is created or matched by verified email (the password is asked for when the owner of the account never proved that email); afterwards the provider account is remembered as an identity of that user.
 
 One provider account belongs to exactly one SalonHub user.
 
 Related parts:
 
+- [Google and Apple login](../provider-login/spec.md)
 - [User registration](../../user/users/spec.md)
 - [Sessions and refresh tokens](../../session/sessions/spec.md)
 

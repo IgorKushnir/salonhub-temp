@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DateInput } from './DateInput';
 
 const calendarProps = { prevLabel: 'Previous month', nextLabel: 'Next month', locale: 'en' };
@@ -45,6 +45,24 @@ describe('DateInput', () => {
     render(<Controlled />);
     await userEvent.type(screen.getByLabelText('Date'), '31022026');
     expect(screen.getByTestId('out')).toBeEmptyDOMElement();
+  });
+
+  it('tells an unfinished date from an empty field', async () => {
+    const onInvalidChange = vi.fn();
+    render(
+      <DateInput
+        label="Date"
+        value=""
+        onChange={() => {}}
+        onInvalidChange={onInvalidChange}
+        calendarLabel="Open calendar"
+        calendarProps={calendarProps}
+      />,
+    );
+    await userEvent.type(screen.getByLabelText('Date'), '3');
+    expect(onInvalidChange).toHaveBeenLastCalledWith(true);
+    await userEvent.clear(screen.getByLabelText('Date'));
+    expect(onInvalidChange).toHaveBeenLastCalledWith(false);
   });
 
   it('clears the value when the text becomes incomplete', async () => {

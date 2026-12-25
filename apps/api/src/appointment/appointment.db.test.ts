@@ -59,6 +59,30 @@ describe('no double booking', () => {
     expect(failed).toHaveLength(1);
     expect(toConflict(failed[0]!.reason)?.getStatus()).toBe(409);
   });
+
+  it('never ends a race for one slot with a deadlock', async () => {
+    const salon = await make.salon();
+    const { id, ...existing } = await make.appointment(salon, '2026-03-05T10:00:00Z');
+    expect(id).toBeTruthy();
+    const outcomes: unknown[] = [];
+    for (let round = 0; round < 40; round++) {
+      const starts_at = new Date(Date.UTC(2026, 3, 1 + round, 10));
+      const slot = {
+        ...existing,
+        starts_at,
+        ends_at: new Date(starts_at.getTime() + 60 * 60_000),
+        buffer_end_at: new Date(starts_at.getTime() + 70 * 60_000),
+      };
+      const results = await Promise.allSettled(
+        Array.from({ length: 5 }, () => db.manager.insert(Appointment, { ...slot })),
+      );
+      const codes = results.map((result) =>
+        result.status === 'fulfilled' ? 'booked' : result.reason.driverError.code,
+      );
+      outcomes.push(codes.sort());
+    }
+    expect(outcomes).toEqual(outcomes.map(() => ['23P01', '23P01', '23P01', '23P01', 'booked']));
+  });
 });
 
 describe('appointment rows', () => {
@@ -114,7 +138,7 @@ describe('clients', () => {
     const created = await resolve(newcomer);
     expect(created).toMatchObject({
       user_id: newcomer.id,
-      name: newcomer.name,
+      name: 'Anna Koval',
       phone: newcomer.phone,
     });
     expect((await resolve(newcomer)).id).toBe(created.id);

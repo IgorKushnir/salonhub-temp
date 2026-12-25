@@ -101,6 +101,34 @@ describe('migrations', () => {
     expect(await schemaDump()).toEqual(created);
   });
 
+  it('splits user names and joins them back', async () => {
+    const names = Object.keys(migrations);
+    const steps = names.length - names.indexOf('UserProfile1798207200000');
+    const undo = async () => {
+      for (let i = 0; i < steps; i++) await db.undoLastMigration();
+    };
+    const read = (columns: string) => db.query(`SELECT ${columns} FROM users ORDER BY email`);
+
+    await undo();
+    await db.query(`INSERT INTO users (email, name) VALUES
+      ('a@example.com', 'Anna Maria Koval'), ('b@example.com', 'Anna')`);
+    await db.runMigrations();
+    expect(await read('first_name, last_name')).toEqual([
+      { first_name: 'Anna', last_name: 'Maria Koval' },
+      { first_name: 'Anna', last_name: null },
+    ]);
+
+    await db.query(`INSERT INTO users (first_name, deleted_at) VALUES ('Deleted user', now())`);
+    await undo();
+    expect(await read('name')).toEqual([
+      { name: 'Anna Maria Koval' },
+      { name: 'Anna' },
+      { name: 'Deleted user' },
+    ]);
+    await db.query('DELETE FROM users');
+    await db.runMigrations();
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);

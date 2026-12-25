@@ -9,7 +9,13 @@ import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
 
 const HashSchema = z.string().min(1);
 
-export const UserRecordSchema = UserSchema.extend({ password_hash: HashSchema.nullable() });
+export const UserRecordSchema = UserSchema.extend({
+  password_hash: HashSchema.nullable(),
+  /** When the owner proved the email, for example by signing in with a provider. */
+  email_verified_at: DateTimeSchema.nullable(),
+  /** Set on an anonymized account, which has no contacts. */
+  deleted_at: DateTimeSchema.nullable(),
+});
 export type UserRecord = z.infer<typeof UserRecordSchema>;
 
 export const OtpCodeRecordSchema = z.object({

@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { userDisplayName } from '@salonhub/shared';
 import { DataSource, type EntityManager, IsNull } from 'typeorm';
 import { notFound } from '../common/errors';
 import { Appointment, Client, type User } from '../database/entities';
 
+/** Limit of `ClientSchema.name`; the two names of a user may be longer together. */
+const MAX_CLIENT_NAME = 120;
 export const DELETED_CLIENT_NAME = 'Deleted client';
 
 @Injectable()
@@ -41,7 +44,7 @@ export class ClientService {
       manager.create(Client, {
         business_id,
         user_id: user.id,
-        name: user.name,
+        name: userDisplayName(user).slice(0, MAX_CLIENT_NAME),
         phone: byPhone ? null : user.phone,
         email: byEmail ? null : user.email,
       }),

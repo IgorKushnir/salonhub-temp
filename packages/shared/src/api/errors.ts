@@ -22,11 +22,12 @@ export class ApiError extends Error {
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error;
   if (isAxiosError(error)) {
-    const data = error.response?.data as { message?: string | string[] } | undefined;
+    const data = error.response?.data as { message?: string | string[]; code?: string } | undefined;
     const serverMessage = Array.isArray(data?.message) ? data.message.join(', ') : data?.message;
     return new ApiError(serverMessage ?? error.message, {
       status: error.response?.status ?? null,
-      code: error.code ?? null,
+      // The API's own code, for example `EMAIL_TAKEN`; axios's code when there was no such answer.
+      code: data?.code ?? error.code ?? null,
       data: error.response?.data,
     });
   }

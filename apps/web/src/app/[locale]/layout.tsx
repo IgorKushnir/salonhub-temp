@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { AccountLink } from '@/components/AccountLink';
 import { LocaleSwitcher } from '@/components/LocaleSwitcher';
 import { Providers } from '@/components/Providers';
 import '../globals.css';
@@ -11,9 +12,7 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({
-  params,
-}: LayoutProps<'/[locale]'>): Promise<Metadata> {
+export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'meta' });
@@ -30,7 +29,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       <body>
         <NextIntlClientProvider>
           <Providers>
-            <header className="mx-auto flex max-w-2xl justify-end p-4">
+            <header className="mx-auto flex max-w-2xl justify-end gap-6 p-4">
+              <AccountLink />
               <LocaleSwitcher />
             </header>
             {children}

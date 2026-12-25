@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import * as root from '../index';
-import { checkOtp, checkRefreshToken, otpExpiresAt } from '../rules/identity';
+import { checkOtp, checkRefreshToken, otpExpiresAt, userDisplayName } from '../rules/identity';
 import * as server from '../server';
 import { expectValid, ID, issues, NOW } from '../test/helpers';
 import {
   AuthIdentitySchema,
   ChangeContactSchema,
   CreateUserSchema,
+  ProviderLoginSchema,
   PublicUserSchema,
+  RegisterFormSchema,
+  RegisterUserSchema,
   UpdateUserSchema,
   UserSchema,
   VerifyOtpSchema,
@@ -17,7 +20,10 @@ const record = {
   id: ID,
   email: 'a@b.co',
   phone: null,
-  name: 'Anna',
+  first_name: 'Anna',
+  last_name: null,
+  birthday: null,
+  news_subscribed: false,
   avatar: null,
   locale: 'ua',
   created_at: NOW,
@@ -28,12 +34,17 @@ const record = {
 
 describe('users', () => {
   it('accepts a valid user and normalizes it', () => {
-    const user = CreateUserSchema.parse({ email: 'Anna@B.co', name: 'Anna' });
-    expect(user).toEqual({ email: 'anna@b.co', name: 'Anna', locale: 'en' });
+    const user = CreateUserSchema.parse({ email: 'Anna@B.co', first_name: 'Anna' });
+    expect(user).toEqual({
+      email: 'anna@b.co',
+      first_name: 'Anna',
+      news_subscribed: false,
+      locale: 'en',
+    });
   });
 
   it('requires a contact and names both fields', () => {
-    expect(issues(CreateUserSchema, { name: 'Anna' })).toEqual(['email', 'phone']);
+    expect(issues(CreateUserSchema, { first_name: 'Anna' })).toEqual(['email', 'phone']);
   });
 
   it.each([
@@ -41,14 +52,23 @@ describe('users', () => {
     ['locale', { locale: 'de' }],
     ['password', { password: '12345' }],
   ])('rejects an invalid %s', (path, extra) => {
-    expect(issues(CreateUserSchema, { email: 'a@b.co', name: 'Anna', ...extra })).toEqual([path]);
+    expect(issues(CreateUserSchema, { email: 'a@b.co', first_name: 'Anna', ...extra })).toEqual([
+      path,
+    ]);
   });
 
   it('never exposes secrets', () => {
     expect(Object.keys(UserSchema.parse(record))).not.toEqual(
       expect.arrayContaining([expect.stringContaining('password')]),
     );
-    expect(Object.keys(PublicUserSchema.parse(record)).sort()).toEqual(['avatar', 'id', 'name']);
+    expect(Object.keys(PublicUserSchema.parse(record)).sort()).toEqual([
+      'avatar',
+      'first_name',
+      'id',
+      'last_name',
+    ]);
+    expect(userDisplayName({ first_name: 'Anna', last_name: null })).toBe('Anna');
+    expect(userDisplayName({ first_name: 'Anna', last_name: 'Koval' })).toBe('Anna Koval');
   });
 
   it('keeps server-only records out of the root entry', () => {
@@ -59,6 +79,7 @@ describe('users', () => {
 
   it('updates only profile fields', () => {
     expectValid(UpdateUserSchema, { locale: 'ua' });
+    expectValid(UpdateUserSchema, { birthday: null });
     expect(UpdateUserSchema.parse({})).toEqual({});
     for (const field of ['id', 'created_at', 'password_hash', 'email', 'phone']) {
       expect(UpdateUserSchema.safeParse({ [field]: ID }).success, field).toBe(false);
@@ -80,6 +101,65 @@ describe('users', () => {
     };
     expectValid(AuthIdentitySchema, { ...identity, provider: 'GOOGLE' });
     expect(issues(AuthIdentitySchema, { ...identity, provider: 'FACEBOOK' })).toEqual(['provider']);
+  });
+});
+
+describe('registration', () => {
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const input = {
+    first_name: 'Anna',
+    last_name: 'Koval',
+    phone: '+380501234567',
+    email: 'Anna@b.co',
+    password: 'password1',
+  };
+
+  it('accepts valid input, with the news subscription off', () => {
+    expect(RegisterUserSchema.parse(input)).toEqual({
+      ...input,
+      email: 'anna@b.co',
+      news_subscribed: false,
+      locale: 'en',
+    });
+    expectValid(RegisterUserSchema, { ...input, birthday: '1990-05-04' });
+  });
+
+  it.each([
+    ['phone', undefined],
+    ['email', undefined],
+    ['last_name', undefined],
+    ['first_name', ' '],
+    ['first_name', 'a'.repeat(81)],
+    ['password', '12345'],
+    ['birthday', day(2)],
+    ['birthday', '1899-12-31'],
+  ])('rejects an invalid %s', (field, value) => {
+    expect(issues(RegisterUserSchema, { ...input, [field]: value })).toEqual([field]);
+  });
+
+  it('rejects a birthday tomorrow', () => {
+    expect(issues(RegisterUserSchema, { ...input, birthday: day(1) })).toEqual(['birthday']);
+  });
+
+  it('compares the passwords, also when other fields are invalid', () => {
+    const form = { ...input, password_confirmation: 'password1' };
+    expectValid(RegisterFormSchema, form);
+    expect(issues(RegisterFormSchema, { ...form, phone: '+38050123' })).toEqual(['phone']);
+    const different = { ...form, password_confirmation: 'other', phone: '' };
+    expect(issues(RegisterFormSchema, different).sort()).toEqual([
+      'password_confirmation',
+      'phone',
+    ]);
+  });
+});
+
+describe('provider sign-in', () => {
+  it('accepts only known providers', () => {
+    expectValid(ProviderLoginSchema, { provider: 'APPLE', id_token: 't', first_name: 'Anna' });
+    expect(issues(ProviderLoginSchema, { provider: 'FACEBOOK', id_token: 't' })).toEqual([
+      'provider',
+    ]);
   });
 });
 

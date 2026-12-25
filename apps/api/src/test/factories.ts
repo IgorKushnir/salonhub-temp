@@ -26,7 +26,12 @@ export function factories(getDataSource: () => DataSource) {
 
   const make = {
     user: (values: DeepPartial<User> = {}) =>
-      save(User, { email: `${uniqueSlug('user')}@example.com`, name: 'Anna Koval', ...values }),
+      save(User, {
+        email: `${uniqueSlug('user')}@example.com`,
+        first_name: 'Anna',
+        last_name: 'Koval',
+        ...values,
+      }),
     city: () => save(City, { slug: uniqueSlug('city'), name }),
     category: () => save(Category, { slug: uniqueSlug('category'), name }),
     group: async () =>

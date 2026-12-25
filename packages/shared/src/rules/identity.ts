@@ -1,3 +1,16 @@
+import type { PublicUser } from '../schemas/identity';
+
+export const ACCESS_TOKEN_TTL_MINUTES = 15;
+export const SESSION_TTL_DAYS = 30;
+
+export function sessionExpiresAt(started_at: Date): Date {
+  return new Date(started_at.getTime() + SESSION_TTL_DAYS * 86_400_000);
+}
+
+export function userDisplayName(user: Pick<PublicUser, 'first_name' | 'last_name'>): string {
+  return [user.first_name, user.last_name].filter(Boolean).join(' ');
+}
+
 export const OTP_TTL_MINUTES = 10;
 export const OTP_MAX_ATTEMPTS = 5;
 

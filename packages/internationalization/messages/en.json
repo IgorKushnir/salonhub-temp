@@ -19,6 +19,104 @@
     "en": "English",
     "ua": "Українська"
   },
+  "account": {
+    "label": "Account",
+    "login": "Log in",
+    "profile": "Profile"
+  },
+  "fields": {
+    "first_name": "First name",
+    "last_name": "Last name",
+    "birthday": "Birthday",
+    "optional": "Optional",
+    "phone": "Phone",
+    "email": "Email",
+    "password": "Password",
+    "password_confirmation": "Repeat password",
+    "news_subscribed": "Receive messages about news, discounts and offers",
+    "locale": "Language",
+    "code": "Code from the SMS",
+    "show_password": "Show password",
+    "hide_password": "Hide password",
+    "date_placeholder": "DD/MM/YYYY",
+    "open_calendar": "Open calendar",
+    "previous_month": "Previous month",
+    "next_month": "Next month"
+  },
+  "validation": {
+    "first_name": "Enter your first name, up to 80 characters",
+    "last_name": "Enter your last name, up to 80 characters",
+    "birthday": "Enter a real date in the past",
+    "phone": "Enter the full phone number",
+    "phone_taken": "This phone already has an account",
+    "email": "Enter a valid email",
+    "email_taken": "This email already has an account",
+    "password": "Use 8 to 128 characters",
+    "password_required": "Enter your password",
+    "password_confirmation": "The passwords do not match",
+    "code": "Enter all 6 digits"
+  },
+  "errors": {
+    "INVALID_CREDENTIALS": "The email or the password is wrong",
+    "TOO_MANY_REQUESTS": "Too many attempts. Try again in a minute",
+    "USER_OWNS_BUSINESS": "You own a business, so the account cannot be deleted. Transferring or closing a business is not available yet",
+    "INVALID_PROVIDER_TOKEN": "Signing in did not work. Try again",
+    "PROVIDER_EMAIL_REQUIRED": "We did not get a confirmed email from this account. Register with an email and a password",
+    "unknown": "Something went wrong. Try again"
+  },
+  "login": {
+    "title": "Log in to your account",
+    "description": "Log in to SalonHub to manage your bookings",
+    "submit": "Log in",
+    "no_account": "No account yet?",
+    "register": "Register",
+    "guest_title": "Booked without an account?",
+    "guest_text": "Log in with a code sent by SMS to the number you gave when booking",
+    "guest_action": "Log in by phone number"
+  },
+  "providers": {
+    "title": "Or continue with",
+    "apple": "Sign in with Apple",
+    "link_title": "This email already has an account",
+    "link_text": "Enter the password of your SalonHub account to connect it. You need to do this only once.",
+    "link_submit": "Connect and log in",
+    "cancel": "Cancel"
+  },
+  "registration": {
+    "title": "Create an account",
+    "description": "Register at SalonHub to book beauty services",
+    "submit": "Register",
+    "has_account": "Already have an account?",
+    "login": "Log in"
+  },
+  "phone_login": {
+    "title": "Log in by phone number",
+    "description": "Log in to SalonHub with a code from an SMS",
+    "notice": "Login by phone is coming soon. Codes are not sent yet.",
+    "get_code": "Get code",
+    "number": "Your number: {phone}",
+    "change_number": "Change number",
+    "submit": "Log in",
+    "resend": "Send again",
+    "unavailable": "Login by phone is not available yet. Log in with your email or register.",
+    "back": "Other ways to log in"
+  },
+  "profile": {
+    "title": "Profile",
+    "contacts_hint": "Changing the email and phone is not available yet",
+    "locale_hint": "Used for messages from SalonHub",
+    "save": "Save",
+    "saved": "Changes saved",
+    "load_failed": "Could not load the profile",
+    "retry": "Try again",
+    "logout": "Log out",
+    "delete": "Delete account",
+    "delete_title": "Delete your account?",
+    "delete_text": "Your personal data will be erased and you will be logged out on all devices. This cannot be undone.",
+    "delete_confirm": "Delete",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
   "Notifications": {
     "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",
     "staff_appointment_created": "New appointment at {business}: {client}, {time}.",

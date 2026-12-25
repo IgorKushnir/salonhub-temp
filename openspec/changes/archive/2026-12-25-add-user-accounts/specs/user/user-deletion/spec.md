@@ -1,0 +1,83 @@
+# Spec Delta
+
+## Purpose
+
+Defines how a user deletes their own account and what stays afterwards, so personal data disappears without breaking the history of businesses.
+
+### Story
+
+A signed-in user can delete their account from the profile page after confirming it. Sign-in stops working everywhere at once and the email and phone become free for a new account.
+
+If nothing depends on the account, it is removed completely. If the person has appointments or reviews, those belong to the history of a business too. They stay, but the account behind them is emptied and shown as "Deleted user".
+
+A business must always have an owner, so someone who owns a business cannot delete their account. Transferring or closing a business is not available yet.
+
+Related parts:
+
+- [User registration](../users/spec.md)
+- [User preview](../user-preview/spec.md)
+- [Client deletion](../../client/client-deletion/spec.md)
+- [Sessions and refresh tokens](../../session/sessions/spec.md)
+
+### Technical details
+
+- `Removed in both cases`: email, phone, birthday, password, avatar, Google/Apple links, sessions, one-time codes, favorites, and notifications addressed to the user.
+- `Kept after anonymization`: the user id, appointments, reviews and moderation events. First name becomes "Deleted user", last name is empty, news subscription is off.
+- `Records of a business`: client and employee records belong to the business. They stay, without the link to the account.
+
+## ADDED Requirements
+
+### Requirement: Delete own account
+The system SHALL let a signed-in user delete their own account. An account that no appointment, review or moderation event refers to MUST be removed completely.
+
+#### Scenario: Account without history
+- **WHEN** a user with no history deletes their account
+- **THEN** the response is 204 and no record of the user remains
+
+#### Scenario: Not signed in
+- **WHEN** deletion is requested without a valid access token
+- **THEN** the response is 401 and nothing is deleted
+
+### Requirement: Anonymize an account with history
+The system SHALL anonymize, instead of remove, an account that an appointment, review or moderation event refers to. All personal data of the account MUST be erased.
+
+#### Scenario: Account with a review
+- **WHEN** a user with a published review deletes their account
+- **THEN** the review and its rating stay, and its author is shown as "Deleted user" without an avatar
+
+#### Scenario: Business records stay
+- **WHEN** a client of a salon deletes their account
+- **THEN** the salon still sees its client record and past appointments, no longer linked to an account
+
+### Requirement: Deletion ends access
+The system SHALL end every session of a deleted account at once, refuse all later sign-ins to it, and free its email and phone.
+
+#### Scenario: Another device
+- **WHEN** the user deletes the account on one device and another device sends a request
+- **THEN** that request gets 401
+
+#### Scenario: Register again
+- **WHEN** a person registers with the email of a deleted account
+- **THEN** a new account is created with no connection to the old one
+
+#### Scenario: Provider sign-in after deletion
+- **WHEN** a person signs in with the Google account that was linked to a deleted account
+- **THEN** a new account is created
+
+### Requirement: Business owners cannot delete their account
+The system SHALL refuse to delete the account of a user who owns a business, whatever the status of that business.
+
+#### Scenario: Owner
+- **WHEN** a business owner deletes their account
+- **THEN** the response is 409 with code `USER_OWNS_BUSINESS` and nothing changes
+
+### Requirement: Deletion on the profile page
+The web app SHALL ask for confirmation before deleting an account, explain that it cannot be undone, and take the person to the home page as a visitor afterwards.
+
+#### Scenario: Cancel
+- **WHEN** the user cancels the confirmation
+- **THEN** no request is sent
+
+#### Scenario: Owner sees the reason
+- **WHEN** the server answers `USER_OWNS_BUSINESS`
+- **THEN** a translated explanation is shown and the user stays signed in

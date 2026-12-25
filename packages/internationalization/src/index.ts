@@ -21,6 +21,10 @@ export const routing = defineRouting({
       en: '/[city]/salons',
       ua: '/[city]/salony',
     },
+    '/login': { en: '/login', ua: '/vkhid' },
+    '/login/phone': { en: '/login/phone', ua: '/vkhid/telefon' },
+    '/registration': { en: '/registration', ua: '/reiestratsiia' },
+    '/profile': { en: '/profile', ua: '/profil' },
   },
 });
 

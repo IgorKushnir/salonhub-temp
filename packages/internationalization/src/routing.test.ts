@@ -21,6 +21,11 @@ describe('internationalization', () => {
     expect(salons).toEqual({ en: '/[city]/salons', ua: '/[city]/salony' });
   });
 
+  it('localizes the account pathnames', () => {
+    expect(routing.pathnames['/login']).toEqual({ en: '/login', ua: '/vkhid' });
+    expect(routing.pathnames['/profile']).toEqual({ en: '/profile', ua: '/profil' });
+  });
+
   it('validates locales', () => {
     expect(isLocale('ua')).toBe(true);
     expect(isLocale('de')).toBe(false);

@@ -7,3 +7,5 @@ export * from './1767225604000-Staff';
 export * from './1767225605000-Appointments';
 export * from './1767225606000-Notifications';
 export * from './1767225607000-Reviews';
+export * from './1798207200000-UserProfile';
+export * from './1798210800000-BookingQueue';
