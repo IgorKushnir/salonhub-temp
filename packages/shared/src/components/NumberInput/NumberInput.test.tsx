@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { NumberInput } from './NumberInput';
 
-function Controlled({ initial = null as number | null, onValue = (_: number | null) => {}, ...rest }) {
+function Controlled({ initial = null as number | null, onValue = (() => {}) as (value: number | null) => void, ...rest }) {
   const [value, setValue] = useState<number | null>(initial);
   return (
     <>

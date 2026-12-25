@@ -11,9 +11,23 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.js"
     },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.js"
+    },
+    "./locales": "./src/locales.ts",
+    "./fixtures/*": "./fixtures/*",
     "./components": "./src/components/index.ts",
     "./queries": "./src/queries/index.ts",
     "./api": "./src/api/index.ts"
+  },
+  "typesVersions": {
+    "*": {
+      "server": [
+        "./dist/server.d.ts"
+      ]
+    }
   },
   "files": [
     "dist"
