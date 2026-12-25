@@ -1,0 +1,41 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Save the weekly hours
+The system SHALL save the weekly hours of an employee as a whole week that replaces the previous one, with at most one period per weekday. A weekday without a period is a day off. Shifts that already exist MUST NOT change.
+
+#### Scenario: Save again
+- **WHEN** an employee with saved hours gets a new week
+- **THEN** only the new week is stored, ordered from Monday to Sunday
+
+#### Scenario: Two periods on one day
+- **WHEN** the week contains Monday twice
+- **THEN** validation fails and the previous week stays
+
+#### Scenario: End before start
+- **WHEN** a day runs from 18:00 to 09:00
+- **THEN** validation fails and the previous week stays
+
+#### Scenario: Existing shifts
+- **WHEN** the weekly hours change after shifts were generated
+- **THEN** the shifts stay as they are
+
+### Requirement: Working hours tab
+The web app SHALL show the seven weekdays from Monday, each with a checkbox for working or day off and the start and end time. For an employee without saved hours it MUST suggest the working hours of the business, or Monday to Friday 09:00–19:00 when the business has none.
+
+#### Scenario: New employee
+- **WHEN** the user creates an employee without opening this tab
+- **THEN** the suggested hours are saved with the employee
+
+#### Scenario: Existing employee without hours
+- **WHEN** the user opens the tab of an employee without hours and leaves without saving
+- **THEN** the suggested hours are shown and nothing is stored
+
+#### Scenario: Day off
+- **WHEN** the user unchecks Friday and saves
+- **THEN** Friday is shown as a day off after a reload
+
+#### Scenario: Inverted hours on the tab
+- **WHEN** the user sets a day from 18:00 to 09:00 and saves
+- **THEN** an error is shown at that day and no request is sent
