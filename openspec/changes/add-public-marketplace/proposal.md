@@ -23,7 +23,10 @@ The pages follow the MAKEUP Hub home page, results page and business page (`/`, 
 
 **Public business page**
 
-- Name, type, category, address, rating, photos, services with prices, description, team, reviews, contacts and working hours.
+- Logo, name, type, category, address, rating, photos, services with prices, description, team, reviews, contacts and working hours.
+- Up to three images per service, which open in a larger view. Uploading them is a separate task; until then a placeholder is shown.
+- Search and category filter for services, and a disabled "Book" button on each, with a note that online booking is coming soon.
+- A map with a pin, a button to share the page, and a heart to save the business as a favorite.
 - A web address that the owner has changed keeps working and leads to the new one.
 
 **Visibility**
@@ -35,13 +38,14 @@ The pages follow the MAKEUP Hub home page, results page and business page (`/`, 
 Differences from the reference, on purpose:
 
 - There are no photos yet, because SalonHub has no image upload. Cards and pages show a placeholder, and a photo as soon as one exists.
-- There is no "Book" button, because clients cannot book yet. The page shows the phones instead.
+- Each service on the business page can have up to three images. The reference has none.
+- The "Book" button is disabled, because clients cannot book yet. The phones are shown at once instead of behind a "Show" button.
 - A category finds every business that offers a service in it, not only those with it as their main category.
-- A link opens directions in a map service. There is no map on the page.
+- The business page has no links to other categories and districts of the city.
 - Texts are our own and make no claims about numbers of clients or market position.
 - City names are not declined in Ukrainian ("Київ: салони краси та майстри"), because the city list has only the basic form.
 
-Not in scope, each a separate task: online booking by clients, image upload, favorites, a map of results and "near me", separate pages for procedure groups and districts, a sitemap and structured data, a "for business" page, legal pages, FAQ and contacts, hiding a business from the admin panel.
+Not in scope, each a separate task: online booking by clients, image upload, a page with the saved favorites, a map of results and "near me", separate pages for procedure groups and districts, a sitemap and structured data, a "for business" page, legal pages, FAQ and contacts, hiding a business from the admin panel.
 
 **Depends on** `add-business-management`, `add-procedure-employee-management` and `add-admin-panel`, which must be implemented and archived first, in this order. It does not need the changes for visits and the calendar.
 
@@ -60,12 +64,14 @@ Not in scope, each a separate task: online booking by clients, image upload, fav
 - `business/business-preview`: the public page, old web addresses, and what the details contain.
 - `city/cities`: reading a city by its slug, and the cities that have businesses.
 - `review/reviews`: the public list of reviews.
+- `media/media-uploads`: images of procedures, at most three each.
+- `favorite/favorites`: saving a business from its public page.
 
 ## Impact
 
-- **Shared**: business, location and review contracts; status rules; public queries that also work on the server; new `BusinessCard`, `CoverImage`, `Rating`, `Badge` and `Pagination` components.
-- **API**: public read endpoints for businesses, reviews and cities; endpoints to hide and show a business; `BusinessService`; one migration with two new columns and a table of old web addresses.
+- **Shared**: business, procedure, media, favorite, location and review contracts; status rules; public queries that also work on the server; new `BusinessCard`, `CoverImage`, `ImageViewer`, `MapView`, `Rating`, `Badge` and `Pagination` components.
+- **API**: public read endpoints for businesses, reviews and cities; endpoints to hide and show a business and to save a favorite; `BusinessService` and `MediaService`; one migration with two new columns, a table of old web addresses and new rules for `media`.
 - **Web**: a new home page, header and footer; four results pages and a business page with localized routes; actions to hide and show in the approval block of the business home page; EN and UA messages.
-- **Environment**: optional `NEXT_PUBLIC_MEDIA_URL`.
-- **Dependencies**: none.
+- **Environment**: optional `NEXT_PUBLIC_MEDIA_URL` and `NEXT_PUBLIC_MAP_ATTRIBUTION`. `NEXT_PUBLIC_MAP_TILE_URL` from `add-business-management` must name a provider for public traffic before launch.
+- **Dependencies**: no new ones. The map uses `leaflet` from `add-business-management`; the visitor's browser requests its images from the map provider.
 - **Docs**: `docs/data-model.md`, `.env.example`.

@@ -4,26 +4,30 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: hiding and showing, public search, business details, reviews and cities
-  - **Description:** Contracts, migration and endpoints for hiding and showing a business and for everything the public pages read. See design sections 1 to 6.
+- [ ] 1.1 Shared and backend: hiding and showing, public search, business details, procedure images, favorites, reviews and cities
+  - **Description:** Contracts, migration and endpoints for hiding and showing a business and for everything the public pages read and save. See design sections 1 to 6 and 11.
   - **Required changes:**
-    - `schemas/location.ts`, `schemas/business-details.ts`, `schemas/review.ts`: the contracts of design section 2, including `BusinessCardSchema` and `CityWithCountSchema`.
+    - `schemas/location.ts`, `schemas/business-details.ts`, `schemas/review.ts`: the contracts of design section 2, including `BusinessCardSchema`, `PublicImageSchema` and `CityWithCountSchema`. `schemas/procedure.ts`: `images` of a public procedure. `schemas/favorite.ts`: `FavoriteStateSchema` instead of `CreateFavoriteSchema`.
+    - `schemas/media.ts`: owner type `PROCEDURE` for `GALLERY`, `MAX_PROCEDURE_IMAGES`.
     - `rules/business.ts`: `HIDDEN → PENDING_REVIEW`. `rules/review.ts`: constants of the order "popular". A helper that splits a search text into words, shared with the city search.
-    - Entity `BusinessSlugRedirect`, `published_at` and `has_unapproved_changes` on `Business`, and one reversible migration, exported from `migrations/index.ts`.
+    - Entity `BusinessSlugRedirect`, `published_at` and `has_unapproved_changes` on `Business`, the rules of `media` from design section 11, and one reversible migration, exported from `migrations/index.ts`.
     - `BusinessService`: show, hide, mark changes of a hidden business, `published_at` at the first approval, search with text, category match and sorting, details by slug, old slugs on update; `moderate` refuses `UNHIDE` for a business hidden by its owner.
     - `ReviewService`: public list. City service: by slug and with businesses.
-    - Public and owner endpoints of design section 1 with DTOs. Error code `HIDDEN_BY_ADMIN`.
-    - `docs/data-model.md`: `published_at`, `has_unapproved_changes`, the table of old slugs, who may leave `HIDDEN`.
+    - `MediaService`: attach to a procedure with the limit. Complete removal of a procedure or business also removes the images of procedures.
+    - Public, owner and favorite endpoints of design section 1 with DTOs. Error codes `HIDDEN_BY_ADMIN` and `TOO_MANY_IMAGES`.
+    - `docs/data-model.md`: `published_at`, `has_unapproved_changes`, the table of old slugs, who may leave `HIDDEN`, images of procedures and their constraints.
   - **Acceptance criteria:**
-    - `*.db.test.ts` HTTP tests cover each API scenario of the `business-publication`, `business-status`, `business-listing`, `business-preview`, `cities` and `reviews` specs of this change.
+    - `*.db.test.ts` HTTP tests cover each API scenario of the `business-publication`, `business-status`, `business-listing`, `business-preview`, `media-uploads`, `favorites`, `cities` and `reviews` specs of this change.
     - A test compares the keys of a listed business, the public details and a public review with a fixed list. None contains `owner_id`, `status`, `user_id`, `moderation_reason` or `deleted_at`, and no employee has a phone or email.
     - A table test checks show and hide for the owner, a manager, an employee, a stranger and a request without a token (401).
     - An owner's show and an admin's hide sent at the same time never end with a public business whose latest moderation event is `HIDE`.
     - Listing 24 businesses runs the same number of SQL queries as listing one.
+    - The details of a business with 20 procedures with three images each run the same number of SQL queries as those with one procedure without images.
+    - With plain SQL, a procedure image with `sort` 3 fails with SQLSTATE `23514`, a second one in the same place with `23P01`, and swapping two places in one transaction with deferred constraints succeeds.
     - Paging through 30 businesses with equal ratings returns each exactly once.
     - The search texts `%`, `_`, `'` and `\` return neither an error nor all businesses.
     - No sequence of hide, change of the name and show makes a name public that no admin has approved.
-    - A migration test checks `published_at` of existing published, hidden, waiting and draft rows, with and without an `APPROVE` event, and that `down` followed by `up` works.
+    - A migration test checks `published_at` of existing published, hidden, waiting and draft rows, with and without an `APPROVE` event, and that `down` followed by `up` works, also with images of a procedure.
     - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm --filter @salonhub/api test:db` pass.
 
 ## 2. Frontend
@@ -47,16 +51,23 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
     - The message key test passes; there are no hard-coded texts or colors; `pnpm lint` and `pnpm typecheck` pass.
 
 - [ ] 2.2 Frontend: public business page
-  - **Description:** The page of one business with services, description, team, reviews, contacts and hours. See design sections 5 and 9.
+  - **Description:** The page of one business, laid out like the reference with SalonHub tokens: photos, services with images, description, team, reviews, map, contacts and hours, with the actions to share and to save. See design sections 5 and 9 to 12.
   - **Required changes:**
     - Page `/business/[slug]` with its localized path, the permanent redirect from an old slug, `not-found.tsx` and `error.tsx`.
     - An infinite query for reviews that starts with the reviews from the server.
-    - Search for services, contacts, directions link, week with the current day of the business.
+    - `ImageViewer` and `MapView` in shared components, each with tests. `NEXT_PUBLIC_MAP_ATTRIBUTION` in `.env.example`.
+    - Logo, photos and "View all photos". Up to three images or a placeholder per service.
+    - Search, category filter and "Show more" for services; the disabled "Book" button with its note.
+    - `queries/favorite.ts` with keys in `queryKeys`; `FavoriteButton` and `ShareButton`.
+    - Map, contacts, directions link, week with the current day of the business.
     - Title, description and alternates. All texts in `en.json` and `ua.json`.
   - **Acceptance criteria:**
-    - Component and query tests cover each web scenario of the `business-preview` and `reviews` specs.
+    - Component and query tests cover each web scenario of the `business-preview`, `favorites` and `reviews` specs.
     - An old address answers with 308 and the current address in the same language; an unknown one with 404.
     - A test with a fixed clock checks the marked day for a client in another time zone.
+    - Tests with zero, one and three images per service check the number of previews and placeholders. No component changes are needed when image rows appear in the database.
+    - The HTML answer of a business with 14 services, read without running scripts, contains all 14 names and no state of the heart.
+    - `leaflet` is not in the JavaScript that loads with the page before the map comes near the visible area. `MapView` tests use the real library.
     - A business with only the required data shows no empty section, and no text such as "null" or "undefined".
     - A routing test checks the EN and UA address of the page.
     - The message key test passes; there are no hard-coded texts or colors; `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
@@ -80,6 +91,9 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
   - **Acceptance criteria:**
     - In both languages: complete a business, send it for approval, approve it in the admin panel, find it on the home page, by city, by category and by the name of its service, and open its page from the card.
     - Hide the business: its page gives 404 and it is gone from all lists at the next request. Show it again: it is back. Hide it, change its name and show it: it waits for approval.
+    - Add three images to one service and one to another (with SQL and local files): the page shows them, opens them enlarged, and shows placeholders for the other services.
+    - Save the business with the heart, reload and see it saved. As a visitor, choose the heart, sign in and return to the same page.
+    - Share the page with and without a share menu. The map shows the pin at the saved location; with the map provider blocked, the address and directions still work.
     - Change its web address: the old address leads to the new one.
     - Hide it as an admin (with SQL: status and a `HIDE` event): the owner sees the reason and cannot show it.
     - On an empty database the home page and `/en/salons` look complete and offer to add a business.
@@ -90,5 +104,5 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
 ## Workflow follow-up
 
 - Archive `add-business-management`, `add-procedure-employee-management` and `add-admin-panel` before this change.
-- When syncing the specs, update the Purpose sections (story, field lists, links) of all modified specs. Deltas do not change that text. The most outdated ones are `business/business-status` (transitions, who may leave `HIDDEN`) and `business/business-listing` (text, sorting, card content).
+- When syncing the specs, update the Purpose sections (story, field lists, links) of all modified specs. Deltas do not change that text. The most outdated ones are `business/business-status` (transitions, who may leave `HIDDEN`) and `business/business-listing` (text, sorting, card content). `media/media-uploads` needs the owner type `PROCEDURE` and the limit, and `business/business-preview` the new parts of the page.
 - Add a link to `business/business-publication` in `business/business-home` and `business/business-submission`.

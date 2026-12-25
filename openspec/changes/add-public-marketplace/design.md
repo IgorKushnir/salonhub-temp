@@ -9,16 +9,17 @@ See proposal.md for motivation and `specs/` for behavior. What exists today:
 - `canTransitionBusinessStatus` allows `PUBLISHED` and `HIDDEN` to follow each other, but only `moderate` uses that, and nothing distinguishes who hid a business.
 - The web app has a placeholder home page and `/[city]/salons`, which accepts any text as a city. The header is limited to a narrow column. No page loads data on the server yet; the only API client lives in the browser and adds the token.
 - `Providers` clears the whole query cache when a visitor without a session opens a page, not only after logout.
-- `media` has a storage key but nothing stores files, and there is no address to read them from.
+- `media` has a storage key but nothing stores files, and there is no address to read them from. Its owner is a business, an employee or a user, not a procedure.
+- `FavoriteService` can add, remove and list, but no controller uses it.
 - Next.js 16 without `cacheComponents`.
 
-This change builds on three planned changes. From `add-business-management`: `BusinessAccessService.actor`, `assertIsOwner`, `OwnedBusinessDetailsSchema`, `businesses.deleted_at`, `GET /catalog`, `GET /cities`, `CityWithDistrictsSchema`, the city search in `Select`, `/businesses/new` and the business home page. From `add-procedure-employee-management`: `procedures.name`, `deleted_at`, `is_active`, `my_role` and a catalog of two levels. From `add-admin-panel`: the approval, `submitted_at`, `latest_decision`, `missing_for_review`, `needsNewReview` and the approval block on the business home page. If their names change during implementation, this design follows them.
+This change builds on three planned changes. From `add-business-management`: `BusinessAccessService.actor`, `assertIsOwner`, `OwnedBusinessDetailsSchema`, `businesses.deleted_at`, `GET /catalog`, `GET /cities`, `CityWithDistrictsSchema`, the city search in `Select`, `/businesses/new` and the business home page. From `add-procedure-employee-management`: `procedures.name`, `deleted_at`, `is_active`, `my_role` and a catalog of two levels. From `add-admin-panel`: the approval, `submitted_at`, `latest_decision`, `missing_for_review`, `needsNewReview` and the approval block on the business home page. The map setup of `MapPicker` and `NEXT_PUBLIC_MAP_TILE_URL` also come from `add-business-management`. If their names change during implementation, this design follows them.
 
 ## Goals / Non-Goals
 
 **Goals:** public pages that are complete in the server's HTML; one search query behind the home page and all results pages; no private field in a public answer.
 
-**Non-Goals:** a search engine beside PostgreSQL, caching of pages, image processing, a moderation interface, tracking of visits.
+**Non-Goals:** a search engine beside PostgreSQL, caching of pages, image upload and processing, a moderation interface, tracking of visits.
 
 ## Decisions
 
@@ -33,8 +34,12 @@ This change builds on three planned changes. From `add-business-management`: `Bu
 | `GET /cities/with-businesses`           | public | → `CityWithCountSchema[]`                      |
 | `POST /businesses/:id/show`             | owner  | → `OwnedBusinessDetailsSchema`                 |
 | `POST /businesses/:id/hide`             | owner  | → `OwnedBusinessDetailsSchema`                 |
+| `GET /favorites/:business_id`           | bearer | → `FavoriteStateSchema` (`{ is_favorite }`)    |
+| `PUT /favorites/:business_id`           | bearer | → 204                                          |
+| `DELETE /favorites/:business_id`        | bearer | → 204, also when it was not saved              |
 
 - `GET /businesses/:id` stays the private view for staff. The separate path `by-slug` keeps the public answer from ever depending on who asks.
+- The favorite is `PUT`, because saving twice has no extra effect. Its state is not in the public details, which must not depend on who asks. The unused `CreateFavoriteSchema` is removed, because the business is in the path. The list of favorites gets its endpoint together with its page.
 - `with-businesses` and `by-slug` are registered before the `:id` routes.
 - `near` stays in the contract and the service, but no page uses it. Nested query parameters are not parsed over HTTP, so exposing it belongs to the "near me" feature.
 
@@ -43,7 +48,8 @@ This change builds on three planned changes. From `add-business-management`: `Bu
 - `BusinessQuerySchema` gets `q` (trimmed, 2 to 100 characters) and `sort` (`popular` by default, or `new`). With `near`, distance wins.
 - `BusinessCardSchema`: `id`, `slug`, `name`, `type`, `currency`, `rating_avg`, `reviews_count`, `category`, `address`, `city`, `image` and `procedures` (up to three). It is a new, narrow schema instead of `PublicBusinessSchema`, which would send phones and descriptions of every item.
 - `category` and `city` have a slug and names in both languages; a city also has its region. The web app chooses the language with `localizeName`, so one answer fits both.
-- `PublicBusinessDetailsSchema` adds `category`, the names of city and district, `images`, and the category and group of each procedure. It loses `place_id`, booking settings and the creation times, which no page shows.
+- `PublicBusinessDetailsSchema` adds `category`, the names of city and district, `images`, and the category, group and `images` (up to three) of each procedure. It loses `place_id`, booking settings and the creation times, which no page shows.
+- `PublicImageSchema`: `id`, `kind`, `storage_key` and `variants`. `images` of the business holds logo, cover and gallery, in this order.
 - `PublicReviewSchema` gets `author` and `employee` (first and last name) instead of `user` and `employee_id`. `author` is null for a deleted account, so the web app can translate "Deleted user". No user id leaves the API.
 - `OwnedBusinessDetailsSchema` adds `has_unapproved_changes`. What is missing and the reason of an admin are already there as `missing_for_review` and `latest_decision`.
 - Every public answer is parsed with its schema, which drops unknown fields. A contract test lists the allowed keys, so a new private column cannot slip in.
@@ -101,12 +107,13 @@ One hand-reviewed migration:
 1. `businesses.published_at`, nullable. Existing rows get the time of their first `APPROVE` event; those with status `PUBLISHED` or `HIDDEN` and no such event get `created_at`. `businesses.has_unapproved_changes`, default false.
 2. Partial index on `published_at` `WHERE status = 'PUBLISHED'`.
 3. Table `business_slug_redirects` with an index on `business_id`.
+4. `media`: the new checks and the exclusion constraint of section 11.
 
-`down` drops them. Old addresses then stop working, and the first publication times are lost.
+`down` drops them. It deletes the images of procedures first, because the old checks do not allow them. Old addresses then stop working, and the first publication times are lost.
 
 ### 7. Loading data on the server
 
-**Where.** Public pages are server components. They read through TanStack Query's `fetchQuery` on a query client that exists for one request, with a second API client in `apps/web/src/lib/server-api.ts` that has no token store. Only two parts load data in the browser: more reviews and the city search.
+**Where.** Public pages are server components. They read through TanStack Query's `fetchQuery` on a query client that exists for one request, with a second API client in `apps/web/src/lib/server-api.ts` that has no token store. Only three parts load data in the browser: more reviews, the city search and the state of the heart.
 
 **Query definitions.** `packages/shared/src/queries/public.ts` contains the keys and functions of the public queries as `queryOptions`, without hooks or `use client`. It gets its own entry `@salonhub/shared/queries/public`, because server components cannot use the entry with hooks. The hooks for the browser use the same definitions.
 
@@ -138,23 +145,56 @@ One hand-reviewed migration:
 New shared components, each with tests:
 
 - `BusinessCard`: all texts and the link component come as props, as in `InfoCard`.
-- `CoverImage`: image or placeholder with a letter, in a fixed ratio. Falls back when loading fails.
+- `CoverImage`: image or placeholder with a letter, in a fixed ratio. Falls back when loading fails. Also used for the logo, the photos and the previews of a procedure, whose placeholder has the first letter of its name.
+- `ImageViewer`: a set of images in the existing `Modal`, with previous, next and arrow keys.
+- `MapView`: a map with one pin, see section 12.
 - `Rating`: stars with a text for screen readers.
 - `Badge`: type of business, unless the change for visits has added it already.
 - `Pagination`: links, so it works without scripts and can be followed by search engines.
 
-In the web app: `SiteHeader`, `SiteFooter`, `SearchForm`, `CategoryNav`, `SearchResults`, `HomeSections` and `BusinessPage`. The header and footer move into the layout, and pages keep their own width.
+In the web app: `SiteHeader`, `SiteFooter`, `SearchForm`, `CategoryNav`, `SearchResults`, `HomeSections`, `BusinessPage`, `FavoriteButton` and `ShareButton`. The header and footer move into the layout, and pages keep their own width.
 
 - **Search form**: a text field and the `Select` for cities with server-side search, plus an option for all of Ukraine. The component takes the current values, so the home page and the results pages share it.
 - **Horizontal rows** on the home page scroll with CSS. Buttons to scroll are not needed.
 - **Prices** use `formatMoney`, as on the procedures page. Durations use the same texts as there.
-- **Directions** open `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`. A map on the page was left out: the public OpenStreetMap server is not meant for a site with many visitors, and a paid provider is a decision of its own.
-- **Search for services** on the business page filters the loaded list in the browser.
+- **Directions** open `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>`.
+- **Services** on the business page are searched and filtered in the browser on the loaded list. Those after the tenth are in the HTML but hidden until "Show more", so search engines read all of them. A search or filter shows every match.
+- **"Book"** is a native `disabled` button that refers to the note with `aria-describedby`. The note is visible text and not a tooltip, because a disabled button gets no focus and touch devices have no hover. The booking task replaces the button and removes the note.
+- **Heart**: the state is read only with a session, under a private query key that logout clears. The mutation is optimistic and restores the earlier state on failure. A visitor goes to `/login` with the `redirect` parameter that the profile uses. The business is not saved automatically after login, because that would need an action in the address.
+- **Share** uses `navigator.share`, else the clipboard. It shares the canonical address without query parameters. `AbortError` means that the client closed the menu and is ignored.
 - **External links** of a business (social links) get `rel="nofollow noopener"`, because SalonHub does not check them.
 
 ### 10. Images
 
 `mediaUrl(media)` in `packages/shared/src/utils/media.ts` joins `NEXT_PUBLIC_MEDIA_URL` and the storage key. Without the variable it returns null and the placeholder is shown. It always uses the original file: how variants are stored is decided together with the upload, and `media-previews` already defines the original as the fallback.
+
+### 11. Images of procedures
+
+A procedure becomes a fourth owner type of `media` (`PROCEDURE`) with the kind `GALLERY`. The page reads real rows from the start, so it needs no change when the upload task begins to store them.
+
+**Why not an array of keys on `procedures`:** variants, order and storage would be solved twice.
+
+**Limit of three.** `sort` of a procedure image is its place, 0 to 2:
+
+- `ck_media_procedure_sort`: `owner_type <> 'PROCEDURE' OR sort BETWEEN 0 AND 2`.
+- `media_procedure_place`: `EXCLUDE ("owner_id" WITH =, "sort" WITH =) WHERE (owner_type = 'PROCEDURE') DEFERRABLE INITIALLY IMMEDIATE`. Together they allow three rows, also under concurrency. It is an exclusion constraint, because a unique constraint cannot have a condition and a unique index cannot be deferred. Deferring lets the later upload task swap two places.
+- `ck_media_owner_kind` is recreated for the new pairs of owner and kind.
+
+`MediaService.attach` locks the procedure row, takes the first free place and ignores the sent `sort`. Without a free place it answers 409 `TOO_MANY_IMAGES`. The number 3 is `MAX_PROCEDURE_IMAGES` in `schemas/media.ts`.
+
+**Removal.** `media` has no foreign key to its owner, so the complete removal of a procedure, and of a business with its procedures, deletes these rows in the same transaction. Both extend code of the earlier changes.
+
+**Reading.** One query loads the images of the business and of its active procedures.
+
+There is no endpoint to attach images yet. Tests and the local check insert rows directly.
+
+### 12. Map
+
+- `MapView` shares the Leaflet setup, tile address and marker with `MapPicker`, but has no editing. A picture of a map from a provider would need a key and a paid plan from the start.
+- Leaflet is loaded with a dynamic import when the map comes near the visible area. It is not in the JavaScript that loads with the page, and clients who never scroll there send nothing to the map provider.
+- Zooming with the wheel is off, so the map does not catch the scrolling of the page. On touch devices one finger scrolls the page. Buttons zoom.
+- The attribution is always visible: the one of OpenStreetMap, or `NEXT_PUBLIC_MAP_ATTRIBUTION` when the provider asks for another.
+- Local development uses the public OpenStreetMap server. It is not meant for a site with many visitors, so a provider must be set before launch. That is configuration, not code.
 
 ## Risks / Trade-offs
 
@@ -164,11 +204,14 @@ In the web app: `SiteHeader`, `SiteFooter`, `SearchForm`, `CategoryNav`, `Search
 - [All page requests reach the API from the address of the web server] → the existing rate limit per address must not be put on the public endpoints. A limit belongs in front of the web app.
 - [Text search scans all published businesses] → fine for thousands; trigram indexes are the next step.
 - [Placeholders instead of photos look plain] → the layout is ready for photos, and image upload is the most useful next change.
+- [A disabled "Book" button on every service can disappoint clients] → the note explains it and the phones are visible. It is replaced by the booking task.
+- [The map provider sees the address of visitors who scroll to the map] → it loads only then; the privacy page, a separate task, must name the provider.
 - [Few businesses at the start] → sections without content are left out, and the empty results page invites owners.
 - [Phones are readable by robots] → the owner decides which phones to enter, and the form belongs to the business, not the person.
 
 ## Migration Plan
 
 1. Implement and archive `add-business-management`, `add-procedure-employee-management` and `add-admin-panel` first.
-2. Run the migration, then deploy the API, then the web app.
-3. Rollback: deploy the previous version and revert the migration. Published businesses keep their status, which the old version knows.
+2. Choose a map provider for public traffic and set `NEXT_PUBLIC_MAP_TILE_URL` and, if needed, `NEXT_PUBLIC_MAP_ATTRIBUTION`.
+3. Run the migration, then deploy the API, then the web app.
+4. Rollback: deploy the previous version and revert the migration. Published businesses keep their status, which the old version knows.

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Public details by web address
-The system SHALL give anyone the public details of a `PUBLISHED` business by its slug: name, type, category, description, rating, location with city and district, working hours, phones, social links, images, active procedures and bookable employees who are active. Any other business MUST be reported as not found.
+The system SHALL give anyone the public details of a `PUBLISHED` business by its slug: name, type, category, description, rating, location with city and district, working hours, phones, social links, images, active procedures with their images and bookable employees who are active. Any other business MUST be reported as not found.
 
 #### Scenario: Published
 - **WHEN** a person without an account requests a published business
@@ -41,7 +41,7 @@ The web app SHALL show a public page for each published business with a localize
 
 #### Scenario: Open from a card
 - **WHEN** a client chooses a card in the results
-- **THEN** the page shows name, type, category, address and rating, then services, description, team and reviews, and next to them contacts and working hours
+- **THEN** the page shows logo, name, type, category, address, rating and photos, then services, description, team and reviews, and next to them the map, contacts and working hours
 
 #### Scenario: Minimal business
 - **WHEN** a business has no description, reviews, phones or bookable employees
@@ -56,7 +56,7 @@ The web app SHALL show a public page for each published business with a localize
 - **THEN** an error with a way to try again is shown, not "not found"
 
 ### Requirement: Services on the public page
-The page SHALL list active procedures under their category and group with name, duration and price, and offer a search by name when there are more than ten. It MUST NOT offer online booking until clients can book.
+The page SHALL list active procedures under their category and group with name, duration and price, and offer a search by name and a filter by category. All of them MUST be part of the HTML sent by the server.
 
 #### Scenario: Duration and price
 - **WHEN** a procedure takes 90 minutes and costs from 85000 minor units
@@ -64,7 +64,113 @@ The page SHALL list active procedures under their category and group with name, 
 
 #### Scenario: Search
 - **WHEN** the client types part of a name
-- **THEN** only matching procedures stay, whatever the letter case
+- **THEN** only matching procedures stay, whatever the letter case, and headings without procedures disappear
+
+#### Scenario: Category filter
+- **WHEN** the business has procedures in three categories and the client chooses one of them
+- **THEN** only procedures of this category stay
+
+#### Scenario: One category
+- **WHEN** all procedures belong to one category
+- **THEN** the category filter is not shown
+
+#### Scenario: More than ten
+- **WHEN** a business has 14 active procedures and no search or filter is used
+- **THEN** ten are shown, and "Show more" shows the other four
+
+#### Scenario: Nothing found
+- **WHEN** no procedure matches the search and the filter
+- **THEN** the page says so and offers to clear them
+
+### Requirement: Images of a service
+The page SHALL show up to three images of each procedure in their saved order. A procedure without images MUST show one placeholder, and so MUST an image that cannot be loaded.
+
+#### Scenario: Three images
+- **WHEN** a procedure has three images
+- **THEN** all three are shown as small previews in the saved order
+
+#### Scenario: No images
+- **WHEN** a procedure has no images
+- **THEN** one placeholder of the same size as a preview is shown, and it cannot be opened
+
+#### Scenario: Broken image
+- **WHEN** one of two images cannot be loaded
+- **THEN** a placeholder takes its place and the other image is shown
+
+### Requirement: Photos of the business
+The page SHALL show the logo and up to three photos of the business, the cover first and then the gallery in its order. When there are more, it MUST offer to view all of them.
+
+#### Scenario: Many photos
+- **WHEN** a business has a cover and nine gallery photos
+- **THEN** three are shown, and "View all photos" opens all ten
+
+#### Scenario: No photos
+- **WHEN** a business has neither a logo nor photos
+- **THEN** placeholders with the first letter of its name are shown and "View all photos" is absent
+
+### Requirement: Larger view of images
+The page SHALL open a chosen image of a procedure or of the business in a larger view, with the other images of the same set. It MUST be usable with the keyboard.
+
+#### Scenario: Images of one service
+- **WHEN** a client chooses the second image of a procedure with three images
+- **THEN** it opens enlarged, and the client can move to the other two, but not to images of other procedures
+
+#### Scenario: Close with the keyboard
+- **WHEN** the client presses Escape
+- **THEN** the larger view closes and the focus returns to the chosen preview
+
+#### Scenario: Single image
+- **WHEN** the set has one image
+- **THEN** it opens without buttons for the previous and next one
+
+### Requirement: Booking not available yet
+The page SHALL show a disabled "Book" button on each procedure and a note at the services that online booking is coming soon and visits are booked by phone. The note MUST NOT mention the phone when the business has none.
+
+#### Scenario: Button
+- **WHEN** a client chooses "Book"
+- **THEN** nothing happens and no request is sent
+
+#### Scenario: Screen reader
+- **WHEN** a screen reader reads the button
+- **THEN** it is announced as unavailable together with the note
+
+#### Scenario: No phones
+- **WHEN** the business has no phones
+- **THEN** the note says only that online booking is coming soon
+
+### Requirement: Map on the public page
+The page SHALL show a map with a pin at the location of the business. The address and the link to directions MUST be usable without the map.
+
+#### Scenario: Map
+- **WHEN** a client scrolls to the map
+- **THEN** it loads and shows the pin and the attribution of the map provider
+
+#### Scenario: Map does not load
+- **WHEN** the map cannot be loaded or scripts are off
+- **THEN** the address and the link to directions are still shown
+
+#### Scenario: Scrolling over the map
+- **WHEN** a client scrolls the page with the pointer over the map
+- **THEN** the page scrolls and the map does not zoom
+
+### Requirement: Share the page
+The page SHALL offer to share its address in the current language, through the share menu of the device or else by copying it.
+
+#### Scenario: Share menu
+- **WHEN** the device has a share menu and the client chooses to share
+- **THEN** the menu opens with the name and address of the business
+
+#### Scenario: No share menu
+- **WHEN** the device has no share menu
+- **THEN** the address is copied and the page confirms it
+
+#### Scenario: Cancelled
+- **WHEN** the client closes the share menu
+- **THEN** no error is shown
+
+#### Scenario: Copying fails
+- **WHEN** the address cannot be copied
+- **THEN** the page says so and shows the address to copy by hand
 
 ### Requirement: Contacts and working hours on the public page
 The page SHALL show phones that can be called, social links, the address with its directions note, a link to directions in a map service, and all seven weekdays with their hours. The current day in the time zone of the business MUST be marked.
