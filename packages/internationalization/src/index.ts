@@ -1,13 +1,8 @@
+import { defaultLocale, isLocale, locales, type Locale } from '@salonhub/shared/locales';
 import { defineRouting } from 'next-intl/routing';
 import en from '../messages/en.json';
 
-export const locales = ['en', 'ua'] as const;
-export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = 'en';
-
-export function isLocale(value: string): value is Locale {
-  return (locales as readonly string[]).includes(value);
-}
+export { defaultLocale, isLocale, locales, type Locale };
 
 /** URL prefix is `ua`, but the correct BCP 47 / hreflang code for Ukrainian is `uk`. */
 export const htmlLang: Record<Locale, string> = { en: 'en', ua: 'uk' };

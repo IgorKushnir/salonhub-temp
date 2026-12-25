@@ -48,3 +48,17 @@ pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `op
 - New localized routes: add the pathname (with its EN and UA variants) to `routing.pathnames` in `packages/internationalization/src/index.ts`, e.g. `/en/kyiv/salons` and `/ua/kyiv/salony`. Pages live under `app/[locale]/` and call `setRequestLocale(locale)`.
 - Add `alternates` metadata with `localizedAlternates()` from `@/lib/seo` on public pages (canonical + hreflang).
 - URL prefix for Ukrainian is `ua`; `<html lang>` and hreflang use `uk` (`htmlLang` map).
+
+## Data and API rules
+
+See `docs/data-model.md` for the entities, constraints and database commands.
+
+- Contract fields and entity properties are `snake_case`, identical on the wire and in the database. Do not add a mapper.
+- Money is an integer in minor units plus a currency code. Never use floats for stored amounts.
+- Instants are ISO 8601 UTC; dates, shifts and working hours are local to the business `timezone`.
+- Pure domain rules shared by clients and the API (status transitions, availability) live in `packages/shared/src/rules`.
+- Schemas with hashes or other secrets go in `schemas/records.ts` and are exported only from `@salonhub/shared/server`.
+- API DTOs extend `createZodDto(SomeSchema)`; never write their fields by hand. The global `ZodValidationPipe` validates them.
+- Never use TypeORM `synchronize`. Every schema change needs a reversible migration, exported from `database/migrations/index.ts`.
+- Rules that must hold under concurrency (uniqueness, no double booking) are database constraints, not only application checks.
+- API unit tests are `*.test.ts` (no database); tests that need Postgres are `*.db.test.ts` and run with `pnpm --filter @salonhub/api test:db`.

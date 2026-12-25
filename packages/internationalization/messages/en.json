@@ -18,5 +18,10 @@
     "label": "Language",
     "en": "English",
     "ua": "Українська"
+  },
+  "Notifications": {
+    "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",
+    "staff_appointment_created": "New appointment at {business}: {client}, {time}.",
+    "staff_appointment_cancelled": "Appointment cancelled at {business}: {client}, {time}."
   }
 }

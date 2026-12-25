@@ -18,5 +18,10 @@
     "label": "Мова",
     "en": "English",
     "ua": "Українська"
+  },
+  "Notifications": {
+    "appointment_reminder": "Нагадування: ваш запис у {business} — {time}.",
+    "staff_appointment_created": "Новий запис у {business}: {client}, {time}.",
+    "staff_appointment_cancelled": "Запис у {business} скасовано: {client}, {time}."
   }
 }

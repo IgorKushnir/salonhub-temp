@@ -1,0 +1,57 @@
+import {
+  BUSINESS_STATUSES,
+  BUSINESS_TYPES,
+  type BusinessPhone,
+  type BusinessStatus,
+  type BusinessType,
+  type Currency,
+  type SocialLinks,
+  SUPPORTED_CURRENCIES,
+} from '@salonhub/shared';
+import {
+  Check,
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryGeneratedColumn,
+  Unique,
+  UpdateDateColumn,
+} from 'typeorm';
+import { BelongsTo, CheckIn, numericTransformer } from '../columns';
+import { Category } from './category.entity';
+import { User } from './user.entity';
+
+@Entity('businesses')
+@Unique(['slug'])
+@CheckIn('businesses', 'type', BUSINESS_TYPES)
+@CheckIn('businesses', 'status', BUSINESS_STATUSES)
+@CheckIn('businesses', 'currency', SUPPORTED_CURRENCIES)
+@Check(
+  'ck_businesses_booking',
+  '"booking_min_lead_minutes" >= 0 AND "booking_max_horizon_days" BETWEEN 1 AND 365',
+)
+@Check('ck_businesses_rating', '"rating_avg" BETWEEN 0 AND 5 AND "reviews_count" >= 0')
+export class Business {
+  @PrimaryGeneratedColumn('uuid') id!: string;
+  @Index() @Column({ type: 'uuid' }) owner_id!: string;
+  @BelongsTo(() => User, 'owner_id', 'RESTRICT') owner?: User;
+  @Column({ type: 'text' }) type!: BusinessType;
+  @Column({ type: 'text' }) name!: string;
+  @Column({ type: 'text' }) slug!: string;
+  @Column({ type: 'text', nullable: true }) description!: string | null;
+  @Index() @Column({ type: 'uuid' }) category_id!: string;
+  @BelongsTo(() => Category, 'category_id', 'RESTRICT') category?: Category;
+  @Column({ type: 'text', default: 'DRAFT' }) status!: BusinessStatus;
+  @Column({ type: 'text', default: 'UAH' }) currency!: Currency;
+  @Column({ type: 'text', default: 'Europe/Kyiv' }) timezone!: string;
+  @Column({ type: 'jsonb', default: [] }) phones!: BusinessPhone[];
+  @Column({ type: 'jsonb', default: {} }) social_links!: SocialLinks;
+  @Column({ type: 'integer', default: 60 }) booking_min_lead_minutes!: number;
+  @Column({ type: 'integer', default: 60 }) booking_max_horizon_days!: number;
+  @Column({ type: 'numeric', precision: 2, scale: 1, default: 0, transformer: numericTransformer })
+  rating_avg!: number;
+  @Column({ type: 'integer', default: 0 }) reviews_count!: number;
+  @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
+  @UpdateDateColumn({ type: 'timestamptz' }) updated_at!: Date;
+}

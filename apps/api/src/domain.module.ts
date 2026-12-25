@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { BusinessService } from './business/business.service';
+import { ClientService } from './client/client.service';
+import { DatabaseModule } from './database/database.module';
+import { EmployeeService } from './employee/employee.service';
+import { FavoriteService } from './favorite/favorite.service';
+import { MediaService } from './media/media.service';
+import { NotificationService } from './notification/notification.service';
+import { ProcedureService } from './procedure/procedure.service';
+import { ReviewService } from './review/review.service';
+import { ScheduleService } from './schedule/schedule.service';
+
+const services = [
+  BusinessService,
+  ClientService,
+  EmployeeService,
+  FavoriteService,
+  MediaService,
+  NotificationService,
+  ProcedureService,
+  ReviewService,
+  ScheduleService,
+];
+
+/** Persistence rules of the domain. Feature modules with endpoints build on these services. */
+@Module({ imports: [DatabaseModule], providers: services, exports: services })
+export class DomainModule {}

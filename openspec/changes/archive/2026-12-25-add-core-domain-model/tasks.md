@@ -4,7 +4,7 @@ Scope is contracts and persistence only (no endpoints or UI). In each domain gro
 
 ## 1. Foundations
 
-- [ ] 1.1 Shared: common primitives and the locale tuple
+- [x] 1.1 Shared: common primitives and the locale tuple
   - **Description:** One set of building blocks that every schema uses, so ids, phones, slugs, money and times are validated identically on web, mobile and the API.
   - **Required changes:**
     - Move the `en`/`ua` locale tuple and `Locale` type to `packages/shared`; re-export from `packages/internationalization`.
@@ -15,7 +15,7 @@ Scope is contracts and persistence only (no endpoints or UI). In each domain gro
     - `pnpm --filter @salonhub/shared build` emits CJS, ESM and `.d.ts`; the root bundle imports no React, Nest or `next-intl` (checked by grep on `dist`).
     - `pnpm typecheck` and the existing i18n tests pass after the locale move.
 
-- [ ] 1.2 Backend: Zod DTO helper, validation pipe, TypeORM setup and PostGIS
+- [x] 1.2 Backend: Zod DTO helper, validation pipe, TypeORM setup and PostGIS
   - **Description:** Infrastructure the rest of the backend tasks build on.
   - **Required changes:**
     - Add `apps/api/src/common/zod/` with `createZodDto` and a global `ZodValidationPipe` returning 400 with issue paths; register it in `main.ts`.
@@ -32,7 +32,7 @@ Scope is contracts and persistence only (no endpoints or UI). In each domain gro
 
 Specs: [users](specs/user/users/spec.md), [user-editing](specs/user/user-editing/spec.md), [user-preview](specs/user/user-preview/spec.md), [auth-identities](specs/auth-identity/auth-identities/spec.md), [otp-codes](specs/otp-code/otp-codes/spec.md), [sessions](specs/session/sessions/spec.md).
 
-- [ ] 2.1 Shared: identity schemas and rules
+- [x] 2.1 Shared: identity schemas and rules
   - **Description:** Contracts for accounts, sign-in identities, OTP and sessions, plus the pure rules (OTP and refresh-token checks).
   - **Required changes:**
     - `schemas/identity.ts`: user (private and public views), create/update user, auth identity, OTP request/verify, session, refresh request/response; server-only `UserRecordSchema` with `password_hash` that is not exported from the client entry.
@@ -41,7 +41,7 @@ Specs: [users](specs/user/users/spec.md), [user-editing](specs/user/user-editing
     - Tests cover: contact required, E.164, lower-cased email, unsupported locale, 5-char password rejected, no `password_hash` key in public/private shapes, OTP expired / attempt limit / reuse, rotated-token reuse.
     - `UserRecordSchema` is not reachable from `@salonhub/shared` (a test asserts the export is absent).
 
-- [ ] 2.2 Backend: identity DTOs, entities and migration
+- [x] 2.2 Backend: identity DTOs, entities and migration
   - **Description:** Store accounts and sessions and expose DTOs derived from the shared schemas.
   - **Required changes:**
     - DTOs under `apps/api/src/user|auth|session/dto/`; entities `users`, `auth_identities`, `otp_codes`, `sessions`; one migration.
@@ -56,7 +56,7 @@ Specs: [users](specs/user/users/spec.md), [user-editing](specs/user/user-editing
 
 Specs: [businesses](specs/business/businesses/spec.md), [business-editing](specs/business/business-editing/spec.md), [business-status](specs/business/business-status/spec.md), [business-listing](specs/business/business-listing/spec.md), [business-preview](specs/business/business-preview/spec.md), [moderation-events](specs/moderation-event/moderation-events/spec.md), [working-hours](specs/working-hour/working-hours/spec.md), [cities](specs/city/cities/spec.md), [districts](specs/district/districts/spec.md), [locations](specs/location/locations/spec.md), [location-editing](specs/location/location-editing/spec.md), [location-search](specs/location/location-search/spec.md), [media-uploads](specs/media/media-uploads/spec.md), [media-editing](specs/media/media-editing/spec.md), [media-previews](specs/media/media-previews/spec.md).
 
-- [ ] 3.1 Shared: business, location and media schemas
+- [x] 3.1 Shared: business, location and media schemas
   - **Description:** Contracts for businesses and everything that hangs off them, including the status lifecycle.
   - **Required changes:**
     - `schemas/business.ts`, `location.ts`, `media.ts`: enums, create/update/read/query variants, booking settings with defaults, currency and timezone, working hours, moderation event, city/district with i18n names, geo bounds, media kind/owner compatibility.
@@ -65,7 +65,7 @@ Specs: [businesses](specs/business/businesses/spec.md), [business-editing](specs
     - Tests cover each scenario in the listed specs, including: invalid slug, `DRAFT→PUBLISHED` rejected, all six allowed transitions accepted, inverted hours, duplicate weekday, lead/horizon bounds, `USD` rejected, `Mars/Base` rejected, district of another city, latitude 120, avatar on a business, reason required for `REJECT` and `HIDE`.
     - Every non-trivial schema exposes an inferred type; no hand-written duplicates (lint check or grep in review).
 
-- [ ] 3.2 Backend: business, location and media entities and migration
+- [x] 3.2 Backend: business, location and media entities and migration
   - **Description:** Persist businesses, places and media with the integrity rules.
   - **Required changes:**
     - Entities and one migration for `cities`, `districts`, `businesses`, `business_locations` (unique `business_id`, `geography(Point, 4326)` + GiST index), `business_working_hours`, `media`, `moderation_events` (insert-only).
@@ -79,7 +79,7 @@ Specs: [businesses](specs/business/businesses/spec.md), [business-editing](specs
 
 Specs: [categories](specs/category/categories/spec.md), [category-listing](specs/category/category-listing/spec.md), [procedure-groups](specs/procedure-group/procedure-groups/spec.md), [procedure-templates](specs/procedure-template/procedure-templates/spec.md), [procedures](specs/procedure/procedures/spec.md), [procedure-editing](specs/procedure/procedure-editing/spec.md), [procedure-deletion](specs/procedure/procedure-deletion/spec.md), [procedure-listing](specs/procedure/procedure-listing/spec.md).
 
-- [ ] 4.1 Shared: catalog and procedure schemas
+- [x] 4.1 Shared: catalog and procedure schemas
   - **Description:** Contracts for the catalog tree and business procedures, including price rules.
   - **Required changes:**
     - `schemas/catalog.ts`: category, group, template with all-locale names, ASCII slug, `sort`, `is_active`, suggested duration; tree read model.
@@ -87,7 +87,7 @@ Specs: [categories](specs/category/categories/spec.md), [category-listing](specs
   - **Acceptance criteria:**
     - Tests: missing `ua` name, non-ASCII slug, orphan template, zero duration, `FREE` with price, `FIXED` without price, no template and no custom name, custom name without template defaults to `PENDING`.
 
-- [ ] 4.2 Backend: catalog and procedure entities and migration
+- [x] 4.2 Backend: catalog and procedure entities and migration
   - **Description:** Persist the catalog and procedures, with deletion rules.
   - **Required changes:**
     - Entities and migration for `categories`, `procedure_groups`, `procedure_templates` (jsonb names, unique slug per parent) and `procedures` (`CHECK` constraints from shared enums).
@@ -100,7 +100,7 @@ Specs: [categories](specs/category/categories/spec.md), [category-listing](specs
 
 Specs: [employees](specs/employee/employees/spec.md), [employee-editing](specs/employee/employee-editing/spec.md), [employee-listing](specs/employee/employee-listing/spec.md), [employee-invites](specs/employee-invite/employee-invites/spec.md), [employee-procedures](specs/employee-procedure/employee-procedures/spec.md), [shifts](specs/shift/shifts/spec.md), [shift-availability](specs/shift/shift-availability/spec.md), [shift-templates](specs/shift-template/shift-templates/spec.md), [time-off-entries](specs/time-off/time-off-entries/spec.md).
 
-- [ ] 5.1 Shared: staff and schedule schemas and rules
+- [x] 5.1 Shared: staff and schedule schemas and rules
   - **Description:** Contracts for staff, invites and schedules, plus pure helpers for overlaps and availability.
   - **Required changes:**
     - `schemas/employee.ts`: employee, role, invite (7-day expiry helper), employee procedure with overrides.
@@ -108,7 +108,7 @@ Specs: [employees](specs/employee/employees/spec.md), [employee-editing](specs/e
   - **Acceptance criteria:**
     - Tests: overlapping shifts, end before start, invite expiry at exactly 7 days, override shape, availability for the "shift outside opening hours", "vacation blocks Tuesday" and "buffer then back-to-back" scenarios.
 
-- [ ] 5.2 Backend: staff and schedule entities and migration
+- [x] 5.2 Backend: staff and schedule entities and migration
   - **Description:** Persist staff and schedules and implement generation and conflict checks.
   - **Required changes:**
     - Entities and migration for `employees` (partial unique index: one `OWNER` per business), `employee_invites`, `employee_procedures` (unique pair), `employee_shifts`, `employee_shift_templates`, `time_off`.
@@ -121,14 +121,14 @@ Specs: [employees](specs/employee/employees/spec.md), [employee-editing](specs/e
 
 Specs: [clients](specs/client/clients/spec.md), [client-preview](specs/client/client-preview/spec.md), [client-deletion](specs/client/client-deletion/spec.md), [appointments](specs/appointment/appointments/spec.md), [appointment-double-booking](specs/appointment/appointment-double-booking/spec.md), [appointment-status-changes](specs/appointment/appointment-status-changes/spec.md).
 
-- [ ] 6.1 Shared: client and appointment schemas
+- [x] 6.1 Shared: client and appointment schemas
   - **Description:** Contracts for the CRM client and appointments with their status rules.
   - **Required changes:**
     - `schemas/client.ts` (staff and client views, notes only in the staff view); `schemas/appointment.ts` (create online/manual variants, snapshot fields, `starts_at < ends_at <= buffer_end_at`), `canTransitionAppointmentStatus`.
   - **Acceptance criteria:**
     - Tests: missing client name, client view has no `notes`, inverted times, `ends_at == buffer_end_at` accepted, completing before start rejected, changing a final status rejected.
 
-- [ ] 6.2 Backend: clients, appointments and the exclusion constraint
+- [x] 6.2 Backend: clients, appointments and the exclusion constraint
   - **Description:** Persist clients and appointments and guarantee no double booking in the database.
   - **Required changes:**
     - Entities and migration for `clients` (partial unique phone and email per business) and `appointments`.
@@ -142,12 +142,12 @@ Specs: [clients](specs/client/clients/spec.md), [client-preview](specs/client/cl
 
 Specs: [reminder-settings](specs/reminder-setting/reminder-settings/spec.md), [notification-scheduling](specs/notification/notification-scheduling/spec.md), [notifications](specs/notification/notifications/spec.md).
 
-- [ ] 7.1 Shared: reminder and notification schemas
+- [x] 7.1 Shared: reminder and notification schemas
   - **Description:** Contracts for reminder settings and the notification record.
   - **Required changes:** `schemas/reminder.ts` with offsets, channels, roles, notification record and status; a pure `planReminders(appointment, settings, now)` helper.
   - **Acceptance criteria:** Tests: offset 0 and negative rejected, duplicate offsets rejected, offsets over 10 080 rejected, `planReminders` skips past offsets (booking in 1 hour with `[1440, 120]` returns none) and returns one per offset and channel otherwise.
 
-- [ ] 7.2 Backend: reminder settings and notification outbox
+- [x] 7.2 Backend: reminder settings and notification outbox
   - **Description:** Persist settings and the outbox, and plan/cancel notifications with appointment changes.
   - **Required changes:** Entities and migration for `reminder_settings` and `notifications`; service that plans reminders on booking and cancels pending ones on cancel/reschedule; locale-aware template selection with `en` fallback.
   - **Acceptance criteria:** Tests: booking creates the expected rows; cancelling sets pending rows to `CANCELLED`; a `ua` recipient gets the `ua` template and an unknown locale falls back to `en`; a sent notification is not selected for sending again.
@@ -156,31 +156,31 @@ Specs: [reminder-settings](specs/reminder-setting/reminder-settings/spec.md), [n
 
 Specs: [reviews](specs/review/reviews/spec.md), [review-replies](specs/review/review-replies/spec.md), [review-moderation](specs/review/review-moderation/spec.md), [review-ratings](specs/review/review-ratings/spec.md), [favorites](specs/favorite/favorites/spec.md), [favorite-listing](specs/favorite/favorite-listing/spec.md), [favorite-deletion](specs/favorite/favorite-deletion/spec.md).
 
-- [ ] 8.1 Shared: review and favorite schemas
+- [x] 8.1 Shared: review and favorite schemas
   - **Description:** Contracts for reviews, replies and favorites.
   - **Required changes:** `schemas/review.ts` (rating 1–5, text ≤ 2000, reply, status, moderation reason) and `schemas/favorite.ts`; pure `recalculateRating` helper.
   - **Acceptance criteria:** Tests: rating 0 and 6 rejected, 2001-char text rejected, reason required to hide, `recalculateRating([3, 5])` returns 4.0 with count 2, empty list returns 0 and 0.
 
-- [ ] 8.2 Backend: reviews and favorites entities and migration
+- [x] 8.2 Backend: reviews and favorites entities and migration
   - **Description:** Persist reviews and favorites and keep the rating aggregate consistent.
   - **Required changes:** Entities and migration for `reviews` (unique `appointment_id`) and `favorites` (unique pair); review creation guard (completed, own appointment); aggregate update in the same transaction as the review write; favorites only for published businesses.
   - **Acceptance criteria:** DB/unit tests: second review for an appointment rejected; review of a `SCHEDULED` appointment rejected; another user's review forbidden; adding a 5-star review to a business with one 3-star review gives `rating_avg` 4.0 and count 2; hiding it restores 3.0 and 1; duplicate favorite is a no-op; favorite of a `DRAFT` business rejected.
 
 ## 9. Seed, docs and integration
 
-- [ ] 9.1 Backend: idempotent seed for cities and catalog
+- [x] 9.1 Backend: idempotent seed for cities and catalog
   - **Description:** Make a new environment usable.
   - **Required changes:** Seed script for supported cities (at least Kyiv, Lviv, Odesa, Kharkiv, Dnipro) with districts for Kyiv, and a minimal catalog (categories, groups, templates) with `en` and `ua` names.
   - **Acceptance criteria:** Running the seed twice leaves identical row counts; every seeded name has both locales; `pnpm --filter @salonhub/api seed` exits 0.
 
-- [ ] 9.2 Docs: data model and project rules
+- [x] 9.2 Docs: data model and project rules
   - **Description:** Make the model discoverable and keep future work consistent.
   - **Required changes:**
     - `docs/data-model.md`: entity overview, key constraints (exclusion SQL, partial indexes), money and currency and how to add a currency, how to create and run a migration.
     - `CLAUDE.md`: `snake_case` wire format and entity properties, money in minor units, types inferred from schemas, DTOs extend `createZodDto`, never use `synchronize`, every schema change needs a migration.
   - **Acceptance criteria:** Every command in `docs/data-model.md` runs as written on a clean checkout; `CLAUDE.md` has no rule contradicting an existing one.
 
-- [ ] 9.3 Integration check
+- [x] 9.3 Integration check
   - **Description:** Confirm the pieces work together.
   - **Required changes:** Add smoke tests importing `@salonhub/shared` from `apps/api` (CJS) and `apps/web` (ESM).
   - **Acceptance criteria:**

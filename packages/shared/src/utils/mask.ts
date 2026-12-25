@@ -5,7 +5,7 @@ const digitsOf = (s: string) => s.replace(/\D/g, '');
 
 /** Ukrainian national number (10 digits, no +38) from whatever the user typed or pasted. */
 export function nationalPhoneDigits(raw: string): string {
-  let rest = raw.startsWith('+38') ? raw.slice(3) : raw;
+  const rest = raw.startsWith('+38') ? raw.slice(3) : raw;
   let digits = digitsOf(rest);
   if (digits.length > 10 && digits.startsWith('38')) digits = digits.slice(2);
   return digits.slice(0, 10);
