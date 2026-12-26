@@ -69,6 +69,9 @@ describe('planning', () => {
         return user.id;
       }),
     );
+    // Someone who was switched off gets no messages.
+    const former = await make.user();
+    await make.employee(business.id, { role: 'MANAGER', user_id: former.id, is_active: false });
     await db.manager.update(Appointment, appointment.id, { status: 'CANCELLED' });
     await service().onCancelled(db.manager, appointment.id, NOW);
     expect(await rows({ status: 'CANCELLED' })).toHaveLength(2);

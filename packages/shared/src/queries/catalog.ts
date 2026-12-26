@@ -3,7 +3,7 @@ import type { CatalogTree } from '../schemas/catalog';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
 
-/** Active categories with their groups and templates, named in the given language. */
+/** Active categories with their groups, named in the given language. */
 export function useCatalogQuery(locale: string) {
   const api = useApi();
   return useQuery({

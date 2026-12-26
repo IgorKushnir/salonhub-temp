@@ -26,6 +26,7 @@ import {
   type OwnedBusinessDetailsDto,
   SetWorkingHoursDto,
   UpdateBusinessDto,
+  type WorkingBusinessDto,
   type WorkingHourDto,
 } from './dto/business.dto';
 
@@ -51,6 +52,11 @@ export class BusinessController {
   ): Promise<Paginated<BusinessDto>> {
     const { items, ...page } = await this.businesses.listOwned(user_id, query);
     return { items: items.map(toBusinessView), ...page };
+  }
+
+  @Get('working')
+  working(@CurrentUser() { user_id }: Auth): Promise<WorkingBusinessDto[]> {
+    return this.businesses.listWorking(user_id);
   }
 
   @Get(':id')

@@ -81,6 +81,7 @@ describe('business queries', () => {
     expect(queryClient.getQueryData(queryKeys.business('n'))).toEqual({
       id: 'n',
       name: 'New',
+      my_role: 'OWNER',
       location: null,
       working_hours: [],
     });

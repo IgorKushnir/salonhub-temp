@@ -6,10 +6,11 @@ import {
   type OwnedBusinessDetails,
   type OwnedBusinessQuery,
   type Paginated,
+  type WorkingBusiness,
   type WorkingHour,
   WorkingHourSchema,
 } from '@salonhub/shared';
-import { DataSource, type EntityManager, In, IsNull, MoreThan } from 'typeorm';
+import { DataSource, type EntityManager, In, IsNull, MoreThan, Not } from 'typeorm';
 import { conflict, notFound, unprocessable } from '../common/errors';
 import {
   Appointment,
@@ -33,7 +34,7 @@ import type { SetLocationDto } from '../location/dto/location.dto';
 import { NotificationService } from '../notification/notification.service';
 import { BusinessAccessService } from './business-access.service';
 import { applyModeration, assertReadyForReview, assertStatusTransition } from './business-rules';
-import { toBusinessDetails } from './business-view';
+import { toBusinessDetails, toWorkingBusiness } from './business-view';
 import type {
   CreateBusinessDto,
   CreateModerationEventDto,
@@ -93,17 +94,32 @@ export class BusinessService {
     return { items, total, page, page_size };
   }
 
+  /** Businesses of other people where the user is an active manager or employee, by name. */
+  async listWorking(user_id: string): Promise<WorkingBusiness[]> {
+    const records = await this.dataSource.manager.find(Employee, {
+      where: {
+        user_id,
+        is_active: true,
+        role: Not('OWNER'),
+        business: { deleted_at: IsNull() },
+      },
+      relations: { business: true },
+      order: { business: { name: 'ASC', id: 'ASC' } },
+    });
+    return records.map(({ business, role }) => toWorkingBusiness(business!, role));
+  }
+
   /** For any staff member, in every status. */
   async details(user_id: string, id: string): Promise<OwnedBusinessDetails> {
     const { manager } = this.dataSource;
-    await this.access.actor(user_id, id);
+    const { role } = await this.access.actor(user_id, id);
     const [business, location, hours] = await Promise.all([
       manager.findOneBy(Business, { id, deleted_at: IsNull() }),
       manager.findOneBy(BusinessLocation, { business_id: id }),
       this.week(manager, id),
     ]);
     if (!business) throw notFound('Business');
-    return toBusinessDetails(business, location, hours);
+    return toBusinessDetails(business, role, location, hours);
   }
 
   /** Saves only the given fields. A solo master is always bookable. */

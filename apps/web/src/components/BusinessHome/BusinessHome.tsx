@@ -1,19 +1,17 @@
 'use client';
 
 import type { OwnedBusinessDetails } from '@salonhub/shared';
+import { InfoCard, Notice, Select, Stepper, Typography } from '@salonhub/shared/components';
 import {
-  Button,
-  ConfirmModal,
-  InfoCard,
-  Notice,
-  Select,
-  Stepper,
-  Typography,
-} from '@salonhub/shared/components';
-import { useDeleteBusinessMutation, useMyBusinessesQuery } from '@salonhub/shared/queries';
+  useDeleteBusinessMutation,
+  useEmployeesQuery,
+  useMyBusinessesQuery,
+  useProceduresQuery,
+} from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode, useEffect, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect } from 'react';
 import { BusinessSection } from '@/components/BusinessSection';
+import { DeleteButton } from '@/components/DeleteButton';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useErrorMessage } from '@/lib/form-errors';
 
@@ -29,23 +27,30 @@ export function BusinessHome({ business_id }: { business_id: string }) {
 
 function Home({ business }: { business: OwnedBusinessDetails }) {
   const t = useTranslations('business_home');
-  const { id, name, description, location, working_hours } = business;
+  const { id, name, description, location, working_hours, my_role } = business;
+  const procedures = useProceduresQuery(id);
+  const employees = useEmployeesQuery(id);
+  const manages = my_role !== 'EMPLOYEE';
   const card = (
-    section: 'info' | 'location' | 'working_hours',
-    pathname: `/businesses/[business_id]/${'info' | 'location' | 'working-hours'}`,
-    filled: boolean,
-    details?: ReactNode,
+    section: 'procedures' | 'employees' | 'info' | 'location' | 'working_hours',
+    pathname: `/businesses/[business_id]/${'procedures' | 'employees' | 'info' | 'location' | 'working-hours'}`,
+    content: ReactNode,
   ) => (
     <InfoCard<Href>
       title={t(section)}
       href={{ pathname, params: { business_id: id } }}
       linkComponent={Link}
     >
+      {content}
+    </InfoCard>
+  );
+  const state = (filled: boolean, details?: string) => (
+    <>
       <span className={filled ? undefined : 'text-text-secondary'}>
         {t(filled ? 'filled' : 'not_filled')}
       </span>
       {details ? <span className="mt-1 block text-sm break-words">{details}</span> : null}
-    </InfoCard>
+    </>
   );
 
   return (
@@ -56,16 +61,36 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       <Switcher business={business} />
       <Status status={business.status} />
       <div className="flex flex-col gap-4">
-        {card('info', '/businesses/[business_id]/info', description !== null)}
         {card(
-          'location',
-          '/businesses/[business_id]/location',
-          location !== null,
-          location?.address,
+          'procedures',
+          '/businesses/[business_id]/procedures',
+          procedures.data && t('procedures_count', { count: procedures.data.length }),
         )}
-        {card('working_hours', '/businesses/[business_id]/working-hours', working_hours.length > 0)}
+        {card(
+          'employees',
+          '/businesses/[business_id]/employees',
+          employees.data &&
+            t('employees_count', {
+              count: employees.data.filter((employee) => employee.is_active).length,
+            }),
+        )}
+        {manages ? (
+          <>
+            {card('info', '/businesses/[business_id]/info', state(description !== null))}
+            {card(
+              'location',
+              '/businesses/[business_id]/location',
+              state(location !== null, location?.address),
+            )}
+            {card(
+              'working_hours',
+              '/businesses/[business_id]/working-hours',
+              state(working_hours.length > 0),
+            )}
+          </>
+        ) : null}
       </div>
-      <DeleteBusiness business={business} />
+      {my_role === 'OWNER' ? <DeleteBusiness business={business} /> : null}
     </>
   );
 }
@@ -125,31 +150,14 @@ function DeleteBusiness({ business: { id, name } }: { business: OwnedBusinessDet
   const router = useRouter();
   const remove = useDeleteBusinessMutation(id);
   const errorMessage = useErrorMessage();
-  const [confirming, setConfirming] = useState(false);
-
   return (
-    <div className="flex flex-col gap-4 border-t border-border pt-8">
-      <Button size="l" full variant="destructive-outline" onClick={() => setConfirming(true)}>
-        {t('delete')}
-      </Button>
-      <Notice tone="error">{errorMessage(remove.error)}</Notice>
-      <ConfirmModal
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        onConfirm={() =>
-          remove.mutate(undefined, {
-            onSuccess: () => router.replace('/businesses'),
-            onError: () => setConfirming(false),
-          })
-        }
-        title={t('delete_title')}
-        description={<span className="break-words">{t('delete_text', { name })}</span>}
-        confirmLabel={t('delete_confirm')}
-        cancelLabel={t('cancel')}
-        closeLabel={t('close')}
-        destructive
-        loading={remove.isPending || remove.isSuccess}
-      />
-    </div>
+    <DeleteButton
+      label={t('delete')}
+      title={t('delete_title')}
+      text={t('delete_text', { name })}
+      error={errorMessage(remove.error)}
+      mutation={remove}
+      onDeleted={() => router.replace('/businesses')}
+    />
   );
 }

@@ -6,6 +6,8 @@ import {
   AuthIdentitySchema,
   BUSINESS_STATUSES,
   BUSINESS_TYPES,
+  CATALOG_SUGGESTION_KINDS,
+  CATALOG_SUGGESTION_STATUSES,
   CategorySchema,
   CitySchema,
   ClientSchema,
@@ -14,7 +16,6 @@ import {
   DistrictSchema,
   EMPLOYEE_ROLES,
   EmployeeProcedureSchema,
-  EmployeeSchema,
   FavoriteSchema,
   INVITE_STATUSES,
   locales,
@@ -32,8 +33,6 @@ import {
   PRICE_TYPES,
   PROCEDURE_STATUSES,
   ProcedureGroupSchema,
-  ProcedureSchema,
-  ProcedureTemplateSchema,
   ReminderSettingsSchema,
   REVIEW_STATUSES,
   ReviewSchema,
@@ -46,12 +45,15 @@ import {
 } from '@salonhub/shared';
 import {
   BusinessRecordSchema,
+  CatalogSuggestionRecordSchema,
   EmployeeInviteRecordSchema,
+  EmployeeRecordSchema,
   OtpCodeRecordSchema,
+  ProcedureRecordSchema,
   SessionRecordSchema,
   UserRecordSchema,
 } from '@salonhub/shared/server';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -219,6 +221,103 @@ describe('migrations', () => {
     await db.runMigrations();
   });
 
+  it('names procedures, activates pending ones and keeps the newest invite', async () => {
+    const names = Object.keys(migrations);
+    const undo = async () => {
+      const last = names.length - names.indexOf('ProcedureAndStaffManagement1798297200000');
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const id = async (sql: string, values: unknown[] = []) =>
+      ((await db.query(`${sql} RETURNING id`, values)) as { id: string }[])[0]!.id;
+    await undo();
+    const category = await id(
+      `INSERT INTO categories (slug, name) VALUES ('nails', '{"en": "Nails", "ua": "Нігті"}')`,
+    );
+    const group = await id(
+      `INSERT INTO procedure_groups (category_id, slug, name)
+       VALUES ($1, 'manicure', '{"en": "Manicure", "ua": "Манікюр"}')`,
+      [category],
+    );
+    const template = await id(
+      `INSERT INTO procedure_templates (group_id, slug, name)
+       VALUES ($1, 'classic', '{"en": "Classic", "ua": "Класичний"}')`,
+      [group],
+    );
+    const business = async (locale: string) => {
+      const owner = await id(
+        `INSERT INTO users (email, first_name, locale) VALUES ($1, 'Anna', $2)`,
+        [`${locale}@example.com`, locale],
+      );
+      return id(
+        `INSERT INTO businesses (owner_id, type, name, slug, category_id)
+         VALUES ($1, 'SALON', 'Anna', $2, $3)`,
+        [owner, `anna-${locale}`, category],
+      );
+    };
+    const [english, ukrainian] = [await business('en'), await business('ua')];
+    const procedure = (
+      business_id: string,
+      from: string | null,
+      custom: string | null,
+      status = 'ACTIVE',
+    ) =>
+      id(
+        `INSERT INTO procedures (business_id, group_id, template_id, custom_name, status, duration_min, price_type)
+         VALUES ($1, $2, $3, $4, $5, 60, 'FREE')`,
+        [business_id, group, from, custom, status],
+      );
+    const ids = [
+      await procedure(english, template, null),
+      await procedure(ukrainian, template, null, 'INACTIVE'),
+      await procedure(ukrainian, template, 'Own name'),
+      await procedure(ukrainian, null, 'Waiting', 'PENDING'),
+    ];
+    const employee = await id(
+      `INSERT INTO employees (business_id, first_name, last_name, role)
+       VALUES ($1, 'Olha', 'Koval', 'EMPLOYEE')`,
+      [english],
+    );
+    const invite = (hash: string, created_at: string) =>
+      id(
+        `INSERT INTO employee_invites (employee_id, email, token_hash, expires_at, created_at)
+         VALUES ($1, 'olha@example.com', $2, now(), $3)`,
+        [employee, hash, created_at],
+      );
+    const newest = await invite('b', '2026-02-01');
+    const oldest = await invite('a', '2026-01-01');
+    const read = async (columns: string) => {
+      const rows = (await db.query(`SELECT id, ${columns} FROM procedures`)) as { id: string }[];
+      return ids.map((key) => {
+        const row = rows.find(({ id: found }) => found === key)!;
+        return Object.values(row).filter((value) => value !== key);
+      });
+    };
+
+    await db.runMigrations();
+    const after = [
+      ['Classic', 'ACTIVE'],
+      ['Класичний', 'INACTIVE'],
+      ['Own name', 'ACTIVE'],
+      ['Waiting', 'ACTIVE'],
+    ];
+    expect(await read('name, status')).toEqual(after);
+    const invites = await db.manager.find(entities.EmployeeInvite);
+    expect(Object.fromEntries(invites.map((row) => [row.id, row.status]))).toEqual({
+      [newest]: 'PENDING',
+      [oldest]: 'REVOKED',
+    });
+
+    await db.query(`UPDATE procedures SET status = 'INACTIVE', deleted_at = now() WHERE id = $1`, [
+      ids[3],
+    ]);
+    await undo();
+    after[3] = ['Waiting', 'INACTIVE'];
+    expect(await read('custom_name, status')).toEqual(after);
+    await db.runMigrations();
+    expect(await read('name, status')).toEqual(after);
+    await db.query('TRUNCATE businesses, users, categories CASCADE');
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);
@@ -232,11 +331,12 @@ const contracts = {
   Business: BusinessRecordSchema,
   BusinessLocation: LocationSchema,
   BusinessWorkingHour: WorkingHourSchema,
+  CatalogSuggestion: CatalogSuggestionRecordSchema,
   Category: CategorySchema,
   City: CitySchema,
   Client: ClientSchema,
   District: DistrictSchema,
-  Employee: EmployeeSchema,
+  Employee: EmployeeRecordSchema,
   EmployeeInvite: EmployeeInviteRecordSchema,
   EmployeeProcedure: EmployeeProcedureSchema,
   EmployeeShift: ShiftSchema,
@@ -246,9 +346,8 @@ const contracts = {
   ModerationEvent: ModerationEventSchema,
   Notification: NotificationSchema,
   OtpCode: OtpCodeRecordSchema,
-  Procedure: ProcedureSchema,
+  Procedure: ProcedureRecordSchema,
   ProcedureGroup: ProcedureGroupSchema,
-  ProcedureTemplate: ProcedureTemplateSchema,
   ReminderSettings: ReminderSettingsSchema,
   Review: ReviewSchema,
   Session: SessionRecordSchema,
@@ -287,6 +386,8 @@ describe('schema matches the contracts', () => {
     ['moderation_events', 'action', MODERATION_ACTIONS],
     ['procedures', 'price_type', PRICE_TYPES],
     ['procedures', 'status', PROCEDURE_STATUSES],
+    ['catalog_suggestions', 'kind', CATALOG_SUGGESTION_KINDS],
+    ['catalog_suggestions', 'status', CATALOG_SUGGESTION_STATUSES],
     ['employees', 'role', EMPLOYEE_ROLES],
     ['employee_invites', 'status', INVITE_STATUSES],
     ['time_off', 'type', TIME_OFF_TYPES],
@@ -310,13 +411,7 @@ describe('schema matches the contracts', () => {
 });
 
 describe('seed', () => {
-  const nodes = [
-    entities.City,
-    entities.District,
-    entities.Category,
-    entities.ProcedureGroup,
-    entities.ProcedureTemplate,
-  ];
+  const nodes = [entities.City, entities.District, entities.Category, entities.ProcedureGroup];
   const counts = () => Promise.all(nodes.map((node) => db.manager.count(node)));
 
   it('is idempotent and fully translated', async () => {
@@ -342,6 +437,60 @@ describe('seed', () => {
       for (const { slug, name } of await db.manager.find<entities.Category>(node)) {
         expect(CreateCategorySchema.safeParse({ slug, name }).success, slug).toBe(true);
       }
+    }
+  });
+
+  it('gives every category the groups of the spec, with "other" as the last one', async () => {
+    const spec = readFileSync(join(__dirname, 'starter-groups.fixture.txt'), 'utf8');
+    const lines = (await db.query(`
+      SELECT category.slug AS category, "group".slug, "group".name
+      FROM procedure_groups AS "group" JOIN categories AS category ON category.id = "group".category_id
+      ORDER BY category.sort, "group".sort
+    `)) as { category: string; slug: string; name: { en: string; ua: string } }[];
+    const listed = lines.map(
+      ({ category, slug, name }) => `${category}/${slug}: ${name.en} / ${name.ua}`,
+    );
+    expect(listed).toEqual(spec.trim().split('\n'));
+
+    // A group added later comes before it.
+    const nails = await db.manager.findOneByOrFail(entities.Category, { slug: 'nails' });
+    await db.manager.insert(entities.ProcedureGroup, {
+      category_id: nails.id,
+      slug: 'later',
+      name: { en: 'Later', ua: 'Пізніше' },
+    });
+    const groups = await db.manager.find(entities.ProcedureGroup, {
+      where: { category_id: nails.id },
+      order: { sort: 'ASC', slug: 'ASC' },
+    });
+    expect(groups.at(-1)?.slug).toBe('other');
+    await db.manager.delete(entities.ProcedureGroup, { slug: 'later' });
+  });
+
+  it('keeps the first six groups and what refers to them', async () => {
+    const first = {
+      hair: ['haircuts', 'coloring'],
+      nails: ['manicure', 'pedicure'],
+      'brows-and-lashes': ['brows', 'lashes'],
+    };
+    await db.query('TRUNCATE procedure_groups CASCADE');
+    for (const [category, slugs] of Object.entries(first)) {
+      const { id: category_id } = await db.manager.findOneByOrFail(entities.Category, {
+        slug: category,
+      });
+      for (const [sort, slug] of slugs.entries()) {
+        const name = { en: `Old ${slug}`, ua: `Старі ${slug}` };
+        await db.manager.insert(entities.ProcedureGroup, { category_id, slug, name, sort });
+      }
+    }
+    const before = await db.manager.find(entities.ProcedureGroup);
+    expect(before).toHaveLength(6);
+    await seed(db);
+    const after = await db.manager.find(entities.ProcedureGroup, { order: { sort: 'ASC' } });
+    expect(after).toEqual(expect.arrayContaining(before));
+    for (const { category_id, slug } of before) {
+      const order = after.filter((group) => group.category_id === category_id).map((g) => g.slug);
+      expect(order.indexOf(slug)).toBeLessThan(2);
     }
   });
 

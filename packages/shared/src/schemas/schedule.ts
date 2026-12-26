@@ -54,6 +54,24 @@ export const ShiftTemplateSchema = z
   .superRefine(refineTimes);
 export type ShiftTemplate = z.infer<typeof ShiftTemplateSchema>;
 
+/** One period of a working week. */
+export const WeeklyHourSchema = z.object(template);
+export type WeeklyHour = z.infer<typeof WeeklyHourSchema>;
+
+/** Replaces the whole week. A weekday that is not there is a day off. */
+export const SetWeeklyHoursSchema = z
+  .array(z.strictObject(template).superRefine(refineTimes))
+  .max(7)
+  .superRefine((days, ctx) => {
+    const seen = new Set<number>();
+    days.forEach(({ weekday }, index) => {
+      if (seen.has(weekday)) {
+        ctx.addIssue({ code: 'custom', path: [index, 'weekday'], message: 'Duplicate weekday' });
+      }
+      seen.add(weekday);
+    });
+  });
+
 export const CreateShiftTemplateSchema = z
   .strictObject({ employee_id: UuidSchema, ...template })
   .superRefine(refineTimes);

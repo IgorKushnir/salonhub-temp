@@ -6,7 +6,7 @@ Defines the top level of the procedure catalog, with translated names and SEO sl
 
 ### Story
 
-The catalog organizes procedures as categories (for example "Hair"), which contain procedure groups ("Haircuts"), which contain procedure templates ("Women's haircut"). Admins maintain it; businesses pick from it.
+The catalog organizes procedures as categories (for example "Hair"), which contain procedure groups ("Haircuts"). Admins maintain it; businesses pick from it, name their own procedures, and can suggest what is missing.
 
 A new environment starts with 11 main categories. A business chooses one of them as its main category.
 
@@ -18,7 +18,7 @@ Related parts:
 - [Business creation](../../business/businesses/spec.md)
 - [Migrations and seed data](../../database/migrations/spec.md)
 - [Procedure groups](../../procedure-group/procedure-groups/spec.md)
-- [Procedure templates](../../procedure-template/procedure-templates/spec.md)
+- [Catalog suggestions](../../catalog-suggestion/catalog-suggestions/spec.md)
 
 ### Technical details
 

@@ -1,11 +1,19 @@
 import { z } from 'zod';
-import { MoneySchema, PaginationSchema, textSchema, UuidSchema } from './common';
+import {
+  LocalizedNameSchema,
+  MAX_INT,
+  MoneySchema,
+  textSchema,
+  uniqueIdsSchema,
+  UuidSchema,
+} from './common';
+import { toMinorUnits } from '../utils/money';
 
 export const PRICE_TYPES = ['FIXED', 'FROM', 'FREE'] as const;
 export const PriceTypeSchema = z.enum(PRICE_TYPES);
 export type PriceType = z.infer<typeof PriceTypeSchema>;
 
-export const PROCEDURE_STATUSES = ['ACTIVE', 'PENDING', 'INACTIVE'] as const;
+export const PROCEDURE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 export const ProcedureStatusSchema = z.enum(PROCEDURE_STATUSES);
 export type ProcedureStatus = z.infer<typeof ProcedureStatusSchema>;
 
@@ -14,12 +22,13 @@ export const BufferSchema = z.int().min(0).max(1440);
 
 const editable = {
   group_id: UuidSchema,
+  /** Typed by the business, the same in every language. */
+  name: textSchema(120),
   duration_min: DurationSchema,
   buffer_after_min: BufferSchema,
   price_type: PriceTypeSchema,
   online_booking: z.boolean(),
 };
-const CustomNameSchema = textSchema(120);
 
 function refinePrice(
   procedure: { price_type?: PriceType; price?: number | null },
@@ -35,59 +44,54 @@ function refinePrice(
   }
 }
 
-function refineName(
-  procedure: { template_id?: string | null; custom_name?: string | null },
-  ctx: z.RefinementCtx,
-) {
-  if (!procedure.template_id && !procedure.custom_name) {
-    ctx.addIssue({
-      code: 'custom',
-      path: ['custom_name'],
-      message: 'A template or a custom name is required',
-    });
-  }
-}
+const procedure = z.object({
+  id: UuidSchema,
+  business_id: UuidSchema,
+  ...editable,
+  price: MoneySchema.nullable(),
+  status: ProcedureStatusSchema,
+});
 
-export const ProcedureSchema = z
-  .object({
-    id: UuidSchema,
-    business_id: UuidSchema,
-    template_id: UuidSchema.nullable(),
-    custom_name: CustomNameSchema.nullable(),
-    ...editable,
-    price: MoneySchema.nullable(),
-    status: ProcedureStatusSchema,
-  })
-  .superRefine(refinePrice)
-  .superRefine(refineName);
+export const ProcedureSchema = procedure.superRefine(refinePrice);
 export type Procedure = z.infer<typeof ProcedureSchema>;
 
-/** The status is derived: a custom procedure waits for an admin, a template one is active. */
+const CatalogNodeSchema = z.object({ id: UuidSchema, name: LocalizedNameSchema });
+
+/**
+ * What the staff of a business see. The names come with the procedure, because the catalog leaves
+ * out categories and groups that are no longer offered.
+ */
+export const StaffProcedureSchema = procedure
+  .extend({
+    category: CatalogNodeSchema,
+    group: CatalogNodeSchema,
+    employee_ids: z.array(UuidSchema),
+  })
+  .superRefine(refinePrice);
+export type StaffProcedure = z.infer<typeof StaffProcedureSchema>;
+
+/** The business comes from the address of the request. A new procedure is active. */
 export const CreateProcedureSchema = z
   .strictObject({
-    business_id: UuidSchema,
-    template_id: UuidSchema.optional(),
-    custom_name: CustomNameSchema.optional(),
     ...editable,
     buffer_after_min: editable.buffer_after_min.default(0),
     online_booking: editable.online_booking.default(true),
     price: MoneySchema.optional(),
+    /** Everyone who performs it. */
+    employee_ids: uniqueIdsSchema.optional(),
   })
-  .superRefine(refinePrice)
-  .superRefine(refineName)
-  .transform((procedure) => ({
-    ...procedure,
-    status: (procedure.template_id ? 'ACTIVE' : 'PENDING') as ProcedureStatus,
-  }));
+  .superRefine(refinePrice);
 export type CreateProcedureInput = z.input<typeof CreateProcedureSchema>;
+export type CreateProcedureOutput = z.output<typeof CreateProcedureSchema>;
 
 /** `price_type` and `price` are validated as a pair, so changing one requires sending both. */
 export const UpdateProcedureSchema = z
   .strictObject({
     ...editable,
-    custom_name: CustomNameSchema.nullable(),
     price: MoneySchema.nullable(),
-    status: ProcedureStatusSchema.exclude(['PENDING']),
+    status: ProcedureStatusSchema,
+    /** Replaces the whole set. */
+    employee_ids: uniqueIdsSchema,
   })
   .partial()
   .superRefine((update, ctx) => {
@@ -97,21 +101,44 @@ export const UpdateProcedureSchema = z
   })
   .superRefine(refinePrice);
 export type UpdateProcedureInput = z.input<typeof UpdateProcedureSchema>;
+export type UpdateProcedureOutput = z.output<typeof UpdateProcedureSchema>;
+
+/** The procedure pages: the price is typed in major units and becomes minor ones. */
+export const ProcedureFormSchema = z
+  .strictObject({
+    ...editable,
+    category_id: UuidSchema,
+    duration_min: z.int().nullable().pipe(DurationSchema) as z.ZodType<number, number | null>,
+    price: z
+      .number()
+      .min(0)
+      .max(MAX_INT / 100)
+      .nullable()
+      .transform((price) => (price === null ? null : toMinorUnits(price))),
+    status: ProcedureStatusSchema,
+    employee_ids: uniqueIdsSchema,
+  })
+  .refine(({ price_type, price }) => price_type === 'FREE' || Boolean(price), {
+    path: ['price'],
+    // Also when other fields have errors, so that the form shows all of them at once.
+    when: () => true,
+  })
+  // The category follows from the group, so it is not sent. A price typed before "free" was chosen
+  // is not an error, because its field is no longer shown.
+  .transform(({ category_id, ...input }) => {
+    void category_id;
+    return input.price_type === 'FREE' ? { ...input, price: null } : input;
+  });
+export type ProcedureFormInput = z.input<typeof ProcedureFormSchema>;
+export type ProcedureFormOutput = z.output<typeof ProcedureFormSchema>;
 
 /** What clients see of a bookable procedure. */
-export const PublicProcedureSchema = z.object({
-  id: UuidSchema,
-  template_id: UuidSchema.nullable(),
-  custom_name: CustomNameSchema.nullable(),
-  group_id: UuidSchema,
-  duration_min: DurationSchema,
-  price: MoneySchema.nullable(),
-  price_type: PriceTypeSchema,
+export const PublicProcedureSchema = procedure.pick({
+  id: true,
+  name: true,
+  group_id: true,
+  duration_min: true,
+  price: true,
+  price_type: true,
 });
 export type PublicProcedure = z.infer<typeof PublicProcedureSchema>;
-
-export const ProcedureQuerySchema = PaginationSchema.extend({
-  status: ProcedureStatusSchema.optional(),
-  group_id: UuidSchema.optional(),
-});
-export type ProcedureQuery = z.infer<typeof ProcedureQuerySchema>;

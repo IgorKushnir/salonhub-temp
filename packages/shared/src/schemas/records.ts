@@ -4,9 +4,11 @@
  */
 import { z } from 'zod';
 import { BusinessSchema } from './business';
+import { CatalogSuggestionSchema } from './catalog-suggestion';
 import { DateTimeSchema, UuidSchema } from './common';
-import { EmployeeInviteSchema } from './employee';
+import { EmployeeInviteSchema, EmployeeSchema } from './employee';
 import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
+import { ProcedureSchema } from './procedure';
 
 const HashSchema = z.string().min(1);
 
@@ -24,6 +26,30 @@ export const BusinessRecordSchema = BusinessSchema.extend({
   deleted_at: DateTimeSchema.nullable(),
 });
 export type BusinessRecord = z.infer<typeof BusinessRecordSchema>;
+
+/** `deleted_at` never leaves the API: a deleted record is reported as not found. */
+export const ProcedureRecordSchema = ProcedureSchema.safeExtend({
+  deleted_at: DateTimeSchema.nullable(),
+});
+export type ProcedureRecord = z.infer<typeof ProcedureRecordSchema>;
+
+export const EmployeeRecordSchema = EmployeeSchema.extend({
+  deleted_at: DateTimeSchema.nullable(),
+});
+export type EmployeeRecord = z.infer<typeof EmployeeRecordSchema>;
+
+/** The answer is stored as ids; the view for the business contains the names. */
+export const CatalogSuggestionRecordSchema = CatalogSuggestionSchema.omit({
+  category: true,
+  result: true,
+}).extend({
+  business_id: UuidSchema,
+  category_id: UuidSchema.nullable(),
+  result_category_id: UuidSchema.nullable(),
+  result_group_id: UuidSchema.nullable(),
+  decided_at: DateTimeSchema.nullable(),
+});
+export type CatalogSuggestionRecord = z.infer<typeof CatalogSuggestionRecordSchema>;
 
 export const OtpCodeRecordSchema = z.object({
   id: UuidSchema,

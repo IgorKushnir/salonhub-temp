@@ -39,7 +39,7 @@ import { useDebounced } from '@/lib/use-debounced';
 
 export function BusinessLocation({ business_id }: { business_id: string }) {
   return (
-    <BusinessSection business_id={business_id} back="business">
+    <BusinessSection business_id={business_id} back="business" managersOnly>
       {(business) => <LocationForm key={business.id} business={business} />}
     </BusinessSection>
   );

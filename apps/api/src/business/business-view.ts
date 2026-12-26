@@ -1,8 +1,11 @@
 import {
   type Business as BusinessView,
   BusinessSchema,
+  type EmployeeRole,
   type OwnedBusinessDetails,
   OwnedBusinessDetailsSchema,
+  type WorkingBusiness,
+  WorkingBusinessSchema,
 } from '@salonhub/shared';
 import type { Business, BusinessLocation, BusinessWorkingHour } from '../database/entities';
 
@@ -18,7 +21,11 @@ export const toBusinessView = (business: Business): BusinessView =>
 
 export const toBusinessDetails = (
   business: Business,
+  my_role: EmployeeRole,
   location: BusinessLocation | null,
   working_hours: BusinessWorkingHour[],
 ): OwnedBusinessDetails =>
-  OwnedBusinessDetailsSchema.parse({ ...toWire(business), location, working_hours });
+  OwnedBusinessDetailsSchema.parse({ ...toWire(business), my_role, location, working_hours });
+
+export const toWorkingBusiness = (business: Business, role: EmployeeRole): WorkingBusiness =>
+  WorkingBusinessSchema.parse({ ...business, role });

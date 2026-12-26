@@ -54,7 +54,47 @@ describe('internationalization', () => {
           ua: '/biznesy/[business_id]/hodyny-roboty',
         },
       ],
+      [
+        '/businesses/[business_id]/procedures',
+        { en: '/businesses/[business_id]/procedures', ua: '/biznesy/[business_id]/posluhy' },
+      ],
+      [
+        '/businesses/[business_id]/procedures/new',
+        {
+          en: '/businesses/[business_id]/procedures/new',
+          ua: '/biznesy/[business_id]/posluhy/nova',
+        },
+      ],
+      [
+        '/businesses/[business_id]/procedures/[procedure_id]',
+        {
+          en: '/businesses/[business_id]/procedures/[procedure_id]',
+          ua: '/biznesy/[business_id]/posluhy/[procedure_id]',
+        },
+      ],
+      [
+        '/businesses/[business_id]/employees',
+        { en: '/businesses/[business_id]/employees', ua: '/biznesy/[business_id]/pratsivnyky' },
+      ],
+      [
+        '/businesses/[business_id]/employees/new',
+        {
+          en: '/businesses/[business_id]/employees/new',
+          ua: '/biznesy/[business_id]/pratsivnyky/novyi',
+        },
+      ],
+      [
+        '/businesses/[business_id]/employees/[employee_id]',
+        {
+          en: '/businesses/[business_id]/employees/[employee_id]',
+          ua: '/biznesy/[business_id]/pratsivnyky/[employee_id]',
+        },
+      ],
     ]);
+    expect(pathnames['/invite/[token]']).toEqual({
+      en: '/invite/[token]',
+      ua: '/zaproshennia/[token]',
+    });
   });
 
   it('validates locales', () => {

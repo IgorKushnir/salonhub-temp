@@ -55,8 +55,8 @@
     "directions_note": "How to find you"
   },
   "validation": {
-    "first_name": "Enter your first name, up to 80 characters",
-    "last_name": "Enter your last name, up to 80 characters",
+    "first_name": "Enter the first name, up to 80 characters",
+    "last_name": "Enter the last name, up to 80 characters",
     "birthday": "Enter a real date in the past",
     "phone": "Enter the full phone number",
     "phone_taken": "This phone already has an account",
@@ -77,7 +77,14 @@
     "city_id": "Choose a city or town",
     "address": "Enter the address, up to 300 characters",
     "geo": "Place the point on the map",
-    "directions_note": "Use up to 500 characters"
+    "directions_note": "Use up to 500 characters",
+    "group_id": "Choose a group",
+    "duration_min": "Choose a duration, up to 24 hours",
+    "buffer_after_min": "Choose a pause of up to 24 hours",
+    "price": "Enter a price greater than 0",
+    "position": "Use up to 120 characters",
+    "start_date": "Enter a real date",
+    "comment": "Use up to 500 characters"
   },
   "errors": {
     "INVALID_CREDENTIALS": "The email or the password is wrong",
@@ -90,7 +97,18 @@
     "NOT_FOUND": "This no longer exists",
     "CATEGORY_NOT_AVAILABLE": "This category is no longer available. Choose another one",
     "CITY_NOT_AVAILABLE": "This city is no longer available. Choose another one",
-    "DISTRICT_NOT_IN_CITY": "This district is in another city. Choose it again"
+    "DISTRICT_NOT_IN_CITY": "This district is in another city. Choose it again",
+    "GROUP_NOT_AVAILABLE": "This group is no longer available. Choose another one",
+    "OTHER_BUSINESS": "Something you chose no longer exists. Reload the page and choose again",
+    "OWN_RECORD": "You cannot change your own role or status",
+    "MASTER_MUST_BE_BOOKABLE": "Clients of a solo master must be able to book the owner",
+    "EMPLOYEE_HAS_ACCOUNT": "This employee has already joined",
+    "EMPLOYEE_INACTIVE": "Switch the employee on first",
+    "EMPLOYEE_EMAIL_REQUIRED": "Add an email first",
+    "ALREADY_EMPLOYEE": "You already work in this business. The invite is for another person",
+    "ALREADY_IN_CATALOG": "This is already in the list. Choose it there",
+    "ALREADY_SUGGESTED": "You have already suggested this. SalonHub will look at it",
+    "TOO_MANY_SUGGESTIONS": "10 of your suggestions are waiting for an answer. Send new ones later"
   },
   "login": {
     "title": "Log in to your account",
@@ -168,14 +186,22 @@
     "retry": "Try again",
     "not_found": "This business was not found",
     "to_list": "My businesses",
-    "categories_failed": "Could not load the categories"
+    "categories_failed": "Could not load the categories",
+    "no_access": "You have no access to this page",
+    "to_procedures": "Procedures",
+    "to_employees": "Employees",
+    "delete_confirm": "Delete",
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "businesses": {
     "title": "My businesses",
     "empty": "You have no businesses yet. Create the first one to add its services, hours and location.",
     "create_first": "Create the first business",
     "create": "Create another business",
-    "more": "Show more"
+    "more": "Show more",
+    "working": "Where I work",
+    "working_failed": "Could not load the businesses where you work"
   },
   "business_new": {
     "title": "New business",
@@ -196,9 +222,10 @@
     "delete": "Delete business",
     "delete_title": "Delete this business?",
     "delete_text": "“{name}” will disappear for everyone. Upcoming visits will be cancelled, and clients will not be told about it, so contact them first. This cannot be undone.",
-    "delete_confirm": "Delete",
-    "cancel": "Cancel",
-    "close": "Close"
+    "procedures": "Procedures",
+    "employees": "Employees",
+    "procedures_count": "Total: {count}",
+    "employees_count": "Active: {count}"
   },
   "business_info": {
     "title": "Business info",
@@ -250,6 +277,177 @@
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out",
     "place": "Place the point in the center"
+  },
+  "role": {
+    "OWNER": "Owner",
+    "MANAGER": "Manager",
+    "EMPLOYEE": "Employee"
+  },
+  "procedures": {
+    "title": "Procedures",
+    "empty": "The business has no procedures yet. Clients choose from them when they book a visit.",
+    "create_first": "Create the first procedure",
+    "create": "Create a procedure",
+    "search": "Search by name",
+    "category": "Category",
+    "all_categories": "All categories",
+    "nothing_found": "Nothing found",
+    "clear_search": "Clear the search",
+    "inactive": "Inactive",
+    "hours": "{hours, plural, one {# hour} other {# hours}}",
+    "minutes": "{minutes} min",
+    "from": "from {amount}",
+    "free": "Free"
+  },
+  "procedure_new": {
+    "title": "New procedure"
+  },
+  "procedure_edit": {
+    "title": "Procedure"
+  },
+  "procedure_form": {
+    "not_found": "This procedure was not found",
+    "active": "Active",
+    "category": "Category",
+    "group": "Group",
+    "group_hint": "Choose the category first",
+    "choose": "Choose",
+    "no_longer_offered": "{name} (no longer offered)",
+    "name": "Name",
+    "name_hint": "Clients see it as you type it, in every language",
+    "duration": "Duration",
+    "hours": "h",
+    "minutes": "min",
+    "buffer": "Pause after the visit",
+    "buffer_hint": "For example, to clean the workplace",
+    "price_type": "Price type",
+    "price_types": {
+      "FIXED": "Exact",
+      "FROM": "From",
+      "FREE": "Free"
+    },
+    "price": "Price, {currency}",
+    "online_booking": "Clients can book it online",
+    "performers": "Who performs it",
+    "all_employees": "All employees",
+    "no_employees": "The business has no active employees",
+    "nobody": "Clients cannot book it online until somebody who accepts online bookings performs it. You can save it anyway.",
+    "create": "Create",
+    "delete": "Delete procedure",
+    "delete_title": "Delete this procedure?",
+    "delete_text": "“{name}” will disappear from the lists and online booking. Existing visits stay. This cannot be undone."
+  },
+  "suggestions": {
+    "title": "Suggestions for the catalog",
+    "load_failed": "Could not load the suggestions",
+    "suggest": {
+      "CATEGORY": "Suggest a category",
+      "GROUP": "Suggest a group"
+    },
+    "kind": {
+      "CATEGORY": "Category",
+      "GROUP": "Group"
+    },
+    "group_in": "Group in “{category}”",
+    "status": {
+      "PENDING": "Waiting for an answer",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "use_group": "Use the group “{group}” in “{category}”",
+    "use_category": "Use the category “{category}”",
+    "reason": "Reason: {reason}",
+    "category": "Category of the group",
+    "choose": "Choose",
+    "name": "Suggested name",
+    "comment": "Comment for SalonHub",
+    "send": "Send",
+    "sent": "Sent. SalonHub will look at your suggestion. Until then use the group “Other” in the closest category.",
+    "choose_existing": "Choose “{name}”"
+  },
+  "employees": {
+    "title": "Employees",
+    "create": "Add an employee",
+    "position_filter": "Position",
+    "all_positions": "All positions",
+    "status_filter": "Status",
+    "filter": {
+      "all": "Active and inactive",
+      "active": "Active only",
+      "inactive": "Inactive only"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "bookable": "Online booking",
+    "booking_of": "Online booking: {name}",
+    "nothing_found": "No such employees",
+    "clear_filters": "Clear the filters",
+    "visits_in_the_way": "The employee has upcoming visits. Move or cancel them first. Visits: {count}. The nearest one: {date}"
+  },
+  "employee_new": {
+    "title": "New employee"
+  },
+  "employee_edit": {
+    "title": "Employee"
+  },
+  "employee_form": {
+    "not_found": "This employee was not found",
+    "tabs": "Employee sections",
+    "tab": {
+      "data": "Personal data",
+      "procedures": "Procedures",
+      "hours": "Working hours"
+    },
+    "has_errors": "(has errors)",
+    "active": "Active",
+    "position": "Position",
+    "position_hint": "For example, nail technician",
+    "role": "Role",
+    "role_hint": {
+      "EMPLOYEE": "Sees the procedures and employees, and changes only their own working hours",
+      "MANAGER": "Manages the business, procedures and employees, but cannot delete the business"
+    },
+    "email_hint": "Needed to invite the employee",
+    "start_date": "Works since",
+    "bookable": "Clients can book this employee online",
+    "master_hint": "Clients of a solo master always book the owner",
+    "choose_procedures": "Choose procedures",
+    "chosen": "Chosen: {count}",
+    "chosen_list": "Chosen procedures",
+    "clear": "Clear all",
+    "no_procedures": "The business has no procedures yet, so there is nothing to choose from.",
+    "no_hours": "The working hours are not set yet",
+    "create": "Create",
+    "delete": "Delete employee",
+    "delete_title": "Delete this employee?",
+    "delete_text": "{name} will lose access to the business and disappear from the lists. Past visits stay. This cannot be undone."
+  },
+  "invites": {
+    "title": "Access to the business",
+    "joined": "The employee has joined with their own account",
+    "inactive": "The employee is inactive. Switch them on and save to send an invite.",
+    "no_email": "Add an email and save to invite the employee",
+    "none": "Create a link with which the employee can join with their own account",
+    "expired": "The previous invite has expired",
+    "pending": "The invite for {email} is waiting until {date}",
+    "create": "Create an invite link",
+    "create_again": "Create a new link",
+    "revoke": "Revoke the invite",
+    "link": "Invite link",
+    "link_hint": "Send it to the employee yourself: SalonHub does not send it. It is shown only once.",
+    "copy": "Copy the link",
+    "copied": "Copied",
+    "copy_failed": "Could not copy. Select the link and copy it by hand"
+  },
+  "invite": {
+    "title": "Invite",
+    "text": "“{business}” invites you to join. Your role: {role}",
+    "sign_in": "You need a SalonHub account to join. After that this page opens again.",
+    "register": "Create an account",
+    "log_in": "I already have an account",
+    "account": "You are signed in as {name} ({contact})",
+    "join": "Join",
+    "not_valid": "This link is not valid. Ask the business for a new one."
   },
   "Notifications": {
     "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",

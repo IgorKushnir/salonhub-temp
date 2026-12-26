@@ -6,8 +6,24 @@ export const MAX_INT = 2_147_483_647;
 
 export const UuidSchema = z.uuid();
 
+/** A set of ids without repetitions. */
+export const uniqueIdsSchema = z
+  .array(UuidSchema)
+  .max(1000)
+  .superRefine((ids, ctx) => {
+    const seen = new Set<string>();
+    ids.forEach((id, index) => {
+      const key = id.toLowerCase();
+      if (seen.has(key)) ctx.addIssue({ code: 'custom', path: [index], message: 'Repeated id' });
+      seen.add(key);
+    });
+  });
+
 /** The `:id` part of an address. */
 export const IdParamsSchema = z.strictObject({ id: UuidSchema });
+/** Addresses below `/businesses/:business_id`. */
+export const BusinessParamsSchema = z.strictObject({ business_id: UuidSchema });
+export const BusinessItemParamsSchema = z.strictObject({ business_id: UuidSchema, id: UuidSchema });
 
 /** E.164, for example `+380501234567`. */
 export const PhoneSchema = z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format');

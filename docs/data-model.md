@@ -12,7 +12,7 @@ their nullability with the contracts, so the two cannot drift apart.
 | Identity              | `users`, `auth_identities`, `otp_codes`, `sessions`                               |
 | Businesses            | `businesses`, `business_locations`, `business_working_hours`, `moderation_events` |
 | Places and media      | `cities`, `districts`, `media`                                                    |
-| Catalog               | `categories` → `procedure_groups` → `procedure_templates`                         |
+| Catalog               | `categories` → `procedure_groups`, `catalog_suggestions`                          |
 | Procedures            | `procedures`                                                                      |
 | Staff                 | `employees`, `employee_invites`, `employee_procedures`                            |
 | Schedule              | `employee_shifts`, `employee_shift_templates`, `time_off`                         |
@@ -32,7 +32,20 @@ their nullability with the contracts, so the two cannot drift apart.
   email or a phone (`ck_users_contact`).
 - `clients` are per business: the same person has a separate record in each.
 - `appointments` copy price, currency, duration and buffer at booking, so later edits do not
-  change history. Nothing an appointment references can be deleted.
+  change history. Nothing an appointment references can be removed.
+- The catalog has two levels and is the same for everyone. Every category has a group `other`
+  (`sort` 1000), always the last one. A business types the names of its procedures and can only
+  suggest a category or a group: `catalog_suggestions` never change the catalog by themselves.
+- `employees.is_active` is separate from `bookable`. An inactive employee has no access to the
+  business, gets no messages and cannot be booked. The owner is always active
+  (`ck_employees_owner_active`).
+- Deleting a procedure with appointments, or an employee with appointments or reviews, keeps the row
+  with `deleted_at` set. A deleted procedure is always `INACTIVE` (`ck_procedures_deleted`) and a
+  deleted employee is never active (`ck_employees_deleted`), so queries for active records need no
+  other check. Staff lists, requests by id and checks of sent ids must ignore rows with
+  `deleted_at`. Without history the row is really removed.
+- Changes of the staff and the procedures of one business run one after another:
+  `BusinessAccessService.enter` locks the business row until the end of the transaction.
 - Shapes that contain hashes (`UserRecordSchema`, ...) are exported only from
   `@salonhub/shared/server`. Never import it in web or mobile code.
 
@@ -54,13 +67,18 @@ simultaneous bookings of one employee wait for each other and the loser gets `23
 
 Partial and expression indexes:
 
-| Index                                 | Rule                                      |
-| ------------------------------------- | ----------------------------------------- |
-| `uq_businesses_slug`                  | Slug is unique among live businesses      |
-| `uq_employees_owner`                  | One `OWNER` per business                  |
-| `uq_users_email`, `uq_clients_email`  | Email is unique regardless of letter case |
-| `uq_clients_phone`, `uq_clients_user` | Unique per business when present          |
-| `uq_media_singleton`                  | One `LOGO`, `COVER` or `AVATAR` per owner |
+| Index                                 | Rule                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------- |
+| `uq_businesses_slug`                  | Slug is unique among live businesses                                   |
+| `uq_employees_owner`                  | One `OWNER` per business                                               |
+| `uq_employees_user`                   | One live record per user and business                                  |
+| `uq_employee_invites_pending`         | One `PENDING` invite per employee                                      |
+| `uq_catalog_suggestions_pending`      | One equal `PENDING` suggestion per business, regardless of letter case |
+| `uq_users_email`, `uq_clients_email`  | Email is unique regardless of letter case                              |
+| `uq_clients_phone`, `uq_clients_user` | Unique per business when present                                       |
+| `uq_media_singleton`                  | One `LOGO`, `COVER` or `AVATAR` per owner                              |
+
+`ck_catalog_suggestions_answer` ties the answer to a suggestion to its status and kind.
 
 `moderation_events` is insert-only (a trigger refuses updates and deletes). A location's district
 must belong to its city (a composite foreign key).

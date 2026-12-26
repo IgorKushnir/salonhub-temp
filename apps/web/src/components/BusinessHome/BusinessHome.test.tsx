@@ -6,6 +6,7 @@ import { clearTokens, storeTokens } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { answer, answers, business, other, workingHour } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { staffAnswers } from '@/test/staff';
 import { BusinessHome } from './BusinessHome';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -73,6 +74,38 @@ describe('BusinessHome', () => {
   ] as const)('explains the status %s', async (status, text) => {
     await open({ ...business, status });
     expect(screen.getByRole('note')).toHaveTextContent(text);
+  });
+
+  it('counts all procedures and the active employees', async () => {
+    renderApp(<BusinessHome business_id={business.id} />, ({ get }) => answer(get, staffAnswers()));
+    await waitFor(() => expect(card(/^Procedures/)).toHaveTextContent('Total: 2'));
+    expect(card(/^Procedures/)).toHaveAttribute('href', `/businesses/${business.id}/procedures`);
+    await waitFor(() => expect(card(/^Employees/)).toHaveTextContent('Active: 2'));
+    expect(card(/^Employees/)).toHaveAttribute('href', `/businesses/${business.id}/employees`);
+  });
+
+  it('shows an employee only procedures and employees', async () => {
+    await open({ ...business, my_role: 'EMPLOYEE' });
+    expect(card(/^Procedures/)).toBeVisible();
+    expect(card(/^Employees/)).toBeVisible();
+    for (const name of [/^Business info/, /^Location/, /^Working hours/]) {
+      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
+  });
+
+  it('shows a manager every card, but no deletion', async () => {
+    await open({ ...business, my_role: 'MANAGER' });
+    for (const name of [
+      /^Procedures/,
+      /^Employees/,
+      /^Business info/,
+      /^Location/,
+      /^Working hours/,
+    ]) {
+      expect(card(name)).toBeVisible();
+    }
+    expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
   });
 
   it('switches to another business', async () => {

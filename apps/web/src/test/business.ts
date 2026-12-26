@@ -1,5 +1,6 @@
 import type { CatalogTree, OwnedBusinessDetails, WorkingHour } from '@salonhub/shared';
 import type { Mock } from 'vitest';
+import { user } from './render';
 
 export const category_id = '5a1c3e57-9d0b-4c2e-8f41-6b7a8c9d0e1f';
 export const catalog: CatalogTree = [
@@ -12,6 +13,7 @@ export const business: OwnedBusinessDetails = {
   owner_id: '3f2b8c1e-5d47-4a9b-8c6d-1e2f3a4b5c6d',
   type: 'SALON',
   name: 'Nails by Anna',
+  my_role: 'OWNER',
   slug: 'nails-by-anna',
   description: null,
   category_id,
@@ -71,5 +73,10 @@ export const listOf = (...items: OwnedBusinessDetails[]) => ({
 export const answers = (current = business, ...others: OwnedBusinessDetails[]) => ({
   '/catalog': catalog,
   '/businesses/mine': listOf(current, ...others),
+  '/businesses/working': [],
+  '/users/me': user,
   [`/businesses/${current.id}`]: current,
+  [`/businesses/${current.id}/procedures`]: [],
+  [`/businesses/${current.id}/employees`]: [],
+  [`/businesses/${current.id}/catalog-suggestions`]: [],
 });

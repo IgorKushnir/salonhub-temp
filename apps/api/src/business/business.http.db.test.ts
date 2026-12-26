@@ -20,6 +20,7 @@ import { FavoriteService } from '../favorite/favorite.service';
 import { expectSqlState, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
 import { type Api, startApi } from '../test/http';
+import { answer, people } from '../test/people';
 import { BusinessService } from './business.service';
 
 let api: Api;
@@ -33,46 +34,8 @@ const KYIV = { lng: 30.5234, lat: 50.4501 };
 const DAY = 86_400_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 
-async function person() {
-  const { user, tokens } = await api.register();
-  const token = tokens.access_token;
-  const call =
-    (method: 'get' | 'post' | 'put' | 'patch' | 'delete') => (url: string, body?: object) =>
-      api.send(method, url, { token, body });
-  return {
-    id: user.id,
-    get: call('get'),
-    post: call('post'),
-    put: call('put'),
-    patch: call('patch'),
-    delete: call('delete'),
-  };
-}
-const input = async (values: object = {}) => ({
-  type: 'SALON',
-  name: 'Nails by Anna',
-  slug: uniqueSlug('nails'),
-  category_id: (await make.category()).id,
-  ...values,
-});
-/** An owner with a business created through the API. */
-async function owner(values: object = {}) {
-  const user = await person();
-  const response = await user.post('/businesses', await input(values));
-  expect(response.status).toBe(201);
-  const business = response.body as Business;
-  return { user, business, url: `/businesses/${business.id}` };
-}
-async function staff(business_id: string, role: 'MANAGER' | 'EMPLOYEE') {
-  const user = await person();
-  await make.employee(business_id, { user_id: user.id, role });
-  return user;
-}
+const { person, input, owner, staff } = people(() => api);
 const find = (id: string) => api.db.manager.findOneBy(Business, { id });
-const answer = (response: { status: number; body: { code?: string } }) => [
-  response.status,
-  response.body.code,
-];
 
 describe('POST /businesses', () => {
   it('creates a draft of the signed-in user', async () => {
@@ -156,11 +119,48 @@ describe('GET /businesses/mine', () => {
   });
 });
 
+describe('GET /businesses/working', () => {
+  it('lists businesses of others with the role, without deleted and left ones', async () => {
+    const user = await person();
+    const work = async (values: object, record: object = {}) => {
+      const business = await make.business(values);
+      await make.employee(business.id, { user_id: user.id, ...record });
+      return business;
+    };
+    const second = await work({ name: 'Zefir' });
+    const first = await work({ name: 'Anna' }, { role: 'MANAGER' });
+    await work({}, { is_active: false });
+    await work({}, { is_active: false, deleted_at: new Date() });
+    await work({ status: 'HIDDEN', deleted_at: new Date() });
+    await user.post('/businesses', await input());
+
+    const response = await user.get('/businesses/working');
+    expect(response.status).toBe(200);
+    const view = ({ id, name, type, category_id, status }: Business) => ({
+      id,
+      name,
+      type,
+      category_id,
+      status,
+    });
+    expect(response.body).toEqual([
+      { ...view(first), role: 'MANAGER' },
+      { ...view(second), role: 'EMPLOYEE' },
+    ]);
+    expect((await api.send('get', '/businesses/working')).status).toBe(401);
+  });
+});
+
 describe('GET /businesses/:id', () => {
   it('returns a draft with its location and hours to all staff', async () => {
     const { user, business, url } = await owner();
     const response = await user.get(url);
-    expect(response.body).toEqual({ ...business, location: null, working_hours: [] });
+    expect(response.body).toEqual({
+      ...business,
+      my_role: 'OWNER',
+      location: null,
+      working_hours: [],
+    });
 
     const city = await make.city();
     await user.put(`${url}/location`, { address: 'Main 1', city_id: city.id, geo: KYIV });
@@ -168,6 +168,7 @@ describe('GET /businesses/:id', () => {
     for (const role of ['MANAGER', 'EMPLOYEE'] as const) {
       const { body } = await (await staff(business.id, role)).get(url);
       expect(OwnedBusinessDetailsSchema.parse(body)).toEqual(body);
+      expect(body.my_role).toBe(role);
       expect(body.location).toMatchObject({ address: 'Main 1', geo: KYIV });
       expect(body.working_hours).toHaveLength(7);
     }
