@@ -10,19 +10,20 @@ A signed-in user can delete their account from the profile page after confirming
 
 If nothing depends on the account, it is removed completely. If the person has appointments or reviews, those belong to the history of a business too. They stay, but the account behind them is emptied and shown as "Deleted user".
 
-A business must always have an owner, so someone who owns a business cannot delete their account. Transferring or closing a business is not available yet.
+A business must always have an owner, so someone who owns a business cannot delete their account. They delete their businesses first. Transferring a business to another person is not available yet.
 
 Related parts:
 
 - [User registration](../users/spec.md)
 - [User preview](../user-preview/spec.md)
+- [Business deletion](../../business/business-deletion/spec.md)
 - [Client deletion](../../client/client-deletion/spec.md)
 - [Sessions and refresh tokens](../../session/sessions/spec.md)
 
 ### Technical details
 
 - `Removed in both cases`: email, phone, birthday, password, avatar, Google/Apple links, sessions, one-time codes, favorites, and notifications addressed to the user.
-- `Kept after anonymization`: the user id, appointments, reviews and moderation events. First name becomes "Deleted user", last name is empty, news subscription is off.
+- `Kept after anonymization`: the user id, appointments, reviews, moderation events and deleted businesses that were kept for their history. First name becomes "Deleted user", last name is empty, news subscription is off.
 - `Records of a business`: client and employee records belong to the business. They stay, without the link to the account.
 
 ## Requirements
@@ -39,7 +40,7 @@ The system SHALL let a signed-in user delete their own account. An account that 
 - **THEN** the response is 401 and nothing is deleted
 
 ### Requirement: Anonymize an account with history
-The system SHALL anonymize, instead of remove, an account that an appointment, review or moderation event refers to. All personal data of the account MUST be erased.
+The system SHALL anonymize, instead of remove, an account that an appointment, review, moderation event or deleted business refers to. All personal data of the account MUST be erased.
 
 #### Scenario: Account with a review
 - **WHEN** a user with a published review deletes their account
@@ -48,6 +49,10 @@ The system SHALL anonymize, instead of remove, an account that an appointment, r
 #### Scenario: Business records stay
 - **WHEN** a client of a salon deletes their account
 - **THEN** the salon still sees its client record and past appointments, no longer linked to an account
+
+#### Scenario: Former owner
+- **WHEN** a user whose only business was deleted but kept for its history deletes their account
+- **THEN** the account is anonymized and the history of the business stays
 
 ### Requirement: Deletion ends access
 The system SHALL end every session of a deleted account at once, refuse all later sign-ins to it, and free its email and phone.
@@ -65,11 +70,19 @@ The system SHALL end every session of a deleted account at once, refuse all late
 - **THEN** a new account is created
 
 ### Requirement: Business owners cannot delete their account
-The system SHALL refuse to delete the account of a user who owns a business, whatever the status of that business.
+The system SHALL refuse to delete the account of a user who owns a business that is not deleted, whatever the status of that business.
 
 #### Scenario: Owner
 - **WHEN** a business owner deletes their account
 - **THEN** the response is 409 with code `USER_OWNS_BUSINESS` and nothing changes
+
+#### Scenario: All businesses deleted
+- **WHEN** a user has deleted every business they owned
+- **THEN** their account can be deleted
+
+#### Scenario: Explanation
+- **WHEN** the profile page shows the refusal
+- **THEN** it tells the user to delete their businesses first
 
 ### Requirement: Deletion on the profile page
 The web app SHALL ask for confirmation before deleting an account, explain that it cannot be undone, and take the person to the home page as a visitor afterwards.

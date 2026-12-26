@@ -2,14 +2,19 @@
 
 ## Purpose
 
-Defines how clients find businesses and which businesses they are allowed to see.
+Defines how clients find businesses, which businesses they are allowed to see, and how owners find their own.
 
 ### Story
 
 Clients browse businesses by city, optionally by district, category or distance. They only ever see published businesses. Owners and staff see their own businesses in any status.
 
+An owner opens "My businesses" from the header. It lists what they own, newest first, and leads to the home page of each business and to creating another one. Deleted businesses are not shown to anyone.
+
 Related parts:
 
+- [Business creation](../businesses/spec.md)
+- [Business home page](../business-home/spec.md)
+- [Business deletion](../business-deletion/spec.md)
 - [Business publication status](../business-status/spec.md)
 - [Search by place](../../location/location-search/spec.md)
 - [Business details](../business-preview/spec.md)
@@ -21,7 +26,7 @@ Related parts:
 - `category`: Category slug filter.
 - `near`: Point and radius in metres; results ordered by distance.
 - `page, page_size`: Pagination, page size capped at 50.
-- `owner view`: A separate list of the signed-in user's businesses in all statuses.
+- `owner view`: A separate, paginated list of the businesses the signed-in user owns, in all statuses.
 
 ## Requirements
 
@@ -46,3 +51,33 @@ The system SHALL list published businesses filtered by city, district, category 
 #### Scenario: Page size
 - **WHEN** page_size is 500
 - **THEN** validation fails
+
+### Requirement: Own businesses
+The system SHALL give a signed-in user the list of businesses they own, in every status, newest first and with pagination. Deleted businesses and businesses of other people MUST NOT appear in it.
+
+#### Scenario: Several businesses
+- **WHEN** a user owns a draft and a published business
+- **THEN** both are returned
+
+#### Scenario: Other owners
+- **WHEN** another user has a published business
+- **THEN** it is not in the list
+
+#### Scenario: Not signed in
+- **WHEN** the list is requested without a valid access token
+- **THEN** the response is 401
+
+### Requirement: My businesses page
+The web app SHALL show the user's businesses with name, type, category and status, link each to its home page, and offer to create another one. The page MUST be reachable from the header for a signed-in user.
+
+#### Scenario: No businesses
+- **WHEN** a user without businesses opens the page
+- **THEN** it explains that there are none yet and offers to create the first one
+
+#### Scenario: More than one page
+- **WHEN** the user owns more businesses than fit on one page
+- **THEN** the rest can be loaded from the page
+
+#### Scenario: Loading fails
+- **WHEN** the list cannot be loaded
+- **THEN** an error with a way to try again is shown

@@ -23,19 +23,19 @@ See proposal.md for motivation and `specs/` for behavior. What exists today:
 
 ### 1. Endpoints
 
-| Method and path                      | Access           | Body → result                                    |
-| ------------------------------------ | ---------------- | ------------------------------------------------ |
-| `POST /businesses`                   | bearer           | `CreateBusinessSchema` → 201 `BusinessSchema`    |
-| `GET /businesses/mine`               | bearer           | `OwnedBusinessQuerySchema` → page of `BusinessSchema` |
-| `GET /businesses/:id`                | any staff        | → `OwnedBusinessDetailsSchema`                   |
-| `PATCH /businesses/:id`              | owner, manager   | `UpdateBusinessSchema` → `BusinessSchema`        |
-| `DELETE /businesses/:id`             | owner            | → 204                                            |
-| `PUT /businesses/:id/location`       | owner, manager   | `SetLocationSchema` → `LocationSchema`           |
-| `PUT /businesses/:id/working-hours`  | owner, manager   | `SetWorkingHoursSchema` → `WorkingHourSchema[]`  |
-| `GET /catalog?locale=`               | public           | → `CatalogTreeSchema`                            |
-| `GET /cities?search=`                | public           | `CityQuerySchema` → up to 20 `CitySchema`        |
-| `GET /cities/:id`                    | public           | → `CityWithDistrictsSchema`                      |
-| `GET /cities/:id/addresses?search=`  | bearer           | `AddressQuerySchema` → up to 5 `AddressSuggestionSchema` |
+| Method and path                     | Access         | Body → result                                            |
+| ----------------------------------- | -------------- | -------------------------------------------------------- |
+| `POST /businesses`                  | bearer         | `CreateBusinessSchema` → 201 `BusinessSchema`            |
+| `GET /businesses/mine`              | bearer         | `OwnedBusinessQuerySchema` → page of `BusinessSchema`    |
+| `GET /businesses/:id`               | any staff      | → `OwnedBusinessDetailsSchema`                           |
+| `PATCH /businesses/:id`             | owner, manager | `UpdateBusinessSchema` → `BusinessSchema`                |
+| `DELETE /businesses/:id`            | owner          | → 204                                                    |
+| `PUT /businesses/:id/location`      | owner, manager | `SetLocationSchema` → `LocationSchema`                   |
+| `PUT /businesses/:id/working-hours` | owner, manager | `SetWorkingHoursSchema` → `WorkingHourSchema[]`          |
+| `GET /catalog?locale=`              | public         | → `CatalogTreeSchema`                                    |
+| `GET /cities?search=`               | public         | `CityQuerySchema` → up to 20 `CitySchema`                |
+| `GET /cities/:id`                   | public         | → `CityWithDistrictsSchema`                              |
+| `GET /cities/:id/addresses?search=` | bearer         | `AddressQuerySchema` → up to 5 `AddressSuggestionSchema` |
 
 - `GET /businesses` stays free for the public search. `:id` is validated as a UUID.
 - `OwnedBusinessDetailsSchema` is `BusinessSchema` plus `location` (nullable) and `working_hours`. One request serves the home page and all three forms.
@@ -101,14 +101,14 @@ The seed adds the eight new categories, without procedure groups, and the cities
 
 **Routes** (all `noindex`):
 
-| Internal path                           | EN                              | UA                                 |
-| --------------------------------------- | ------------------------------- | ---------------------------------- |
-| `/businesses`                           | same                            | `/biznesy`                         |
-| `/businesses/new`                       | same                            | `/biznesy/novyi`                   |
-| `/businesses/[business_id]`             | same                            | `/biznesy/[business_id]`           |
-| `/businesses/[business_id]/info`        | same                            | `/biznesy/[business_id]/dani`      |
-| `/businesses/[business_id]/location`    | same                            | `/biznesy/[business_id]/roztashuvannia` |
-| `/businesses/[business_id]/working-hours` | same                          | `/biznesy/[business_id]/hodyny-roboty` |
+| Internal path                             | EN   | UA                                      |
+| ----------------------------------------- | ---- | --------------------------------------- |
+| `/businesses`                             | same | `/biznesy`                              |
+| `/businesses/new`                         | same | `/biznesy/novyi`                        |
+| `/businesses/[business_id]`               | same | `/biznesy/[business_id]`                |
+| `/businesses/[business_id]/info`          | same | `/biznesy/[business_id]/dani`           |
+| `/businesses/[business_id]/location`      | same | `/biznesy/[business_id]/roztashuvannia` |
+| `/businesses/[business_id]/working-hours` | same | `/biznesy/[business_id]/hodyny-roboty`  |
 
 The reference keeps the current business outside the URL. Here the id is in the URL, so links, reloads and two tabs with different businesses work. The id is used instead of the slug because the slug can change.
 
@@ -145,8 +145,9 @@ The reference keeps the current business outside the URL. Here the id is in the 
 - It takes the categories `K` (Kyiv and Sevastopol), `M` (cities) and `X` (settlements).
 - English names are the official transliteration of the Ukrainian ones, not GeoNames names, which mix languages and old names.
 - It matches by Ukrainian name within the region, then the district, and prefers administrative centers for cities. It never guesses between several candidates.
-- Corrections by hand live in `city-overrides.json`. Places without a match are printed and get an empty center.
-- **Slugs**: the only city, or the only place, with a name gets the plain slug. Others get the region added, then the district, then the community. The script reads its previous output and keeps every slug already given.
+- A center of a community is also matched by that role, and a settlement by a railway station of the same name, because GeoNames has many settlements only as such.
+- Corrections live in `city-overrides.json`: 235 centers from Wikidata (CC0), found by register code, for places GeoNames does not have or puts more than 5 km away. Every place has a center now. Places without a match are printed and get an empty center.
+- **Slugs**: the only city, or the only place, with a name gets the plain slug. Others get the region added, then the district, then the community. Seven pairs of settlements, and three times a city and a settlement, share even the community; a settlement then gets its three-digit number from the register code, in the slug and in the region text. The script reads its previous output and keeps every slug already given.
 
 A trial with the edition of 2026-07-07 and plain name matching found 2,062 of 2,442 places: 434 of 463 cities and 1,628 of 1,979 settlements. 166 had no candidate and 214 had several. 210 names occur more than once, 27 of them even within one district.
 
@@ -165,9 +166,9 @@ A trial with the edition of 2026-07-07 and plain name matching found 2,062 of 2,
 
 **Through our API, not from the browser.** The key stays secret, the user's IP address does not reach the provider, and another provider means changing one class. `AddressSearch` is an injectable interface with the Geoapify implementation behind it, so tests use a stub and never reach the network.
 
-**Request.** `GET https://api.geoapify.com/v1/geocode/autocomplete` with the typed text followed by the Ukrainian city name and region, `filter=countrycode:ua`, `lang=uk`, `format=json`, and `bias=proximity` to the center of the city when it is known. The timeout is 3 seconds. The key comes from `GEOAPIFY_API_KEY`; the URL contains it and must not be logged.
+**Request.** `GET https://api.geoapify.com/v1/geocode/autocomplete` with the typed text followed by the Ukrainian city name and region, `lang=uk`, `format=json`, and, when the center of the city is known, a `filter` by a circle of 40 km and `bias=proximity` around it, otherwise `filter=countrycode:ua`. Compared on 25 real addresses, the circle found 20 houses and the country filter 18. The timeout is 3 seconds. The key comes from `GEOAPIFY_API_KEY`; the URL contains it and must not be logged.
 
-**Only the chosen city.** The provider has no filter by our cities, so 20 results are requested and filtered: the city name of a result must equal ours, compared like in the city search, and the point must be within 40 km of the center when it is known. The second check separates places with the same name. Results without a street are dropped, and equal addresses are merged.
+**Only the chosen city.** The provider has no filter by our cities, so 20 results are requested and filtered: the city name of a result must equal ours, compared like in the city search, and the point must be within 40 km of the center when it is known. The second check separates places with the same name. Results without a street are dropped, and equal addresses are merged. A house with the typed number goes first, because the provider returns neighbouring houses unsorted.
 
 **Result.** `{ address, geo, is_exact }`, where `address` is the street and house number. The address is always Ukrainian, because one text is stored for both languages. The provider's place id is not stored: `place_id` stays null, nothing uses it, and it would tie the data to one provider.
 

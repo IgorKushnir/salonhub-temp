@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import sample from '../../fixtures/sample-business.json';
 import { canTransitionBusinessStatus, isWithinBookingWindow } from '../rules/business';
+import { defaultWorkingWeek } from '../rules/schedule';
 import { expectValid, ID, ID2, issues, NOW } from '../test/helpers';
 import {
+  BusinessInfoFormSchema,
   BUSINESS_STATUSES,
   BusinessSchema,
   CreateBusinessSchema,
@@ -11,6 +13,42 @@ import {
   UpdateBusinessSchema,
 } from './business';
 import { PublicBusinessSchema } from './business-details';
+
+describe('business info form', () => {
+  const links = { instagram: '', facebook: '', tiktok: '', website: '' };
+  const form = {
+    type: 'SALON',
+    name: 'Anna',
+    slug: 'anna',
+    category_id: '3f2b8c1e-5d47-4a9b-8c6d-1e2f3a4b5c6d',
+    description: '  ',
+    phones: [{ number: '+380501234567', label: 'Desk' }],
+    social_links: { ...links, website: ' https://anna.example ' },
+  };
+
+  it('turns empty texts into missing values the update accepts', () => {
+    const saved = BusinessInfoFormSchema.parse(form);
+    expect(saved).toEqual({
+      ...form,
+      description: null,
+      social_links: { website: 'https://anna.example' },
+    });
+    expect(UpdateBusinessSchema.parse(saved)).toEqual(saved);
+  });
+
+  it('points at an incomplete phone and a wrong link', () => {
+    const result = BusinessInfoFormSchema.safeParse({
+      ...form,
+      phones: [...form.phones, { number: '+38050123456' }, { number: '' }],
+      social_links: { ...links, instagram: '@anna' },
+    });
+    expect(result.error?.issues.map(({ path }) => path.join('.'))).toEqual([
+      'phones.1.number',
+      'phones.2.number',
+      'social_links.instagram',
+    ]);
+  });
+});
 
 describe('businesses', () => {
   it('applies defaults', () => {
@@ -37,8 +75,10 @@ describe('businesses', () => {
   });
 
   it('updates editable fields only, without injecting defaults', () => {
+    expect(UpdateBusinessSchema.parse({ type: 'MASTER' })).toEqual({ type: 'MASTER' });
+    expect(issues(UpdateBusinessSchema, { type: 'STUDIO' })).toEqual(['type']);
     expect(UpdateBusinessSchema.parse({ description: 'New' })).toEqual({ description: 'New' });
-    for (const field of ['type', 'owner_id', 'status', 'currency', 'rating_avg', 'reviews_count']) {
+    for (const field of ['owner_id', 'status', 'currency', 'rating_avg', 'reviews_count']) {
       expect(UpdateBusinessSchema.safeParse({ [field]: 1 }).success, field).toBe(false);
     }
   });
@@ -102,6 +142,14 @@ describe('booking window', () => {
 
 describe('working hours', () => {
   const day = { weekday: 1, opens_at: '09:00', closes_at: '18:00' };
+
+  it('suggests a valid week with a closed weekend', () => {
+    const days = defaultWorkingWeek();
+    expectValid(SetWorkingHoursSchema, { days });
+    expect(days.map((d) => d.weekday)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(days.filter((d) => d.is_closed).map((d) => d.weekday)).toEqual([6, 7]);
+    expect(days[0]).toMatchObject({ opens_at: '09:00', closes_at: '19:00' });
+  });
 
   it('needs no times on a closed day', () => {
     expectValid(SetWorkingHoursSchema, { days: [day, { weekday: 7, is_closed: true }] });

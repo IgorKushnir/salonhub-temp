@@ -3,4 +3,5 @@ export * from './locales';
 export * from './types';
 export * from './schemas';
 export * from './rules';
+export { slugify, transliterate } from './utils/slug';
 export { isoWeekday, localTimeToInstant } from './utils/timezone';

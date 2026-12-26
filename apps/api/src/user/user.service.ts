@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthResult, User as UserView } from '@salonhub/shared';
-import { DataSource, type EntityManager, In } from 'typeorm';
+import { DataSource, type EntityManager, In, IsNull, Not } from 'typeorm';
 import { hashSecret } from '../common/crypto/hash';
 import { conflict, notFound, unprocessable } from '../common/errors';
 import {
@@ -77,8 +77,8 @@ export class UserService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!user) throw notFound('User');
-      if (await manager.existsBy(Business, { owner_id: id })) {
-        throw conflict('USER_OWNS_BUSINESS', 'The owner of a business cannot delete the account');
+      if (await manager.existsBy(Business, { owner_id: id, deleted_at: IsNull() })) {
+        throw conflict('USER_OWNS_BUSINESS', 'Delete the businesses before the account');
       }
       // Neither has a foreign key to the user.
       await manager.delete(Media, { owner_type: 'USER', owner_id: id });
@@ -98,7 +98,8 @@ export class UserService {
     return (
       (await manager.existsBy(Appointment, { created_by: id })) ||
       (await manager.existsBy(Review, { user_id: id })) ||
-      (await manager.existsBy(ModerationEvent, { admin_id: id }))
+      (await manager.existsBy(ModerationEvent, { admin_id: id })) ||
+      (await manager.existsBy(Business, { owner_id: id, deleted_at: Not(IsNull()) }))
     );
   }
 

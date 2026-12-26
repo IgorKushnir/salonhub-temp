@@ -36,7 +36,9 @@ describe('identity constraints', () => {
   it('stores secrets only as hashes', () => {
     const secrets = db.entityMetadatas
       .flatMap((entity) => entity.columns.map((column) => column.databaseName))
-      .filter((column) => /password|token|code/.test(column));
+      .filter((column) => /password|token|code/.test(column))
+      // The public number of a settlement in the state register.
+      .filter((column) => column !== 'katottg_code');
     expect(secrets.sort()).toEqual([
       'code_hash',
       'password_hash',

@@ -21,6 +21,11 @@ their nullability with the contracts, so the two cannot drift apart.
 | Reviews and favorites | `reviews`, `favorites`                                                            |
 
 - A user may own many businesses. A business has one `OWNER` employee and at most one location.
+- Deleting a business removes it with everything in it, unless an appointment, a review or a
+  moderation record refers to it. Then the row stays with `deleted_at` set and the status `HIDDEN`
+  (`ck_businesses_deleted`), so public queries, which ask for `PUBLISHED`, never see it. Queries
+  that find a business by its id or owner must ignore rows with `deleted_at`. `media` has no foreign
+  key to its owner, so its rows are removed by the service.
 - A user has a first name and an optional last name (Google and Apple may not give one).
   `email_verified_at` is set only when the owner proved the email. A deleted account that has
   history keeps its row with `deleted_at` set and no personal data; every other account needs an
@@ -51,6 +56,7 @@ Partial and expression indexes:
 
 | Index                                 | Rule                                      |
 | ------------------------------------- | ----------------------------------------- |
+| `uq_businesses_slug`                  | Slug is unique among live businesses      |
 | `uq_employees_owner`                  | One `OWNER` per business                  |
 | `uq_users_email`, `uq_clients_email`  | Email is unique regardless of letter case |
 | `uq_clients_phone`, `uq_clients_user` | Unique per business when present          |
@@ -71,6 +77,43 @@ and copied onto each appointment. To add a currency:
 2. Add a migration that recreates `ck_businesses_currency` and `ck_appointments_currency` with the
    new list. The database tests fail until you do.
 3. `formatMoney` assumes two decimal places; adjust it if the currency differs.
+
+## City list
+
+`cities` holds every city and settlement (селище) of Ukraine, without villages: 2,442 places. Four
+columns are filled by the import and may be empty for a city an admin adds by hand:
+
+| Column         | Content                                                                           |
+| -------------- | --------------------------------------------------------------------------------- |
+| `katottg_code` | Unique code of the state register, the key for updates                            |
+| `region`       | Text that tells places with one name apart: region, then district, then community |
+| `center`       | Point where the map starts. Not an address                                        |
+| `population`   | Only for ordering. GeoNames gives no value for some places                        |
+
+The rows come from `apps/api/src/database/data/cities.json`, which is generated and committed, so
+setup and deployment need no outside site. Sources:
+
+- [KATOTTG](https://mindev.gov.ua/diialnist/rozvytok-mistsevoho-samovriaduvannia/kodyfikator-administratyvno-terytorialnykh-odynyts-ta-terytorii-terytorialnykh-hromad),
+  the state register: places, Ukrainian names, hierarchy. Edition of 2026-07-07. Public information.
+- [GeoNames](https://download.geonames.org/export/dump/), CC BY 4.0: centers and population. The
+  license requires the credit that the map shows.
+- [Wikidata](https://www.wikidata.org/), CC0: centers that GeoNames does not have or has wrong, in
+  `apps/api/scripts/city-overrides.json`.
+
+To update the list:
+
+1. Download the newest register (`.xlsx`) from the ministry's page, and `UA.zip` and
+   `alternatenames/UA.zip` from GeoNames. Unpack the archives.
+2. Build the file. Slugs that were given before never change, so keep the previous file in place:
+
+   ```bash
+   pnpm --filter @salonhub/api cities:build <register.xlsx> <UA.txt> <alternatenames/UA.txt>
+   ```
+
+3. The script prints places without a center. Add them to `city-overrides.json` by register code and
+   build again. Update the edition date above and the number of rows in the tests.
+4. Run the seed. It adds new places and leaves known ones alone. Places that left the register stay,
+   because locations may refer to them.
 
 ## Working with the database
 

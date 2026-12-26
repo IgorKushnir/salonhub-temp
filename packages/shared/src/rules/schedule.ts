@@ -1,7 +1,17 @@
+import type { SetWorkingHoursInput } from '../schemas/business';
 import { isoWeekday, localTimeToInstant } from '../utils/timezone';
 import { isWithinBookingWindow } from './business';
 
 const MINUTE = 60_000;
+
+/** Suggested hours of a business that has none yet: Monday to Friday 09:00–19:00. */
+export function defaultWorkingWeek(): SetWorkingHoursInput['days'] {
+  return [1, 2, 3, 4, 5, 6, 7].map((weekday) =>
+    weekday <= 5
+      ? { weekday, opens_at: '09:00', closes_at: '19:00', is_closed: false }
+      : { weekday, opens_at: null, closes_at: null, is_closed: true },
+  );
+}
 
 /** Whether two shifts of one employee overlap. Touching shifts do not. */
 export function shiftsOverlap(

@@ -6,6 +6,9 @@ export const MAX_INT = 2_147_483_647;
 
 export const UuidSchema = z.uuid();
 
+/** The `:id` part of an address. */
+export const IdParamsSchema = z.strictObject({ id: UuidSchema });
+
 /** E.164, for example `+380501234567`. */
 export const PhoneSchema = z.string().regex(/^\+[1-9]\d{7,14}$/, 'Phone must be in E.164 format');
 

@@ -9,3 +9,4 @@ export * from './1767225606000-Notifications';
 export * from './1767225607000-Reviews';
 export * from './1798207200000-UserProfile';
 export * from './1798210800000-BookingQueue';
+export * from './1798293600000-BusinessManagement';

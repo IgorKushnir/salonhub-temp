@@ -2,6 +2,7 @@ import { UserSchema } from '@salonhub/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   AuthIdentity,
+  Business,
   Client,
   Employee,
   Favorite,
@@ -173,6 +174,21 @@ describe('DELETE /users/me', () => {
     const response = await remove(tokens.access_token);
     expect([response.status, response.body.code]).toEqual([409, 'USER_OWNS_BUSINESS']);
     expect(await findUser(user.id)).toMatchObject({ email: user.email, deleted_at: null });
+  });
+
+  it('anonymizes a former owner, because the deleted business refers to the account', async () => {
+    const former = await api.register();
+    const kept = await make.business({
+      owner_id: former.user.id,
+      status: 'HIDDEN',
+      deleted_at: new Date(),
+    });
+    const live = await make.business({ owner_id: former.user.id });
+    expect((await remove(former.tokens.access_token)).status).toBe(409);
+    await api.db.manager.delete(Business, live.id);
+    expect((await remove(former.tokens.access_token)).status).toBe(204);
+    expect(await findUser(former.user.id)).toMatchObject({ first_name: 'Deleted user' });
+    expect(await api.db.manager.existsBy(Business, { id: kept.id })).toBe(true);
   });
 
   it('keeps the account of a platform admin as a shell', async () => {

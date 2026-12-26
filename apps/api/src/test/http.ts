@@ -46,6 +46,8 @@ export async function startApi(env: Record<string, string> = {}) {
     JWT_SECRET: 'test-secret-test-secret-test-secret',
     GOOGLE_CLIENT_ID,
     APPLE_CLIENT_ID,
+    // Never the real key of the developer.
+    GEOAPIFY_API_KEY: '',
     ...env,
   });
   const restore = () => {
@@ -63,7 +65,7 @@ export async function startApi(env: Record<string, string> = {}) {
     await app.init();
 
     const send = (
-      method: 'get' | 'post' | 'patch' | 'delete',
+      method: 'get' | 'post' | 'put' | 'patch' | 'delete',
       url: string,
       { body, token, ip = randomIp() }: { body?: object; token?: string; ip?: string } = {},
     ) => {

@@ -4,7 +4,7 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: business CRUD with location, working hours and categories
+- [x] 1.1 Shared and backend: business CRUD with location, working hours and categories
   - **Description:** Contracts, migration and endpoints to create, list, read, update and delete businesses, save their location and working hours, and read the catalog. See design sections 1 to 6.
   - **Required changes:**
     - `schemas/business.ts`: `type` in `UpdateBusinessSchema`; the schema test that expects its refusal changes. `schemas/location.ts`: `SetLocationSchema` instead of the create and update schemas. `schemas/business-details.ts`: `OwnedBusinessDetailsSchema`. `schemas/records.ts`: `BusinessRecordSchema`.
@@ -25,7 +25,7 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
     - `slugify` tests cover `Салон Краси Анна` → `salon-krasy-anna`, `Згорани` → `zghorany`, the initial and inner forms of `є`, `ї`, `й`, `ю`, `я`, a name of 200 characters, and `!!!` → empty.
     - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm --filter @salonhub/api test:db` pass.
 
-- [ ] 1.2 Shared and backend: cities and settlements of Ukraine
+- [x] 1.2 Shared and backend: cities and settlements of Ukraine
   - **Description:** The full city list from KATOTTG with coordinates from GeoNames, and endpoints to search and read cities. See design section 9.
   - **Required changes:**
     - `schemas/location.ts`: `katottg_code`, `region`, `center` and `population` on cities, `CityQuerySchema`, `CityWithDistrictsSchema`.
@@ -42,7 +42,7 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
     - The seed finishes in under 10 seconds on an empty local database, and a second run changes no row.
     - `pnpm build` of the API includes the data file: the seed also works from the built output.
 
-- [ ] 1.3 Shared and backend: address suggestions
+- [x] 1.3 Shared and backend: address suggestions
   - **Description:** An endpoint that suggests addresses of a city while the owner types, with Geoapify behind it. See design section 10.
   - **Required changes:**
     - `schemas/location.ts`: `AddressQuerySchema`, `AddressSuggestionSchema`.
@@ -55,10 +55,11 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
     - A test asserts that the key appears neither in a response nor in the log, also when the provider fails.
     - The limit of the login and registration endpoints is still 10 per minute.
     - With a real key, these addresses are checked by hand and the result is written here: Хрещатик 22 (Київ), Героїв Крут 6 (Бровари), Городоцька 50 (Львів), Соборності 10 (Кривий Ріг), Гоголя 100 (Миргород), Шевченка 10 (Чортків), Яблунська 5 (Ворзель), Дерибасівська 10 (Одеса), Незалежності 5 (Буча). At least 7 of 9 return the exact house; otherwise the provider is reconsidered before task 2.2. Without a key this task stays open.
+    - **Result (2026-12-26): 7 of 9.** Exact: Київ, Бровари, Львів, Кривий Ріг, Чортків, Ворзель, Одеса. Миргород: only neighbouring houses are offered. Буча: nothing is found. The query as first designed (`filter=countrycode:ua`) gave 6 of 9; it was changed to a circle around the city after comparing four forms on these 9 and 16 more addresses. The chosen form found 20 of 25, the first one 18 of 25, so the difference is small and about one address in five has to be typed by hand. Very short beginnings, such as `Хрещ`, may find nothing.
 
 ## 2. Frontend
 
-- [ ] 2.1 Frontend: business list, creation, home page, info, working hours and deletion
+- [x] 2.1 Frontend: business list, creation, home page, info, working hours and deletion
   - **Description:** Pages to create and manage businesses, laid out like the reference with SalonHub tokens. See design section 7.
   - **Required changes:**
     - `queries/business.ts` and `queries/catalog.ts` with keys in `queryKeys`.
@@ -72,7 +73,7 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
     - A routing test checks the EN and UA address of each new page.
     - The message key test passes; there are no hard-coded texts or colors; `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
 
-- [ ] 2.2 Frontend: location page with a map and address suggestions
+- [x] 2.2 Frontend: location page with a map and address suggestions
   - **Description:** The page to choose a city and district, enter the address with the help of suggestions and place a point on an OpenStreetMap map. See design sections 8 and 10.
   - **Required changes:**
     - Add `leaflet` and its types to `packages/shared`; `MapPicker` component with tests.
@@ -90,7 +91,7 @@ Order: 1.1 → 1.2 → 1.3 → 2 → 3. Group 1 completes the contracts, databas
 
 ## 3. Integration check
 
-- [ ] 3.1 Check the whole flow in a browser
+- [x] 3.1 Check the whole flow in a browser
   - **Description:** Confirm that API and web work together on the local database.
   - **Required changes:** none, except fixes for problems found.
   - **Acceptance criteria:**

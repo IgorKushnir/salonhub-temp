@@ -7,13 +7,14 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.mts",
     "migration:run": "nest build && typeorm migration:run -d dist/database/data-source.js",
     "migration:revert": "nest build && typeorm migration:revert -d dist/database/data-source.js",
     "migration:generate": "nest build && typeorm migration:generate -p -d dist/database/data-source.js",
     "seed": "nest build && node dist/database/seed.js",
+    "cities:build": "node scripts/build-cities.ts",
     "clean": "rimraf dist .turbo"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "@types/node": "^22.0.0",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.0.0",
+    "exceljs": "^4.4.0",
     "supertest": "^7.3.2",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"

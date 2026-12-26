@@ -12,6 +12,11 @@ export function assertCanManage(actor: Actor): void {
   if (actor.role === 'EMPLOYEE') throw forbidden('Only an owner or a manager can do this');
 }
 
+/** Deleting the business. */
+export function assertIsOwner(actor: Actor): void {
+  if (actor.role !== 'OWNER') throw forbidden('Only the owner can do this');
+}
+
 /** Employees manage only their own schedule and appointments. */
 export function assertCanManageSchedule(actor: Actor, employee_id: string): void {
   if (actor.role === 'EMPLOYEE' && actor.employee_id !== employee_id) {

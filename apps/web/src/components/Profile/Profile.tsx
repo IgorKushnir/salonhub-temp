@@ -3,37 +3,23 @@
 import { Button, ConfirmModal, Notice } from '@salonhub/shared/components';
 import { useDeleteMeMutation, useLogoutMutation, useMeQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { useRef, useState } from 'react';
+import { RequireSignIn } from '@/components/RequireSignIn';
 import { clearTokens } from '@/lib/api';
 import { useErrorMessage } from '@/lib/form-errors';
-import { useSignedIn } from '@/lib/session';
 import { ProfileForm } from './ProfileForm';
 
-/** Sends visitors to login; the server cannot do it, because it never sees the tokens. */
 export function Profile() {
-  const signedIn = useSignedIn();
-  const router = useRouter();
-  /** Set when the user leaves on purpose: then the home page opens and not login. */
   const leaving = useRef(false);
-
-  useEffect(() => {
-    if (signedIn !== false) return;
-    if (leaving.current) router.replace('/');
-    else {
-      const redirect = window.location.pathname + window.location.search;
-      router.replace({ pathname: '/login', query: { redirect } });
-    }
-  }, [signedIn, router]);
-
-  if (!signedIn) return null;
   return (
-    <Account
-      onLeave={() => {
-        leaving.current = true;
-        clearTokens();
-      }}
-    />
+    <RequireSignIn leaving={leaving}>
+      <Account
+        onLeave={() => {
+          leaving.current = true;
+          clearTokens();
+        }}
+      />
+    </RequireSignIn>
   );
 }
 

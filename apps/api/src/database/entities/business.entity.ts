@@ -15,7 +15,6 @@ import {
   Entity,
   Index,
   PrimaryGeneratedColumn,
-  Unique,
   UpdateDateColumn,
 } from 'typeorm';
 import { BelongsTo, CheckIn, numericTransformer } from '../columns';
@@ -23,7 +22,8 @@ import { Category } from './category.entity';
 import { User } from './user.entity';
 
 @Entity('businesses')
-@Unique(['slug'])
+// Mapped to `SLUG_TAKEN`. The address of a deleted business is free again.
+@Index('uq_businesses_slug', ['slug'], { unique: true, where: '"deleted_at" IS NULL' })
 @CheckIn('businesses', 'type', BUSINESS_TYPES)
 @CheckIn('businesses', 'status', BUSINESS_STATUSES)
 @CheckIn('businesses', 'currency', SUPPORTED_CURRENCIES)
@@ -32,6 +32,8 @@ import { User } from './user.entity';
   '"booking_min_lead_minutes" >= 0 AND "booking_max_horizon_days" BETWEEN 1 AND 365',
 )
 @Check('ck_businesses_rating', '"rating_avg" BETWEEN 0 AND 5 AND "reviews_count" >= 0')
+// Public queries require `PUBLISHED`, so they never have to check `deleted_at`.
+@Check('ck_businesses_deleted', `"deleted_at" IS NULL OR "status" = 'HIDDEN'`)
 export class Business {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @Index() @Column({ type: 'uuid' }) owner_id!: string;
@@ -54,4 +56,6 @@ export class Business {
   @Column({ type: 'integer', default: 0 }) reviews_count!: number;
   @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
   @UpdateDateColumn({ type: 'timestamptz' }) updated_at!: Date;
+  /** Set when the owner deleted a business that has history. */
+  @Column({ type: 'timestamptz', nullable: true }) deleted_at!: Date | null;
 }

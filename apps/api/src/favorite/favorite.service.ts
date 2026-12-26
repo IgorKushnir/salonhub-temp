@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { FavoriteQuery, Paginated } from '@salonhub/shared';
-import { DataSource } from 'typeorm';
+import { DataSource, IsNull } from 'typeorm';
 import { conflict, notFound } from '../common/errors';
 import { Business, Favorite } from '../database/entities';
 
@@ -11,7 +11,10 @@ export class FavoriteService {
 
   /** Saving twice has no extra effect. */
   async add(user_id: string, business_id: string): Promise<void> {
-    const business = await this.dataSource.manager.findOneBy(Business, { id: business_id });
+    const business = await this.dataSource.manager.findOneBy(Business, {
+      id: business_id,
+      deleted_at: IsNull(),
+    });
     if (!business) throw notFound('Business');
     if (business.status !== 'PUBLISHED') {
       throw conflict('BUSINESS_NOT_PUBLISHED', 'Only a published business can be saved');

@@ -31,7 +31,7 @@ export const authResult = {
   },
 };
 
-type ApiMocks = Record<'get' | 'post' | 'patch' | 'delete', Mock>;
+type ApiMocks = Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 /**
  * Renders with English messages and an API client whose methods are mocks. `prepare` runs before
@@ -41,6 +41,7 @@ export function renderApp(ui: ReactNode, prepare?: (api: ApiMocks) => void) {
   const api: ApiMocks = {
     get: vi.fn().mockResolvedValue(user),
     post: vi.fn(),
+    put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   };

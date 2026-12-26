@@ -2,7 +2,8 @@
 
 import { ApiError } from '@salonhub/shared/api';
 import { useTranslations, type Messages } from 'next-intl';
-import type { FieldErrors, FieldValues } from 'react-hook-form';
+import { useEffect, useRef } from 'react';
+import type { FieldErrors, FieldValues, FormState } from 'react-hook-form';
 
 type ValidationKey = keyof Messages['validation'];
 type ErrorKey = keyof Messages['errors'];
@@ -28,4 +29,27 @@ export function useErrorMessage() {
     const code = error instanceof ApiError ? error.code : null;
     return t(code && t.has(code as ErrorKey) ? (code as ErrorKey) : 'unknown');
   };
+}
+
+/** The chosen web address belongs to another business; the message is shown at its field. */
+export const isSlugTaken = (error: unknown) =>
+  error instanceof ApiError && error.code === 'SLUG_TAKEN';
+
+/**
+ * Moves to the first error after a refused submit. react-hook-form can do it only for inputs it
+ * has registered, so a form with other controls gives it `shouldFocusError: false`.
+ */
+export function useFocusFirstError<T extends FieldValues>({ submitCount }: FormState<T>) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!submitCount) return;
+    const message = form.current?.querySelector('[role="alert"]');
+    const field = message?.parentElement;
+    const control =
+      field?.querySelector<HTMLElement>('[aria-invalid="true"]:not(fieldset)') ??
+      field?.querySelector<HTMLElement>('input, button, [tabindex="0"]');
+    control?.focus({ preventScroll: true });
+    message?.scrollIntoView?.({ block: 'center' });
+  }, [submitCount]);
+  return form;
 }
