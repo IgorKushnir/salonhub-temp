@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AppointmentModule } from './appointment/appointment.module';
 import { AuthModule } from './auth/auth.module';
 import { BusinessModule } from './business/business.module';
 import { CatalogSuggestionModule } from './catalog-suggestion/catalog-suggestion.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CityModule } from './city/city.module';
+import { ClientModule } from './client/client.module';
 import { DomainModule } from './domain.module';
 import { EmployeeModule } from './employee/employee.module';
 import { HealthController } from './health.controller';
@@ -15,11 +17,13 @@ import { UserModule } from './user/user.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'] }),
     DomainModule,
+    AppointmentModule,
     AuthModule,
     BusinessModule,
     CatalogModule,
     CatalogSuggestionModule,
     CityModule,
+    ClientModule,
     EmployeeModule,
     ProcedureModule,
     UserModule,

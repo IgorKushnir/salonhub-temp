@@ -9,6 +9,10 @@ The system SHALL keep a client record while appointments reference it. Deleting 
 - **WHEN** a client with past appointments is deleted
 - **THEN** the appointments still show a client name, which is "Deleted client" in the language of the page
 
+#### Scenario: Messages about the visits
+- **WHEN** a client with sent or cancelled reminders is deleted
+- **THEN** these messages are removed too, because they contain the name and the phone or email
+
 #### Scenario: Contacts are free again
 - **WHEN** a new client with the phone of a deleted one is added
 - **THEN** a new record is created, without the old visits

@@ -30,7 +30,13 @@ their nullability with the contracts, so the two cannot drift apart.
   `email_verified_at` is set only when the owner proved the email. A deleted account that has
   history keeps its row with `deleted_at` set and no personal data; every other account needs an
   email or a phone (`ck_users_contact`).
-- `clients` are per business: the same person has a separate record in each.
+- `clients` are per business: the same person has a separate record in each. Only the first name is
+  required. Deleting a client with appointments keeps the row with `deleted_at` set, the first name
+  `Deleted client` and no personal data (`ck_clients_deleted`), and removes the notifications of
+  their visits, which contain the name and contact. Lists, searches, requests by id and checks of
+  sent ids must ignore rows with `deleted_at`. Without appointments the row is really removed.
+- Texts that people read in order, such as client names, are sorted with `COLLATE "uk-x-icu"`. The
+  database itself compares letters by their codes and would put "Ірина" before "Анна".
 - `appointments` copy price, currency, duration and buffer at booking, so later edits do not
   change history. Nothing an appointment references can be removed.
 - The catalog has two levels and is the same for everyone. Every category has a group `other`
@@ -44,8 +50,10 @@ their nullability with the contracts, so the two cannot drift apart.
   deleted employee is never active (`ck_employees_deleted`), so queries for active records need no
   other check. Staff lists, requests by id and checks of sent ids must ignore rows with
   `deleted_at`. Without history the row is really removed.
-- Changes of the staff and the procedures of one business run one after another:
-  `BusinessAccessService.enter` locks the business row until the end of the transaction.
+- Changes of the staff, the procedures and the clients of one business run one after another:
+  `BusinessAccessService.enter` locks the business row until the end of the transaction. Bookings
+  do not wait for them or for each other (`enterBooking`). `AppointmentService` takes its locks
+  always in the same order: business, appointment, employees by id, procedure, clients.
 - Shapes that contain hashes (`UserRecordSchema`, ...) are exported only from
   `@salonhub/shared/server`. Never import it in web or mobile code.
 

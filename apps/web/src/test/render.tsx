@@ -1,4 +1,5 @@
 import en from '@salonhub/internationalization/messages/en.json';
+import ua from '@salonhub/internationalization/messages/ua.json';
 import type { User } from '@salonhub/shared';
 import type { ApiClient } from '@salonhub/shared/api';
 import { ApiProvider } from '@salonhub/shared/queries';
@@ -34,10 +35,14 @@ export const authResult = {
 type ApiMocks = Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 /**
- * Renders with English messages and an API client whose methods are mocks. `prepare` runs before
+ * Renders with English messages, unless told otherwise, and an API client whose methods are mocks. `prepare` runs before
  * the first render; by default the profile loads.
  */
-export function renderApp(ui: ReactNode, prepare?: (api: ApiMocks) => void) {
+export function renderApp(
+  ui: ReactNode,
+  prepare?: (api: ApiMocks) => void,
+  locale: 'en' | 'ua' = 'en',
+) {
   const api: ApiMocks = {
     get: vi.fn().mockResolvedValue(user),
     post: vi.fn(),
@@ -48,7 +53,7 @@ export function renderApp(ui: ReactNode, prepare?: (api: ApiMocks) => void) {
   prepare?.(api);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <NextIntlClientProvider locale="en" messages={en}>
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? en : ua}>
       <QueryClientProvider client={queryClient}>
         <ApiProvider client={api as unknown as ApiClient}>{ui}</ApiProvider>
       </QueryClientProvider>

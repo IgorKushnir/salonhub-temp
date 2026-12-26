@@ -1,5 +1,6 @@
 import {
   ClientDetailsSchema,
+  ClientListItemSchema,
   ClientQuerySchema,
   ClientSchema,
   ClientSelfSchema,
@@ -15,5 +16,6 @@ export class ClientQueryDto extends createZodDto(ClientQuerySchema) {}
 
 // Responses
 export class ClientDto extends createZodDto(ClientSchema) {}
+export class ClientListItemDto extends createZodDto(ClientListItemSchema) {}
 export class ClientSelfDto extends createZodDto(ClientSelfSchema) {}
 export class ClientDetailsDto extends createZodDto(ClientDetailsSchema) {}

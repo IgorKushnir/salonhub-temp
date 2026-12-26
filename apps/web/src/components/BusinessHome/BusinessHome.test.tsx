@@ -84,11 +84,18 @@ describe('BusinessHome', () => {
     expect(card(/^Employees/)).toHaveAttribute('href', `/businesses/${business.id}/employees`);
   });
 
-  it('shows an employee only procedures and employees', async () => {
+  it('shows an employee only visits, procedures and employees', async () => {
     await open({ ...business, my_role: 'EMPLOYEE' });
+    expect(card(/^Visits/)).toHaveAttribute('href', `/businesses/${business.id}/appointments`);
     expect(card(/^Procedures/)).toBeVisible();
     expect(card(/^Employees/)).toBeVisible();
-    for (const name of [/^Business info/, /^Location/, /^Working hours/]) {
+    for (const name of [
+      /^Clients/,
+      /^Business info/,
+      /^Location/,
+      /^Working hours/,
+      /^Booking settings/,
+    ]) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
@@ -97,6 +104,7 @@ describe('BusinessHome', () => {
   it('shows a manager every card, but no deletion', async () => {
     await open({ ...business, my_role: 'MANAGER' });
     for (const name of [
+      /^Visits/,
       /^Procedures/,
       /^Employees/,
       /^Business info/,
@@ -105,7 +113,25 @@ describe('BusinessHome', () => {
     ]) {
       expect(card(name)).toBeVisible();
     }
+    expect(card(/^Clients/)).toHaveAttribute('href', `/businesses/${business.id}/clients`);
+    expect(card(/^Booking settings/)).toHaveAttribute(
+      'href',
+      `/businesses/${business.id}/booking-settings`,
+    );
     expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [60, 60, 'Not later than 1 hour before a visit. Up to 2 months'],
+    [2880, 45, 'Not later than 2 days before a visit. Up to 45 days'],
+    [0, 365, 'At any time before a visit. Up to a year'],
+  ])('shows the limits of booking: %i minutes, %i days', async (lead, horizon, text) => {
+    await open({
+      ...business,
+      booking_min_lead_minutes: lead,
+      booking_max_horizon_days: horizon,
+    });
+    expect(card(/^Booking settings/)).toHaveTextContent(text);
   });
 
   it('switches to another business', async () => {

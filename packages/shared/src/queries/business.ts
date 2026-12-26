@@ -18,6 +18,7 @@ import type { Location, SetLocationInput } from '../schemas/location';
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import { PAGES } from './pages';
 
 /** The user's own businesses in every status, newest first. */
 export function useMyBusinessesQuery() {
@@ -26,9 +27,7 @@ export function useMyBusinessesQuery() {
     queryKey: queryKeys.myBusinesses,
     queryFn: ({ pageParam: page }) =>
       api.get<Paginated<Business>>('/businesses/mine', { params: { page } }),
-    initialPageParam: 1,
-    getNextPageParam: ({ page, page_size, total }) =>
-      page * page_size < total ? page + 1 : undefined,
+    ...PAGES,
   });
 }
 

@@ -67,6 +67,30 @@ export const routing = defineRouting({
       en: '/businesses/[business_id]/employees/[employee_id]',
       ua: '/biznesy/[business_id]/pratsivnyky/[employee_id]',
     },
+    '/businesses/[business_id]/appointments': {
+      en: '/businesses/[business_id]/appointments',
+      ua: '/biznesy/[business_id]/vizyty',
+    },
+    '/businesses/[business_id]/clients': {
+      en: '/businesses/[business_id]/clients',
+      ua: '/biznesy/[business_id]/kliienty',
+    },
+    '/businesses/[business_id]/clients/new': {
+      en: '/businesses/[business_id]/clients/new',
+      ua: '/biznesy/[business_id]/kliienty/novyi',
+    },
+    '/businesses/[business_id]/clients/[client_id]': {
+      en: '/businesses/[business_id]/clients/[client_id]',
+      ua: '/biznesy/[business_id]/kliienty/[client_id]',
+    },
+    '/businesses/[business_id]/clients/[client_id]/edit': {
+      en: '/businesses/[business_id]/clients/[client_id]/edit',
+      ua: '/biznesy/[business_id]/kliienty/[client_id]/redahuvannia',
+    },
+    '/businesses/[business_id]/booking-settings': {
+      en: '/businesses/[business_id]/booking-settings',
+      ua: '/biznesy/[business_id]/nalashtuvannia-zapysu',
+    },
     '/invite/[token]': { en: '/invite/[token]', ua: '/zaproshennia/[token]' },
   },
 });

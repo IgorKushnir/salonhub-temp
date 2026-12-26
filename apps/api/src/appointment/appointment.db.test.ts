@@ -1,9 +1,11 @@
 import { AppointmentSchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ClientService, DELETED_CLIENT_NAME } from '../client/client.service';
+import { BusinessAccessService } from '../business/business-access.service';
+import { ClientService } from '../client/client.service';
 import { toConflict } from '../common/filters/database-exception.filter';
 import { Appointment, Client, Employee, Procedure } from '../database/entities';
+import { NotificationService } from '../notification/notification.service';
 import { connect, expectSqlState, uniquePhone, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
 
@@ -115,7 +117,8 @@ describe('appointment rows', () => {
 });
 
 describe('clients', () => {
-  const service = () => new ClientService(db);
+  const service = () =>
+    new ClientService(db, new BusinessAccessService(db), new NotificationService(db));
   const contact = () => ({ phone: uniquePhone(), email: `${uniqueSlug('client')}@example.com` });
 
   it('have a unique phone and email per business', async () => {
@@ -138,7 +141,8 @@ describe('clients', () => {
     const created = await resolve(newcomer);
     expect(created).toMatchObject({
       user_id: newcomer.id,
-      name: 'Anna Koval',
+      first_name: 'Anna',
+      last_name: 'Koval',
       phone: newcomer.phone,
     });
     expect((await resolve(newcomer)).id).toBe(created.id);
@@ -172,20 +176,18 @@ describe('clients', () => {
     expect(client.phone).toBeNull();
   });
 
-  it('are deleted when unused and anonymized when they have history', async () => {
-    const salon = await make.salon();
-    const { id: unused } = await make.client(salon.business.id);
-    expect(await service().remove(unused)).toBe('deleted');
-
-    await db.manager.update(Client, salon.client.id, { ...contact(), notes: 'VIP' });
-    await make.appointment(salon, '2026-03-02T10:00:00Z');
-    expect(await service().remove(salon.client.id)).toBe('anonymized');
-    expect(await db.manager.findOneBy(Client, { id: salon.client.id })).toMatchObject({
-      name: DELETED_CLIENT_NAME,
-      phone: null,
-      email: null,
-      notes: null,
-      user_id: null,
-    });
+  it('cannot keep or get personal data once they are deleted', async () => {
+    const business_id = (await make.business()).id;
+    const deleted_at = new Date();
+    await expectSqlState(make.client(business_id, { ...contact(), deleted_at }), '23514');
+    const { id } = await make.client(business_id, { deleted_at });
+    for (const column of ['phone', 'email', 'notes']) {
+      await expectSqlState(
+        db.query(`UPDATE clients SET ${column} = '+380501234567' WHERE id = $1`, [id]),
+        '23514',
+      );
+    }
+    const user_id = (await make.user()).id;
+    await expectSqlState(db.manager.update(Client, id, { user_id }), '23514');
   });
 });

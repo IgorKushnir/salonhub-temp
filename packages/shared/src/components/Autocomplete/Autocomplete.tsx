@@ -1,9 +1,15 @@
 'use client';
 
-import { type KeyboardEvent, useId, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { Input, type InputProps } from '../Input';
 
-export interface AutocompleteProps<S extends { label: string }> extends Omit<
+export interface AutocompleteSuggestion {
+  label: string;
+  /** Second line, for example what tells equal labels apart. */
+  description?: string;
+}
+
+export interface AutocompleteProps<S extends AutocompleteSuggestion> extends Omit<
   InputProps,
   'value' | 'defaultValue' | 'onChange' | 'onSelect' | 'role'
 > {
@@ -16,15 +22,18 @@ export interface AutocompleteProps<S extends { label: string }> extends Omit<
   onSelect: (suggestion: S) => void;
   /** Announced to screen readers when the suggestions change, for example `3 suggestions`. */
   status?: string;
+  /** A click into the field shows the suggestions before anything is typed. */
+  openOnClick?: boolean;
 }
 
 /** Text field with suggestions below it. Unlike `Select`, the user may ignore them. */
-export function Autocomplete<S extends { label: string }>({
+export function Autocomplete<S extends AutocompleteSuggestion>({
   value,
   onChange,
   suggestions,
   onSelect,
   status,
+  openOnClick = false,
   className = '',
   ...input
 }: AutocompleteProps<S>) {
@@ -35,6 +44,12 @@ export function Autocomplete<S extends { label: string }>({
   const open = !closed && suggestions.length > 0;
   // The list may have become shorter since the arrow key was pressed.
   const current = open && active < suggestions.length ? active : -1;
+
+  // The focus stays in the field, so the browser does not scroll the list by itself.
+  useEffect(() => {
+    if (current < 0) return;
+    document.getElementById(`${listId}-${current}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [current, listId]);
 
   const close = () => {
     setClosed(true);
@@ -81,6 +96,10 @@ export function Autocomplete<S extends { label: string }>({
           onChange(event.target.value);
         }}
         onKeyDown={onKeyDown}
+        onClick={(event) => {
+          if (openOnClick) setClosed(false);
+          input.onClick?.(event);
+        }}
         onBlur={(event) => {
           close();
           input.onBlur?.(event);
@@ -109,7 +128,17 @@ export function Autocomplete<S extends { label: string }>({
                 index === current ? 'bg-primary-50' : ''
               }`}
             >
-              {suggestion.label}
+              <span className="min-w-0">
+                {suggestion.label}
+                {suggestion.description ? (
+                  <>
+                    {' '}
+                    <span className="block text-sm text-text-secondary">
+                      {suggestion.description}
+                    </span>
+                  </>
+                ) : null}
+              </span>
             </li>
           ))}
         </ul>

@@ -1,12 +1,12 @@
 ---
 name: implement
-description: Take an OpenSpec change from tasks to archive - settle open questions, implement with unit tests, review the code, test in the developer's Chrome, then archive. Use when the user says "implement", "/implement <change>", or asks to build or finish a planned change end to end. For only working through tasks, without review, browser testing or archiving, use openspec-apply-change.
+description: Take an OpenSpec change from tasks to archive - settle open questions, implement with unit tests, review the code, then archive. Use when the user says "implement", "/implement <change>", or asks to build or finish a planned change end to end. For only working through tasks, without review or archiving, use openspec-apply-change.
 argument-hint: '[change-name]'
 ---
 
 # Implement a change
 
-Run the phases in order. This skill adds a branch, decisions, tests, review and browser checks around the OpenSpec skills; those skills stay in charge of their own steps. Invoke each one with the Skill tool rather than reproducing it from memory.
+Run the phases in order. This skill adds a branch, decisions, tests and review around the OpenSpec skills; those skills stay in charge of their own steps. Invoke each one with the Skill tool rather than reproducing it from memory.
 
 If the work was started earlier, still do the branch check in phase 1, then find the first unfinished phase from the task checkboxes, the diff and the conversation, and continue there.
 
@@ -45,7 +45,7 @@ The same applies later: if a real choice appears during implementation, stop and
 Invoke `openspec-apply-change` with the change name. In addition to its steps:
 
 - **Unit tests are part of every task**, even when the task does not mention them. Cover the spec scenarios the task implements, including failures and edge cases. Database tests (`*.db.test.ts`) are added where Postgres behavior matters; they do not replace unit tests. Do not tick a task whose tests are missing or failing.
-- **Tasks that need a browser** stay unticked until phase 5 has checked them. Reaching them means this phase is finished, not blocked.
+- **Tasks that need a browser** stay unticked until the developer has checked them. Reaching them means this phase is finished, not blocked.
 - A task that cannot be completed, for example because a key is missing, stays unticked. Tell the developer why.
 
 Finish with everything passing:
@@ -66,7 +66,11 @@ Invoke `code-review` on the changes of this implementation. Check each finding a
 
 Rerun the phase 3 checks after fixing. If the fixes were substantial, review them again.
 
-## 5. Test in Chrome
+## 5. Test in Chrome (switched off)
+
+Skip this phase: the developer tests in the browser. Do not open one. Tell them which web scenarios and browser tasks to check, and tick those tasks only when they say the criteria hold.
+
+<!-- Switched off for now to save tokens. To switch it on again, remove the paragraph above and these comment marks.
 
 Use the developer's real Chrome through Claude in Chrome (`mcp__claude-in-chrome__*`). Do not substitute the built-in browser or a headless one: if Chrome is not connected, ask the developer to connect it and wait.
 
@@ -80,13 +84,14 @@ For each problem: fix it as described in "Fixing a bug", then repeat the scenari
 If the change has no web-visible effect, tell the developer and exercise its API endpoints instead.
 
 Tick the browser tasks once their acceptance criteria were seen to hold.
+-->
 
 ## 6. Archive, after the developer agrees
 
 Report briefly:
 
 - what was built, and decisions made along the way;
-- results of the checks, the review and each browser scenario;
+- results of the checks, the review and what the developer tested in the browser;
 - anything unticked, not verified or left out;
 - proposed rules from the developer's corrections that they have not answered yet.
 
@@ -98,14 +103,14 @@ Do not commit or push unless the developer asks.
 
 ## Fixing a bug
 
-This applies to every bug, whether it comes from the review, Chrome, the developer or the change itself:
+This applies to every bug, whether it comes from the review, the developer or the change itself:
 
 1. Before touching the code, write a test that reproduces the bug. Prefer a unit test; use `*.db.test.ts` when the bug depends on Postgres.
 2. Run it against the current code and confirm that it fails because of the bug, not because of a mistake in the test. If it passes, it does not reproduce the bug: correct the test or look for the cause again.
 3. Fix the code, without weakening the test to make it pass.
 4. Confirm that the test passes, then rerun the affected checks.
 
-If a test cannot reasonably reproduce the bug, such as a purely visual problem, say so and why, and verify the fix in Chrome instead.
+If a test cannot reasonably reproduce the bug, such as a purely visual problem, say so and why, and ask the developer to check the fix in the browser.
 
 ## When the developer asks for a fix
 

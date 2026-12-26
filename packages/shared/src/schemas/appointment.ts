@@ -1,11 +1,16 @@
 import { z } from 'zod';
-import { ClientSchema } from './client';
+import { isCompletePhone } from '../utils/mask';
+import { ClientNameSchema, ClientSchema } from './client';
 import {
   CurrencySchema,
+  DateSchema,
   DateTimeSchema,
+  emptyAsNull,
   MoneySchema,
   PaginationSchema,
+  PhoneSchema,
   textSchema,
+  uniqueIdsSchema,
   UuidSchema,
 } from './common';
 import { BufferSchema, DurationSchema } from './procedure';
@@ -60,48 +65,188 @@ function refineTimes(
 export const AppointmentSchema = appointment.superRefine(refineTimes);
 export type Appointment = z.infer<typeof AppointmentSchema>;
 
-/** What the client sees of their own booking: no CRM record, so no business notes. */
+const PersonSchema = z.object({
+  first_name: z.string(),
+  last_name: z.string().nullable(),
+});
+
+/**
+ * What the staff see. The names come with the visit, because the lists of the staff, procedures and
+ * clients leave out deleted records.
+ */
+export const StaffAppointmentSchema = appointment
+  .extend({
+    client: PersonSchema.extend({
+      id: UuidSchema,
+      phone: PhoneSchema.nullable(),
+      /** The record was anonymized, so the pages show a translated text instead of the name. */
+      is_deleted: z.boolean(),
+    }),
+    employee: PersonSchema.extend({ id: UuidSchema }),
+    procedure: z.object({ id: UuidSchema, name: z.string() }),
+    /** Who created the visit. */
+    creator: PersonSchema.extend({ is_deleted: z.boolean() }),
+  })
+  .superRefine(refineTimes);
+export type StaffAppointment = z.infer<typeof StaffAppointmentSchema>;
+
+/**
+ * What the client sees of their own booking: no CRM record, so no business notes, and no comment,
+ * because it is for the team.
+ */
 export const ClientAppointmentSchema = appointment
-  .omit({ client_id: true, created_by: true, buffer_end_at: true, buffer_after_min: true })
+  .omit({
+    client_id: true,
+    created_by: true,
+    buffer_end_at: true,
+    buffer_after_min: true,
+    comment: true,
+  })
   .superRefine(refineInstants);
 export type ClientAppointment = z.infer<typeof ClientAppointmentSchema>;
 
-/** Staff view of a client with their history. */
+const CountSchema = z.int().min(0);
+
+/** Staff view of one client. The visits themselves are a list of their own. */
 export const ClientDetailsSchema = ClientSchema.extend({
-  appointments: z.array(AppointmentSchema),
+  /** A visit that has started without a result counts only in `total`. */
+  visits: z.object({
+    upcoming: CountSchema,
+    completed: CountSchema,
+    cancelled: CountSchema,
+    no_show: CountSchema,
+    total: CountSchema,
+  }),
 });
 export type ClientDetails = z.infer<typeof ClientDetailsSchema>;
 
 /** End, buffer and price are always computed by the server. */
 const booking = {
-  business_id: UuidSchema,
   employee_id: UuidSchema,
   procedure_id: UuidSchema,
   starts_at: DateTimeSchema,
-  comment: CommentSchema.optional(),
 };
 
 /** Booked by a signed-in client; the CRM record is found or created from their account. */
-export const CreateOnlineAppointmentSchema = z.strictObject(booking);
+export const CreateOnlineAppointmentSchema = z.strictObject({
+  business_id: UuidSchema,
+  ...booking,
+  comment: CommentSchema.optional(),
+});
 export type CreateOnlineAppointmentInput = z.input<typeof CreateOnlineAppointmentSchema>;
 
-/** Added by staff for an existing client; may ignore the lead time and horizon. */
-export const CreateManualAppointmentSchema = z.strictObject({ ...booking, client_id: UuidSchema });
-export type CreateManualAppointmentInput = z.input<typeof CreateManualAppointmentSchema>;
+/** A client typed into the visit form. A known phone selects the client who has it. */
+export const NewVisitClientSchema = z.strictObject({
+  first_name: ClientNameSchema,
+  last_name: ClientNameSchema.optional(),
+  phone: PhoneSchema.optional(),
+});
+export type NewVisitClient = z.infer<typeof NewVisitClientSchema>;
 
-export const RescheduleAppointmentSchema = z.strictObject({ starts_at: DateTimeSchema });
-export type RescheduleAppointmentInput = z.input<typeof RescheduleAppointmentSchema>;
+const client = { client_id: UuidSchema.optional(), new_client: NewVisitClientSchema.optional() };
+
+/** Added by staff; may ignore the lead time, the horizon and the business hours. */
+export const CreateManualAppointmentSchema = z
+  .strictObject({ ...booking, ...client, comment: CommentSchema.optional() })
+  .refine(({ client_id, new_client }) => Boolean(client_id) !== Boolean(new_client), {
+    path: ['client_id'],
+    message: 'Send either client_id or new_client',
+  });
+export type CreateManualAppointmentInput = z.input<typeof CreateManualAppointmentSchema>;
+export type CreateManualAppointmentOutput = z.output<typeof CreateManualAppointmentSchema>;
+
+/** Values equal to the stored ones count as unchanged. */
+export const UpdateAppointmentSchema = z
+  .strictObject({ ...booking, ...client, comment: CommentSchema.nullable() })
+  .partial()
+  .refine(({ client_id, new_client }) => !(client_id && new_client), {
+    path: ['client_id'],
+    message: 'Send either client_id or new_client',
+  });
+export type UpdateAppointmentInput = z.input<typeof UpdateAppointmentSchema>;
+export type UpdateAppointmentOutput = z.output<typeof UpdateAppointmentSchema>;
+
+/** The visit dialog: an empty `client_id` means that the client is typed in. */
+export const VisitFormSchema = z
+  .strictObject({
+    client_id: z.union([z.literal(''), UuidSchema]),
+    first_name: z.string().trim().max(80),
+    last_name: emptyAsNull(ClientNameSchema),
+    phone: z.string(),
+    employee_id: UuidSchema,
+    procedure_id: UuidSchema,
+    starts_at: DateTimeSchema,
+    comment: emptyAsNull(CommentSchema),
+  })
+  // Also when other fields have errors, so that the form shows all of them at once.
+  .refine(({ client_id, first_name }) => client_id || first_name?.trim(), {
+    path: ['first_name'],
+    when: () => true,
+  })
+  .refine(({ client_id, phone }) => client_id || !phone || isCompletePhone(phone), {
+    path: ['phone'],
+    when: () => true,
+  })
+  .transform(({ client_id, first_name, last_name, phone, ...visit }) => ({
+    ...visit,
+    ...(client_id
+      ? { client_id }
+      : {
+          new_client: {
+            first_name,
+            last_name: last_name ?? undefined,
+            phone: phone || undefined,
+          },
+        }),
+  }));
+export type VisitFormInput = z.input<typeof VisitFormSchema>;
+export type VisitFormOutput = z.output<typeof VisitFormSchema>;
 
 export const UpdateAppointmentStatusSchema = z.strictObject({
   status: AppointmentStatusSchema.exclude(['SCHEDULED']),
 });
 export type UpdateAppointmentStatusInput = z.input<typeof UpdateAppointmentStatusSchema>;
 
+export const APPOINTMENT_SORTS = [
+  'date-desc',
+  'date-asc',
+  'client-asc',
+  'client-desc',
+  'price-asc',
+  'price-desc',
+] as const;
+export const AppointmentSortSchema = z.enum(APPOINTMENT_SORTS);
+export type AppointmentSort = z.infer<typeof AppointmentSortSchema>;
+
+/** `upcoming`: scheduled and not started. `past`: everything else. */
+export const AppointmentScopeSchema = z.enum(['upcoming', 'past']);
+export type AppointmentScope = z.infer<typeof AppointmentScopeSchema>;
+
+/** One value or several: a query string repeats the key for each. */
+const IdsSchema = z.union([UuidSchema.transform((id) => [id]), uniqueIdsSchema]);
+
 export const AppointmentQuerySchema = PaginationSchema.extend({
-  employee_id: UuidSchema.optional(),
+  employee_id: IdsSchema.optional(),
+  procedure_id: IdsSchema.optional(),
   client_id: UuidSchema.optional(),
   status: AppointmentStatusSchema.optional(),
+  scope: AppointmentScopeSchema.optional(),
+  /** Inclusive start of the visit. */
   from: DateTimeSchema.optional(),
+  /** Exclusive start of the visit. */
   to: DateTimeSchema.optional(),
+  sort: AppointmentSortSchema.default('date-desc'),
 });
+export type AppointmentQueryInput = z.input<typeof AppointmentQuerySchema>;
 export type AppointmentQuery = z.infer<typeof AppointmentQuerySchema>;
+
+/** When an employee is busy, with the pause after the visit and without any data about clients. */
+export const BusyTimeSchema = z.object({
+  appointment_id: UuidSchema,
+  starts_at: DateTimeSchema,
+  buffer_end_at: DateTimeSchema,
+});
+export type BusyTime = z.infer<typeof BusyTimeSchema>;
+
+export const BusyTimesQuerySchema = z.strictObject({ date: DateSchema });
+export type BusyTimesQuery = z.infer<typeof BusyTimesQuerySchema>;

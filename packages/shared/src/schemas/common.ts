@@ -101,3 +101,14 @@ export const PaginationSchema = z.strictObject({
 
 /** Optional free text: trimmed, and never an empty string. */
 export const textSchema = (max: number) => z.string().trim().min(1).max(max);
+
+/** For a field of a form that may stay empty: `null` then. */
+export const emptyAsNull = <T extends z.ZodType<string, string>>(schema: T) =>
+  z.union([
+    z
+      .string()
+      .trim()
+      .length(0)
+      .transform(() => null),
+    schema,
+  ]);

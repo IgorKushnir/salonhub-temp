@@ -4,7 +4,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: client CRUD
+- [x] 1.1 Shared and backend: client CRUD
   - **Description:** Contracts, migration and endpoints for clients: first and last name, search, latest visit, numbers of visits, deletion. See design sections 1, 2, 5 and 6.
   - **Required changes:**
     - `schemas/client.ts`: names, no `business_id` in the input, `ClientListItemSchema`. `schemas/appointment.ts`: `ClientDetailsSchema` with numbers of visits. `schemas/records.ts`: `ClientRecordSchema`.
@@ -22,7 +22,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
     - A migration test starts with the names `Ira`, `Anna Maria Koval`, a name of 120 characters and `Deleted client`, checks the result of `up`, and that `down` followed by `up` works.
     - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm --filter @salonhub/api test:db` pass.
 
-- [ ] 1.2 Shared and backend: appointments
+- [x] 1.2 Shared and backend: appointments
   - **Description:** Contracts, rules and endpoints to list, create, change and finish visits, and to read busy times. See design sections 1 to 4.
   - **Required changes:**
     - `schemas/appointment.ts`: `StaffAppointmentSchema`, `UpdateAppointmentSchema`, `BusyTimeSchema`, the new `CreateManualAppointmentSchema` and `AppointmentQuerySchema`; no `RescheduleAppointmentSchema`; no `comment` in `ClientAppointmentSchema`.
@@ -41,7 +41,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
 
 ## 2. Frontend
 
-- [ ] 2.1 Frontend: visits
+- [x] 2.1 Frontend: visits
   - **Description:** The list of visits and the dialog to create, change and finish one, laid out like the reference with SalonHub tokens. See design section 7.
   - **Required changes:**
     - `queries/appointment.ts`, and the client search in `queries/client.ts`, with keys in `queryKeys`.
@@ -55,7 +55,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
     - A routing test checks the EN and UA address of the page.
     - The message key test passes; there are no hard-coded texts or colors; `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
 
-- [ ] 2.2 Frontend: clients
+- [x] 2.2 Frontend: clients
   - **Description:** The list of clients, the page of a client with visits and note, and the pages to add and edit one. See design section 7.
   - **Required changes:**
     - The rest of `queries/client.ts`.
@@ -68,7 +68,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
     - A routing test checks the EN and UA address of each new page.
     - The message key test passes; there are no hard-coded texts or colors; `pnpm lint`, `pnpm typecheck` and `pnpm build` pass.
 
-- [ ] 2.3 Frontend: booking settings
+- [x] 2.3 Frontend: booking settings
   - **Description:** The page with the two limits of online booking. It uses the existing business update. See design section 7.
   - **Required changes:**
     - Page `/booking-settings` with its localized path and `noindex`; card on the business home page for owners and managers.
@@ -82,6 +82,7 @@ Order: 1 → 2 → 3. Tasks 2.1 and 2.2 share components and the visit dialog, s
 ## 3. Integration check
 
 - [ ] 3.1 Check the whole flow in a browser
+  - **Status:** not verified. The developer archived the change with this check open on 2026-12-26.
   - **Description:** Confirm that API and web work together on the local database.
   - **Required changes:** none, except fixes for problems found.
   - **Acceptance criteria:**

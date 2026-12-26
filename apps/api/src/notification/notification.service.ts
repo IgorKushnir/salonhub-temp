@@ -4,6 +4,7 @@ import {
   type NotificationChannel,
   type NotificationTemplate,
   planReminders,
+  userDisplayName,
 } from '@salonhub/shared';
 import { DataSource, type EntityManager, In } from 'typeorm';
 import { notFound } from '../common/errors';
@@ -24,6 +25,19 @@ interface Recipient {
   email: string | null;
 }
 
+interface Subject {
+  appointment: Appointment;
+  business: Business;
+  client: Client;
+}
+
+const payloadOf = ({ appointment, business, client }: Subject) => ({
+  business: business.name,
+  client: userDisplayName(client),
+  starts_at: appointment.starts_at.toISOString(),
+  timezone: business.timezone,
+});
+
 /** Delivers one message. Throwing marks the attempt as failed. */
 export type Sender = (notification: Notification, text: string) => Promise<void>;
 
@@ -42,14 +56,37 @@ export class NotificationService {
     await this.notifyStaff(manager, context, 'staff_appointment_created', now);
   }
 
+  /** Also for changed contacts. A message to the staff about the new visit is not lost. */
   async onRescheduled(
     manager: EntityManager,
     appointment_id: string,
     now = new Date(),
   ): Promise<void> {
+    const unsent = await manager.findBy(Notification, {
+      appointment_id,
+      status: 'PENDING',
+      template: 'staff_appointment_created',
+    });
     await this.cancelPending(manager, appointment_id);
     const context = await this.load(manager, appointment_id);
-    if (context) await this.planClientReminders(manager, context, now);
+    if (!context) return;
+    await this.planClientReminders(manager, context, now);
+    if (!unsent.length) return;
+    await manager.insert(
+      Notification,
+      unsent.map(
+        ({ recipient_user_id, recipient_contact, locale, channel, template, planned_at }) => ({
+          appointment_id,
+          recipient_user_id,
+          recipient_contact,
+          locale,
+          channel,
+          template,
+          planned_at,
+          payload: payloadOf(context),
+        }),
+      ),
+    );
   }
 
   async onCancelled(
@@ -166,11 +203,7 @@ export class NotificationService {
 
   /** Empty when the recipient cannot be reached through the channel. */
   private build(
-    {
-      appointment,
-      business,
-      client,
-    }: { appointment: Appointment; business: Business; client: Client },
+    context: Subject,
     template: NotificationTemplate,
     { user, phone, email }: Recipient,
     channel: NotificationChannel,
@@ -184,18 +217,13 @@ export class NotificationService {
     if (channel === 'PUSH' ? !user : !contact) return [];
     return [
       {
-        appointment_id: appointment.id,
+        appointment_id: context.appointment.id,
         recipient_user_id: user?.id ?? null,
         recipient_contact: contact,
         locale: resolveLocale(user?.locale),
         channel,
         template,
-        payload: {
-          business: business.name,
-          client: client.name,
-          starts_at: appointment.starts_at.toISOString(),
-          timezone: business.timezone,
-        },
+        payload: payloadOf(context),
         planned_at,
       },
     ];

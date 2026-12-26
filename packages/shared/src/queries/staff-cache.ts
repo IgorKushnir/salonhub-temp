@@ -3,7 +3,7 @@ import { queryKeys } from './keys';
 
 /**
  * Keeps the loaded procedures and employees of a business right after a change of one of them. Both
- * lists load again, because each shows who performs what.
+ * lists load again, because each shows who performs what, and so do the visits, which show the names.
  */
 export function useStaffCache<T extends { id: string }>(
   kind: 'procedures' | 'employees',
@@ -17,6 +17,7 @@ export function useStaffCache<T extends { id: string }>(
     for (const queryKey of [queryKeys.procedures(business_id), queryKeys.employees(business_id)]) {
       void queryClient.invalidateQueries({ queryKey, exact: true });
     }
+    void queryClient.invalidateQueries({ queryKey: queryKeys.appointments(business_id) });
   };
   return {
     /** At once, because a form may start with everything in the list. */

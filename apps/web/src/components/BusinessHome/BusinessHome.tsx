@@ -13,6 +13,7 @@ import { type ComponentProps, type ReactNode, useEffect } from 'react';
 import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
 import { Link, useRouter } from '@/i18n/navigation';
+import { useBookingText } from '@/lib/booking-text';
 import { useErrorMessage } from '@/lib/form-errors';
 
 type Href = ComponentProps<typeof Link>['href'];
@@ -30,10 +31,21 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
   const { id, name, description, location, working_hours, my_role } = business;
   const procedures = useProceduresQuery(id);
   const employees = useEmployeesQuery(id);
+  const text = useBookingText(business);
+  const lead = business.booking_min_lead_minutes;
+  const horizon = text.horizon(business.booking_max_horizon_days);
   const manages = my_role !== 'EMPLOYEE';
   const card = (
-    section: 'procedures' | 'employees' | 'info' | 'location' | 'working_hours',
-    pathname: `/businesses/[business_id]/${'procedures' | 'employees' | 'info' | 'location' | 'working-hours'}`,
+    section:
+      | 'appointments'
+      | 'clients'
+      | 'procedures'
+      | 'employees'
+      | 'info'
+      | 'location'
+      | 'working_hours'
+      | 'booking_settings',
+    pathname: `/businesses/[business_id]/${'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -61,6 +73,8 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       <Switcher business={business} />
       <Status status={business.status} />
       <div className="flex flex-col gap-4">
+        {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
+        {manages ? card('clients', '/businesses/[business_id]/clients', t('clients_hint')) : null}
         {card(
           'procedures',
           '/businesses/[business_id]/procedures',
@@ -86,6 +100,13 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
               'working_hours',
               '/businesses/[business_id]/working-hours',
               state(working_hours.length > 0),
+            )}
+            {card(
+              'booking_settings',
+              '/businesses/[business_id]/booking-settings',
+              lead
+                ? t('booking_limits', { lead: text.lead(lead), horizon })
+                : t('booking_no_lead', { horizon }),
             )}
           </>
         ) : null}

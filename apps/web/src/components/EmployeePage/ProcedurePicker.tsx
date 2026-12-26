@@ -1,10 +1,11 @@
 'use client';
 
-import { localizeName, type OwnedBusinessDetails, type StaffProcedure } from '@salonhub/shared';
-import { Button, Notice, TreeSelect, type TreeNode } from '@salonhub/shared/components';
-import { useLocale, useTranslations } from 'next-intl';
+import type { OwnedBusinessDetails, StaffProcedure } from '@salonhub/shared';
+import { Button, Notice, TreeSelect } from '@salonhub/shared/components';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { useProcedureText } from '@/lib/procedure-text';
+import { useProcedureTree } from '@/lib/procedure-tree';
 
 export interface ProcedurePickerProps {
   business: OwnedBusinessDetails;
@@ -17,7 +18,7 @@ export interface ProcedurePickerProps {
 export function ProcedurePicker({ business, procedures, value, onChange }: ProcedurePickerProps) {
   const t = useTranslations('employee_form');
   const tProcedures = useTranslations('procedures');
-  const locale = useLocale();
+  const { label, nodes } = useProcedureTree();
   const text = useProcedureText(business.currency);
 
   if (!procedures.length) {
@@ -38,26 +39,13 @@ export function ProcedurePicker({ business, procedures, value, onChange }: Proce
     );
   }
 
-  const label = ({ name, status }: StaffProcedure) =>
-    status === 'INACTIVE' ? `${name} (${tProcedures('inactive').toLowerCase()})` : name;
-  const branches = new Map<string, TreeNode & { children: TreeNode[] }>();
-  for (const procedure of procedures) {
-    const { id, name } = procedure.category;
-    const branch = branches.get(id) ?? {
-      value: id,
-      label: localizeName(name, locale),
-      children: [],
-    };
-    branch.children.push({ value: procedure.id, label: label(procedure) });
-    branches.set(id, branch);
-  }
   const chosen = procedures.filter(({ id }) => value.includes(id));
 
   return (
     <>
       <TreeSelect
         aria-label={t('choose_procedures')}
-        nodes={[...branches.values()]}
+        nodes={nodes(procedures)}
         value={value}
         onChange={onChange}
         searchPlaceholder={tProcedures('search')}

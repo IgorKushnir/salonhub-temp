@@ -35,7 +35,10 @@ export function useDropdown() {
     const panel = panelRef.current;
     const search = panel?.querySelector<HTMLInputElement>('input[type="search"]');
     if (search) search.focus();
-    else if (focusFirstOnOpen.current) panel?.querySelector<HTMLElement>(OPTION)?.focus();
+    else if (focusFirstOnOpen.current) {
+      const first = panel?.querySelector<HTMLElement>('[data-initial]');
+      (first ?? panel?.querySelector<HTMLElement>(OPTION))?.focus();
+    }
     focusFirstOnOpen.current = false;
   }, [open]);
 

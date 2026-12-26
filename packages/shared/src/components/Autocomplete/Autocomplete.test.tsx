@@ -47,6 +47,19 @@ describe('Autocomplete', () => {
     expect(onSubmit).toHaveBeenCalledExactlyOnceWith('My own text');
   });
 
+  it('scrolls to the suggestion chosen with the arrow keys', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = function (options) {
+      scroll(this.textContent, options);
+    };
+    render(<Example />);
+    await userEvent.type(field(), 'M{ArrowDown}{ArrowDown}');
+    expect(scroll.mock.calls).toEqual([
+      ['Main street', { block: 'nearest' }],
+      ['Market street', { block: 'nearest' }],
+    ]);
+  });
+
   it('opens while typing and announces the suggestions', async () => {
     render(<Example />);
     expect(list()).not.toBeInTheDocument();

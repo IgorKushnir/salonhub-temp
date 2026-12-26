@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AppointmentService } from './appointment/appointment.service';
 import { BusinessAccessService } from './business/business-access.service';
 import { BusinessService } from './business/business.service';
 import { CatalogSuggestionService } from './catalog-suggestion/catalog-suggestion.service';
@@ -14,6 +15,7 @@ import { ReviewService } from './review/review.service';
 import { ScheduleService } from './schedule/schedule.service';
 
 const services = [
+  AppointmentService,
   BusinessAccessService,
   BusinessService,
   CatalogSuggestionService,

@@ -12,6 +12,15 @@ const options: SelectOption[] = [
 ];
 
 describe('Select (single)', () => {
+  it('opens at the given option', async () => {
+    render(<Select options={options} value={null} onChange={vi.fn()} openAt="done" />);
+    screen.getByRole('button').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('option', { name: 'Done' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('option', { name: 'Planned' })).toHaveFocus();
+  });
+
   it('shows the placeholder, opens and selects an option', async () => {
     const onChange = vi.fn();
     render(<Select options={options} value={null} onChange={onChange} placeholder="Status" />);

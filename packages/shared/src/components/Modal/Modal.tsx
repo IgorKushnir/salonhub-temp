@@ -24,6 +24,10 @@ export interface ModalProps {
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/** Dialogs that are open now, and what the last closed one has to restore. */
+let openDialogs = 0;
+let pageOverflow = '';
+
 /**
  * Dialog rendered in a portal. Centered on `sm` and up, bottom sheet below.
  * Locks page scroll, traps focus, closes on Escape / backdrop, and restores focus on close.
@@ -49,12 +53,14 @@ export function Modal({
   useEffect(() => {
     if (!open || !mounted) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (openDialogs++ === 0) {
+      pageOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
     const panel = panelRef.current;
     (panel?.querySelector<HTMLElement>('[data-autofocus]') ?? panel)?.focus();
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (--openDialogs === 0) document.body.style.overflow = pageOverflow;
       previouslyFocused?.focus?.();
     };
   }, [open, mounted]);

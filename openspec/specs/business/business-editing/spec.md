@@ -6,7 +6,7 @@ Defines which business fields the owner can change and the booking rules they co
 
 ### Story
 
-The owner (or a manager) updates the type, public profile, contact details and booking rules. Type, profile and contacts are on one page; booking rules have no page yet. Employees can read a business but not change it, and to everyone else it looks as if it does not exist. The pages offer only what the role of the user allows.
+The owner (or a manager) updates the type, public profile, contact details and booking rules. Type, profile and contacts are on one page; booking rules have [their own](../booking-settings/spec.md). Employees can read a business but not change it, and to everyone else it looks as if it does not exist. The pages offer only what the role of the user allows.
 
 A salon can become a solo master and back. A solo master provides the services personally, so the owner becomes bookable.
 
@@ -16,6 +16,7 @@ Related parts:
 
 - [Business creation](../businesses/spec.md)
 - [Business home page](../business-home/spec.md)
+- [Booking settings](../booking-settings/spec.md)
 - [Location editing](../../location/location-editing/spec.md)
 - [Working hours](../../working-hour/working-hours/spec.md)
 - [Business publication status](../business-status/spec.md)

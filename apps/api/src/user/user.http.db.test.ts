@@ -214,7 +214,7 @@ describe('DELETE /users/me', () => {
       body: { email: input.email, password: input.password },
     });
     const salon = await make.salon();
-    const client = await make.client(salon.business.id, { user_id: user.id, name: 'Regular' });
+    const client = await make.client(salon.business.id, { user_id: user.id, first_name: 'Regular' });
     const employee = await make.employee(salon.business.id, { user_id: user.id });
     const appointment = await make.appointment({ ...salon, client }, '2026-03-02T10:00:00Z', {
       created_by: user.id,
@@ -289,7 +289,7 @@ describe('DELETE /users/me', () => {
     expect(await manager.countBy(Favorite, { user_id: user.id })).toBe(0);
     expect(await manager.findOneBy(Review, { id: review.id })).toMatchObject({ rating: 5 });
     expect(await manager.findOneBy(Client, { id: client.id })).toMatchObject({
-      name: 'Regular',
+      first_name: 'Regular',
       user_id: null,
     });
     expect((await manager.findOneBy(Employee, { id: employee.id }))?.user_id).toBeNull();

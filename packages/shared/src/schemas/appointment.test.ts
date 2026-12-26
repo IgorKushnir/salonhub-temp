@@ -1,19 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { canTransitionAppointmentStatus, snapshotAppointment } from '../rules/appointment';
-import { expectValid, ID, issues, NOW } from '../test/helpers';
-import { AppointmentSchema, ClientAppointmentSchema } from './appointment';
-import { ClientSchema, ClientSelfSchema, CreateClientSchema } from './client';
+import { expectValid, ID, ID2, issues, NOW } from '../test/helpers';
+import {
+  AppointmentQuerySchema,
+  AppointmentSchema,
+  ClientAppointmentSchema,
+  CreateManualAppointmentSchema,
+  UpdateAppointmentSchema,
+  VisitFormSchema,
+} from './appointment';
+import {
+  ClientFormSchema,
+  ClientSchema,
+  ClientSelfSchema,
+  CreateClientSchema,
+  UpdateClientSchema,
+} from './client';
 
 describe('clients', () => {
-  it('requires a name', () => {
-    expect(issues(CreateClientSchema, { business_id: ID })).toEqual(['name']);
+  it('requires only a first name', () => {
+    expect(issues(CreateClientSchema, { last_name: 'Bila' })).toEqual(['first_name']);
+    expect(issues(CreateClientSchema, { first_name: ' ' })).toEqual(['first_name']);
+    expectValid(CreateClientSchema, { first_name: 'Ira' });
+    // The address of the request names the business.
+    expect(issues(CreateClientSchema, { first_name: 'Ira', business_id: ID })).toEqual(['']);
+  });
+  it('can clear everything but the first name', () => {
+    expectValid(UpdateClientSchema, { last_name: null, phone: null, email: null, notes: null });
+    expect(issues(UpdateClientSchema, { first_name: null })).toEqual(['first_name']);
+  });
+  it('reads empty texts of the form as not set', () => {
+    const form = { first_name: ' Ira ', last_name: '', phone: '', email: ' ', notes: '' };
+    expect(ClientFormSchema.parse(form)).toEqual({
+      first_name: 'Ira',
+      last_name: null,
+      phone: null,
+      email: null,
+      notes: null,
+    });
+    expect(issues(ClientFormSchema, { ...form, phone: '+38050' })).toEqual(['phone']);
+    expect(issues(ClientFormSchema, { ...form, email: 'ira' })).toEqual(['email']);
   });
   it('keeps notes out of the client view', () => {
     const client = {
       id: ID,
       business_id: ID,
       user_id: null,
-      name: 'Ira',
+      first_name: 'Ira',
+      last_name: null,
       phone: null,
       email: null,
       notes: 'VIP',
@@ -22,6 +56,8 @@ describe('clients', () => {
     expect(ClientSchema.parse(client).notes).toBe('VIP');
     expect(ClientSelfSchema.parse(client)).not.toHaveProperty('notes');
     expect(ClientAppointmentSchema.shape).not.toHaveProperty('notes');
+    // The comment is for the team.
+    expect(ClientAppointmentSchema.shape).not.toHaveProperty('comment');
   });
 });
 
@@ -75,6 +111,92 @@ describe('appointments', () => {
       duration_min: 60,
       buffer_after_min: 10,
     });
+  });
+});
+
+describe('manual booking', () => {
+  const visit = { employee_id: ID, procedure_id: ID, starts_at: NOW };
+
+  it('takes either a known or a new client', () => {
+    expectValid(CreateManualAppointmentSchema, { ...visit, client_id: ID });
+    expectValid(CreateManualAppointmentSchema, { ...visit, new_client: { first_name: 'Ira' } });
+    const both = { client_id: ID, new_client: { first_name: 'Ira' } };
+    expect(issues(CreateManualAppointmentSchema, visit)).toEqual(['client_id']);
+    expect(issues(CreateManualAppointmentSchema, { ...visit, ...both })).toEqual(['client_id']);
+    expect(issues(UpdateAppointmentSchema, both)).toEqual(['client_id']);
+    expectValid(UpdateAppointmentSchema, {});
+  });
+
+  it.each(['price', 'ends_at', 'currency'])('does not accept %s', (field) => {
+    const sent = { ...visit, client_id: ID, [field]: 1 };
+    expect(issues(CreateManualAppointmentSchema, sent)).toEqual(['']);
+    expect(issues(UpdateAppointmentSchema, { [field]: 1 })).toEqual(['']);
+  });
+
+  it('limits the comment', () => {
+    const long = (length: number) => ({ comment: 'x'.repeat(length) });
+    expectValid(UpdateAppointmentSchema, long(1000));
+    expectValid(UpdateAppointmentSchema, { comment: null });
+    expect(issues(UpdateAppointmentSchema, long(1001))).toEqual(['comment']);
+  });
+});
+
+describe('visit form', () => {
+  const form = {
+    client_id: '',
+    first_name: 'Ira',
+    last_name: '',
+    phone: '',
+    employee_id: ID,
+    procedure_id: ID,
+    starts_at: NOW,
+    comment: '',
+  };
+  const visit = { employee_id: ID, procedure_id: ID, starts_at: NOW, comment: null };
+
+  it('gives the chosen client or the typed one', () => {
+    expect(VisitFormSchema.parse({ ...form, client_id: ID, first_name: '' })).toEqual({
+      ...visit,
+      client_id: ID,
+    });
+    expect(VisitFormSchema.parse({ ...form, phone: '+380501234567' })).toEqual({
+      ...visit,
+      new_client: { first_name: 'Ira', phone: '+380501234567' },
+    });
+  });
+
+  it('needs a name and a complete or no phone for a new client', () => {
+    expect(issues(VisitFormSchema, { ...form, first_name: ' ', phone: '+3805' })).toEqual([
+      'first_name',
+      'phone',
+    ]);
+  });
+
+  it('shows all missing fields at once', () => {
+    const empty = { ...form, first_name: '', employee_id: '', procedure_id: '', starts_at: '' };
+    expect(issues(VisitFormSchema, empty).sort()).toEqual([
+      'employee_id',
+      'first_name',
+      'procedure_id',
+      'starts_at',
+    ]);
+  });
+});
+
+describe('visit filters', () => {
+  it('take one or several ids and order by date', () => {
+    expect(AppointmentQuerySchema.parse({ employee_id: ID, procedure_id: [ID, ID2] })).toEqual({
+      employee_id: [ID],
+      procedure_id: [ID, ID2],
+      sort: 'date-desc',
+      page: 1,
+      page_size: 20,
+    });
+  });
+  it('refuse unknown values', () => {
+    expect(issues(AppointmentQuerySchema, { sort: 'name' })).toEqual(['sort']);
+    expect(issues(AppointmentQuerySchema, { scope: 'now' })).toEqual(['scope']);
+    expect(issues(AppointmentQuerySchema, { colour: 'red' })).toEqual(['']);
   });
 });
 
