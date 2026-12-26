@@ -199,3 +199,25 @@ export const CreateModerationEventSchema = z
     }
   });
 export type CreateModerationEventInput = z.input<typeof CreateModerationEventSchema>;
+
+/**
+ * The page with the limits of online booking. Its choices are texts, because radio buttons and
+ * selects have them. `other` opens a second list of times.
+ */
+export const OTHER_LEAD = 'other';
+const minutesOrDays = z.string().regex(/^\d+$/).transform(Number);
+export const BookingSettingsFormSchema = z
+  .strictObject({ lead: z.string(), other_lead: z.string(), horizon: z.string() })
+  .refine(({ lead, other_lead }) => lead !== OTHER_LEAD || other_lead, { path: ['other_lead'] })
+  .transform(({ lead, other_lead, horizon }) => ({
+    booking_min_lead_minutes: lead === OTHER_LEAD ? other_lead : lead,
+    booking_max_horizon_days: horizon,
+  }))
+  .pipe(
+    z.object({
+      booking_min_lead_minutes: minutesOrDays.pipe(editable.booking_min_lead_minutes),
+      booking_max_horizon_days: minutesOrDays.pipe(editable.booking_max_horizon_days),
+    }),
+  );
+export type BookingSettingsFormInput = z.input<typeof BookingSettingsFormSchema>;
+export type BookingSettingsFormOutput = z.output<typeof BookingSettingsFormSchema>;

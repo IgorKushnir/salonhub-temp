@@ -6,6 +6,18 @@ import { Modal } from './Modal';
 const props = { title: 'Edit visit', closeLabel: 'Close' };
 
 describe('Modal', () => {
+  it('lets the page scroll again after two dialogs close at the same time', () => {
+    const { unmount } = render(
+      <>
+        <Modal open onClose={() => {}} {...props} />
+        <Modal open onClose={() => {}} title="Discard changes?" closeLabel="Close" />
+      </>,
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+    unmount();
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('renders nothing when closed', () => {
     render(<Modal open={false} onClose={() => {}} {...props} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -3,6 +3,7 @@ import {
   DateSchema,
   DateTimeSchema,
   EmailSchema,
+  emptyAsNull,
   MoneySchema,
   PhoneSchema,
   textSchema,
@@ -79,16 +80,6 @@ export const UpdateEmployeeSchema = z
   .partial();
 export type UpdateEmployeeInput = z.input<typeof UpdateEmployeeSchema>;
 export type UpdateEmployeeOutput = z.output<typeof UpdateEmployeeSchema>;
-
-const emptyAsNull = <T extends z.ZodType<string, string>>(schema: T) =>
-  z.union([
-    z
-      .string()
-      .trim()
-      .length(0)
-      .transform(() => null),
-    schema,
-  ]);
 
 /** The employee pages: empty texts mean "not set", and a closed day is simply not sent. */
 export const EmployeeFormSchema = z

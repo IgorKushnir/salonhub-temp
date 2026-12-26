@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { Checkbox } from '../Checkbox';
 import { SelectEmpty, SelectPanel, SelectSearch, SelectTrigger } from './SelectParts';
 import { useDropdown } from './useDropdown';
@@ -29,6 +29,8 @@ interface SelectBaseProps<V extends string> {
   /** The options are being loaded: `loadingLabel` is shown instead of them. */
   loading?: boolean;
   loadingLabel?: string;
+  /** The option at which the list opens, when the interesting ones are not the first. */
+  openAt?: V;
   /** Shown when the search matches nothing. */
   emptyLabel?: string;
   /** Custom trigger content. Defaults to the selected labels joined by ", ". */
@@ -62,6 +64,7 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
     onSearchChange,
     loading = false,
     loadingLabel = '',
+    openAt,
     emptyLabel = '',
     renderValue,
     disabled,
@@ -75,6 +78,12 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
     onSearchChange?.(text);
   };
   const listId = useId();
+
+  useEffect(() => {
+    const option = open && panelRef.current?.querySelector<HTMLElement>('[data-initial]');
+    const list = option && option.closest<HTMLElement>('[role="listbox"]');
+    if (list) list.scrollTop = option.offsetTop - list.offsetTop;
+  }, [open, panelRef]);
 
   const selectedValues: V[] = props.multiple ? props.value : props.value === null ? [] : [props.value];
   const selected = options.filter((o) => selectedValues.includes(o.value));
@@ -159,6 +168,7 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
                 type="button"
                 role="option"
                 data-option
+                data-initial={option.value === openAt || undefined}
                 tabIndex={-1}
                 aria-selected={isSelected}
                 disabled={option.disabled}

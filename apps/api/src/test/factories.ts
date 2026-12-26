@@ -70,7 +70,7 @@ export function factories(getDataSource: () => DataSource) {
         ...values,
       }),
     client: (business_id: string, values: DeepPartial<Client> = {}) =>
-      save(Client, { business_id, name: 'Ira', ...values }),
+      save(Client, { business_id, first_name: 'Ira', ...values }),
     /** A business with everything an appointment needs. */
     salon: async (values: DeepPartial<Business> = {}) => {
       const business = await make.business(values);

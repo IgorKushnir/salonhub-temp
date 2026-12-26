@@ -98,6 +98,15 @@ describe.each([
     expect(lists.map(stale)).toEqual([true, true]);
   });
 
+  it('loads the visits again after a change, because they show the name', async () => {
+    const patch = vi.fn().mockResolvedValue({ id: 'x', name: 'New' });
+    const { result, stale, queryClient } = setup(() => useUpdate('b', 'x'), { patch });
+    const visits = queryKeys.appointmentList('b', {});
+    queryClient.setQueryData(visits, []);
+    await act(async () => void (await result.current.mutateAsync({ name: 'New' } as never)));
+    expect(stale(visits)).toBe(true);
+  });
+
   it('shows the saved record at once and refreshes both lists', async () => {
     const saved = { id: 'x', name: 'New' };
     const patch = vi.fn().mockResolvedValue(saved);

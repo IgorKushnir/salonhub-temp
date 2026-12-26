@@ -42,6 +42,12 @@ describe('api client', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce();
   });
 
+  it('sends a list as a repeated key', () => {
+    const client = createApiClient({ baseURL: 'http://x' });
+    const params = { status: 'DONE', id: ['1', '2'], none: undefined };
+    expect(client.http.getUri({ url: '/visits', params })).toBe('http://x/visits?status=DONE&id=1&id=2');
+  });
+
   it('reports the code of the API', async () => {
     const client = createApiClient({ baseURL: 'http://x' });
     stubAdapter(client, 409, { code: 'EMAIL_TAKEN', message: 'Taken' });

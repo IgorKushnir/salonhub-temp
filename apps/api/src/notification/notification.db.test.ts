@@ -82,6 +82,31 @@ describe('planning', () => {
     }
   });
 
+  it('still tells the managers about a new visit that was changed before the message was sent', async () => {
+    const salon = await booked();
+    const user = await make.user();
+    await make.employee(salon.business.id, { role: 'MANAGER', user_id: user.id });
+    await db.manager.update(
+      ReminderSettings,
+      { business_id: salon.business.id },
+      { copy_to_roles: ['MANAGER'], offsets: [] },
+    );
+    await service().onBooked(db.manager, salon.appointment.id, NOW);
+    await db.manager.update(Appointment, salon.appointment.id, {
+      starts_at: new Date('2026-03-12T08:00:00Z'),
+      ends_at: new Date('2026-03-12T09:00:00Z'),
+      buffer_end_at: new Date('2026-03-12T09:10:00Z'),
+    });
+    await service().onRescheduled(db.manager, salon.appointment.id, NOW);
+    expect(await salon.rows({ status: 'PENDING' })).toEqual([
+      expect.objectContaining({
+        template: 'staff_appointment_created',
+        recipient_user_id: user.id,
+        payload: expect.objectContaining({ starts_at: '2026-03-12T08:00:00.000Z' }),
+      }),
+    ]);
+  });
+
   it('plans again after rescheduling', async () => {
     const { rows, appointment } = await booked({ offsets: [120] });
     await db.manager.update(Appointment, appointment.id, {

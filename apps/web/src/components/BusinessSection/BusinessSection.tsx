@@ -13,7 +13,7 @@ import { isMissing } from '@/lib/is-missing';
 export interface BusinessSectionProps {
   business_id: string;
   /** The page to link back to: the home page of the business, one of its lists, or all businesses. */
-  back: 'business' | 'procedures' | 'employees' | 'list';
+  back: 'business' | 'procedures' | 'employees' | 'clients' | 'list';
   /** The page is for the owner and managers; others see that they have no access. */
   managersOnly?: boolean;
   children: (business: OwnedBusinessDetails) => ReactNode;
@@ -62,7 +62,7 @@ function Loaded({ business_id, back, managersOnly = false, children }: BusinessS
         <span aria-hidden="true">← </span>
         {back === 'list' ? toList : null}
         {back === 'business' ? toHome : null}
-        {back === 'procedures' || back === 'employees' ? (
+        {back !== 'list' && back !== 'business' ? (
           <Link href={{ pathname: `/businesses/[business_id]/${back}`, params }}>
             {t(`to_${back}`)}
           </Link>

@@ -47,7 +47,7 @@ All paths start with `/businesses/:business_id`.
 ### 2. Contracts
 
 - `business_id` comes from the path and leaves `CreateClientSchema` and `CreateManualAppointmentSchema`. `CreateOnlineAppointmentSchema` stays as it is for the later change.
-- `StaffAppointmentSchema` = appointment + `client` (`id`, names, `phone`, `is_deleted`), `employee` (`id`, names) and `procedure` (`id`, `name`). The names come with the visit, because the staff lists leave out deleted records.
+- `StaffAppointmentSchema` = appointment + `client` (`id`, names, `phone`, `is_deleted`), `employee` (`id`, names), `procedure` (`id`, `name`) and `creator` (names, `is_deleted`), because the dialog shows who created the visit. The names come with the visit, because the staff lists leave out deleted records.
 - `CreateManualAppointmentSchema` takes either `client_id` or `new_client` (`first_name`, optional `last_name` and `phone`), never both.
 - `UpdateAppointmentSchema` = the same fields, all optional, with a nullable `comment`. It replaces `RescheduleAppointmentSchema`.
 - `AppointmentQuerySchema`: `employee_id` and `procedure_id` accept one or more values, plus `sort` (`date-desc` by default, `date-asc`, `client-asc`, `client-desc`, `price-asc`, `price-desc`) and `scope` (`upcoming`, `past`). `upcoming` means scheduled and not started; `past` is everything else. `from` is inclusive, `to` is exclusive. Lists are sent as repeated keys.
@@ -61,9 +61,12 @@ All paths start with `/businesses/:business_id`.
 `AppointmentService` does everything in one transaction. **Locks are always taken in this order**, which avoids deadlocks with the deletion of a business or an employee:
 
 1. The business (`FOR KEY SHARE`), and check that it is not deleted.
-2. The appointment, when changing one (`FOR UPDATE`).
+2. The appointment, when changing one (`FOR NO KEY UPDATE`, so that notifications may still refer to it).
 3. The employees (`FOR NO KEY UPDATE`), the old and the new one, ordered by id.
-4. The client (`FOR SHARE`).
+4. The procedure, when it is checked (`FOR KEY SHARE`), so that a booking waits for its deletion.
+5. The clients (`FOR SHARE`), the old and the new one. A change of the contacts plans reminders again, so it must not run at the same time.
+
+Changing the status takes the same locks. Creating, changing and deleting a client uses `BusinessAccessService.enter`, as for staff and procedures, and then locks the client.
 
 Then it checks the values, computes the snapshot, writes, and calls the notification service.
 
@@ -102,18 +105,22 @@ An `EMPLOYEE` may not send a `client_id` other than the stored one. They have no
 
 **Why the browser computes the options:** duration depends on the chosen procedure, so the server would be asked again after every change. The busy times depend only on employee and date. The server still decides when saving.
 
-When a visit is edited, its own `appointment_id` is ignored, so its current time stays available.
+When a visit is edited, its own `appointment_id` is ignored, so its current time stays available. A start between the quarters, which online booking may create, is offered for this visit too.
+
+A visit can reach into the next day, so the form also asks for the busy times of the days it may touch. While a business has no saved hours, no time is marked as outside them.
 
 ### 5. Clients
 
 - `clients.name` is replaced by `first_name` and `last_name`, with the limits of a user name. `findOrCreateForUser` then copies both names instead of joining and cutting them.
 - New nullable `clients.deleted_at`, a plain column as in the other tables, with a constraint `ck_clients_deleted`: a deleted client has no phone, email, notes or user. The database then guarantees that the personal data is gone.
 - `remove` first refuses with `APPOINTMENTS_IN_THE_WAY` when there is a scheduled visit in the future. It has the shape that the deletion of employees uses. The client row is locked `FOR UPDATE`, so no visit can appear in between.
+- Anonymizing also deletes the notifications of the client's visits, because they contain the name and the phone or email. The deletion of an account does the same.
 - The stored name of an anonymized client stays `Deleted client`. The web app shows a translated text when `is_deleted` is true.
 - `violatedUnique` maps `uq_clients_phone` and `uq_clients_email` to `CLIENT_PHONE_TAKEN` and `CLIENT_EMAIL_TAKEN`. The id of the other client is read after the rollback.
 - When phone or email changes, `onRescheduled` is called for each upcoming visit, because a planned notification stores the contact it goes to.
 - **Search**: `ILIKE` on the full name and email, with `%`, `_` and `\` escaped. If the text has at least three digits and otherwise only phone characters, its digits are searched in the phone. A business has thousands of clients at most, so no search index is added.
-- **Latest visit**: a lateral join that uses the index on `client_id`.
+- **Latest visit**: a second query for the clients of the page, which uses the index on `client_id`.
+- **Order**: names are sorted with the collation `uk-x-icu`. The default one compares codes and puts "Ірина" before "Анна".
 
 ### 6. Migration
 

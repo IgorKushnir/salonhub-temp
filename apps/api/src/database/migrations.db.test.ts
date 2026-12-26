@@ -10,7 +10,6 @@ import {
   CATALOG_SUGGESTION_STATUSES,
   CategorySchema,
   CitySchema,
-  ClientSchema,
   CreateCategorySchema,
   CreateCitySchema,
   DistrictSchema,
@@ -46,6 +45,7 @@ import {
 import {
   BusinessRecordSchema,
   CatalogSuggestionRecordSchema,
+  ClientRecordSchema,
   EmployeeInviteRecordSchema,
   EmployeeRecordSchema,
   OtpCodeRecordSchema,
@@ -318,6 +318,68 @@ describe('migrations', () => {
     await db.query('TRUNCATE businesses, users, categories CASCADE');
   });
 
+  it('splits client names and marks the ones that were anonymized', async () => {
+    const names = Object.keys(migrations);
+    const undo = async () => {
+      const last = names.length - names.indexOf('ClientManagement1798300800000');
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const id = async (sql: string, values: unknown[] = []) =>
+      ((await db.query(`${sql} RETURNING id`, values)) as { id: string }[])[0]!.id;
+    const read = (columns: string) =>
+      db.query(`SELECT ${columns} FROM clients ORDER BY created_at`) as Promise<object[]>;
+    await undo();
+    const category = await id(
+      `INSERT INTO categories (slug, name) VALUES ('nails', '{"en": "Nails", "ua": "Нігті"}')`,
+    );
+    const owner = await id(
+      `INSERT INTO users (email, first_name) VALUES ('owner@example.com', 'Anna')`,
+    );
+    const business = await id(
+      `INSERT INTO businesses (owner_id, type, name, slug, category_id)
+       VALUES ($1, 'SALON', 'Anna', 'anna', $2)`,
+      [owner, category],
+    );
+    const add = (name: string, day: number, phone: string | null = null) =>
+      db.query(
+        `INSERT INTO clients (business_id, name, phone, created_at) VALUES ($1, $2, $3, $4)`,
+        [business, name, phone, `2026-01-0${day}`],
+      );
+    const long = 'Я'.repeat(120);
+    await add('Ira', 1);
+    await add('Anna Maria Koval', 2);
+    await add(long, 3);
+    await add('Deleted client', 4);
+    // A person who was given this name still has contacts.
+    await add('Deleted client', 5, '+380501234567');
+    await add(`Ira ${'b'.repeat(100)}`, 6);
+
+    await db.runMigrations();
+    const split = [
+      { first_name: 'Ira', last_name: null, deleted: false },
+      { first_name: 'Anna', last_name: 'Maria Koval', deleted: false },
+      { first_name: long.slice(0, 80), last_name: null, deleted: false },
+      { first_name: 'Deleted client', last_name: null, deleted: true },
+      { first_name: 'Deleted', last_name: 'client', deleted: false },
+      { first_name: 'Ira', last_name: 'b'.repeat(80), deleted: false },
+    ];
+    const columns = 'first_name, last_name, deleted_at IS NOT NULL AS deleted';
+    expect(await read(columns)).toEqual(split);
+
+    await undo();
+    expect(await read('name')).toEqual([
+      { name: 'Ira' },
+      { name: 'Anna Maria Koval' },
+      { name: long.slice(0, 80) },
+      { name: 'Deleted client' },
+      { name: 'Deleted client' },
+      { name: `Ira ${'b'.repeat(80)}` },
+    ]);
+    await db.runMigrations();
+    expect(await read(columns)).toEqual(split);
+    await db.query('TRUNCATE businesses, users, categories CASCADE');
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);
@@ -334,7 +396,7 @@ const contracts = {
   CatalogSuggestion: CatalogSuggestionRecordSchema,
   Category: CategorySchema,
   City: CitySchema,
-  Client: ClientSchema,
+  Client: ClientRecordSchema,
   District: DistrictSchema,
   Employee: EmployeeRecordSchema,
   EmployeeInvite: EmployeeInviteRecordSchema,

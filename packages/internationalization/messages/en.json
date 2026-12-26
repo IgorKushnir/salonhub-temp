@@ -84,7 +84,14 @@
     "price": "Enter a price greater than 0",
     "position": "Use up to 120 characters",
     "start_date": "Enter a real date",
-    "comment": "Use up to 500 characters"
+    "comment": "Use up to 500 characters",
+    "employee_id": "Choose an employee",
+    "procedure_id": "Choose a procedure",
+    "starts_at": "Choose the time",
+    "notes": "Use up to 5,000 characters",
+    "visit_comment": "Use up to 1,000 characters",
+    "visit_client": "Choose a client or add a new one",
+    "visit_date": "Enter a real date"
   },
   "errors": {
     "INVALID_CREDENTIALS": "The email or the password is wrong",
@@ -108,7 +115,13 @@
     "ALREADY_EMPLOYEE": "You already work in this business. The invite is for another person",
     "ALREADY_IN_CATALOG": "This is already in the list. Choose it there",
     "ALREADY_SUGGESTED": "You have already suggested this. SalonHub will look at it",
-    "TOO_MANY_SUGGESTIONS": "10 of your suggestions are waiting for an answer. Send new ones later"
+    "TOO_MANY_SUGGESTIONS": "10 of your suggestions are waiting for an answer. Send new ones later",
+    "OVERLAP_CONFLICT": "This time is already taken. Choose another one",
+    "EMPLOYEE_NOT_AVAILABLE": "This employee is no longer available. Choose another one",
+    "PROCEDURE_NOT_AVAILABLE": "This procedure is no longer available. Choose another one",
+    "PROCEDURE_NOT_PERFORMED": "This employee no longer performs the procedure. Choose another one",
+    "CLIENT_NOT_AVAILABLE": "This client is no longer available. Choose another one",
+    "APPOINTMENT_FINISHED": "This visit is already finished, so it cannot be changed"
   },
   "login": {
     "title": "Log in to your account",
@@ -192,7 +205,8 @@
     "to_employees": "Employees",
     "delete_confirm": "Delete",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "to_clients": "Clients"
   },
   "businesses": {
     "title": "My businesses",
@@ -225,7 +239,14 @@
     "procedures": "Procedures",
     "employees": "Employees",
     "procedures_count": "Total: {count}",
-    "employees_count": "Active: {count}"
+    "employees_count": "Active: {count}",
+    "appointments": "Visits",
+    "appointments_hint": "Planned and past visits",
+    "clients": "Clients",
+    "clients_hint": "Contacts, visits and notes",
+    "booking_settings": "Booking settings",
+    "booking_limits": "Not later than {lead} before a visit. {horizon}",
+    "booking_no_lead": "At any time before a visit. {horizon}"
   },
   "business_info": {
     "title": "Business info",
@@ -448,6 +469,197 @@
     "account": "You are signed in as {name} ({contact})",
     "join": "Join",
     "not_valid": "This link is not valid. Ask the business for a new one."
+  },
+  "appointments": {
+    "title": "Visits",
+    "create": "New visit",
+    "create_first": "Record the first visit",
+    "empty": "There are no visits yet. Record the first one, and it will appear here.",
+    "nothing_found": "No visits match the filters",
+    "clear_filters": "Clear the filters",
+    "list": "List of visits",
+    "period_filter": "Period",
+    "period": {
+      "all": "All time",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "month": "This month"
+    },
+    "procedure_filter": "Procedures",
+    "all_procedures": "All procedures",
+    "some_procedures": "Procedures: {count}",
+    "employee_filter": "Employees",
+    "all_employees": "All employees",
+    "some_employees": "Employees: {count}",
+    "search_employee": "Search by name",
+    "status_filter": "Status",
+    "all_statuses": "All statuses",
+    "status": {
+      "SCHEDULED": "Scheduled",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "No-show"
+    },
+    "sort_by": "Sort by",
+    "sort": {
+      "date-desc": "Latest first",
+      "date-asc": "Earliest first",
+      "client-asc": "Client, A to Z",
+      "client-desc": "Client, Z to A",
+      "price-asc": "Price, low to high",
+      "price-desc": "Price, high to low"
+    },
+    "client": "Client",
+    "procedure": "Procedure",
+    "employee": "Employee",
+    "date": "Date and time",
+    "price": "Price",
+    "status_column": "Status",
+    "deleted_client": "Deleted client",
+    "deleted_user": "Deleted user",
+    "actions": "Actions",
+    "actions_of": "Actions: {client}, {date}",
+    "open": "Open",
+    "change": "Change",
+    "do": {
+      "COMPLETED": "Complete",
+      "NO_SHOW": "No-show",
+      "CANCELLED": "Cancel the visit"
+    },
+    "done": {
+      "COMPLETED": "The visit is completed",
+      "NO_SHOW": "The visit is marked as a no-show",
+      "CANCELLED": "The visit is cancelled"
+    },
+    "cancel_title": "Cancel this visit?",
+    "cancel_text": "{client}, {date}. The time will be free again. The client will not be told automatically, so contact them.",
+    "keep": "Keep the visit",
+    "already_changed": "Somebody has already changed this visit. Now you see its current status.",
+    "created": "The visit is recorded",
+    "saved": "The visit is saved"
+  },
+  "visit": {
+    "new_title": "New visit",
+    "title": "Visit",
+    "not_found": "This visit was not found",
+    "created_by": "Recorded by {name}, {date}",
+    "client": "Client",
+    "client_hint": "Type a part of the name or the phone",
+    "clients_found": "{count, plural, one {# client found} other {# clients found}}",
+    "clients_failed": "Could not load the clients",
+    "clear_client": "Choose another client",
+    "add_client": "Add a new client",
+    "add_named": "Add a new client “{text}”",
+    "choose_known": "Choose from the list of clients",
+    "known_phone": "If a client with this phone exists, the visit is recorded for them",
+    "employee": "Employee",
+    "procedure": "Procedure",
+    "choose": "Choose",
+    "no_procedures": "The business has no active procedures. A visit needs one.",
+    "to_procedures": "Go to procedures",
+    "employee_without_procedures": "This employee has no active procedures. Choose what they perform first.",
+    "to_employee": "Open the employee",
+    "date": "Date",
+    "time": "Time",
+    "time_hint": "Choose the employee, the procedure and the date first",
+    "time_loading": "Loading free times",
+    "no_times": "There is no free time on this date",
+    "times_failed": "Could not load the free times",
+    "outside_hours": "Outside business hours",
+    "past": "In the past",
+    "taken": "The chosen time is not free. Choose another one",
+    "price": "Price",
+    "duration": "Duration",
+    "new_price": "New price",
+    "new_duration": "New duration",
+    "phone": "Phone",
+    "comment": "Comment for the team",
+    "comment_hint": "The client does not see it",
+    "create": "Record the visit",
+    "discard_title": "Close without saving?",
+    "discard_text": "The changes will be lost.",
+    "discard": "Close",
+    "stay": "Continue editing",
+    "save_first": "Save or undo the changes to use these actions"
+  },
+  "clients": {
+    "title": "Clients",
+    "create": "Add a client",
+    "list": "List of clients",
+    "search": "Search by name, phone or email",
+    "name": "Name",
+    "phone": "Phone",
+    "email": "Email",
+    "last_visit": "Latest visit",
+    "no_visits": "No visits",
+    "empty": "There are no clients yet. They appear with their first visit, or you can add them by hand.",
+    "nothing_found": "No client matches the search",
+    "visits_in_the_way": "The client has upcoming visits. Finish or cancel them first. Visits: {count}. The nearest one: {date}"
+  },
+  "client_new": {
+    "title": "New client"
+  },
+  "client_edit": {
+    "title": "Edit the client"
+  },
+  "client_page": {
+    "title": "Client",
+    "not_found": "This client was not found",
+    "edit": "Edit",
+    "new_visit": "New visit",
+    "no_contacts": "No contacts",
+    "numbers": "Numbers of visits",
+    "count": {
+      "upcoming": "Upcoming",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "no_show": "No-show",
+      "total": "Total"
+    },
+    "sections": "Information about the client",
+    "visits": "Visits",
+    "notes": "Note",
+    "upcoming": "Upcoming visits",
+    "past": "Past visits",
+    "no_upcoming": "No upcoming visits",
+    "no_past": "No past visits",
+    "notes_label": "Private note",
+    "notes_hint": "Only owners and managers see it",
+    "delete": "Delete the client",
+    "delete_title": "Delete this client?",
+    "delete_text": "The name, contacts and note of “{name}” will be removed for good. Past visits stay without them."
+  },
+  "client_form": {
+    "create": "Add",
+    "phone_taken": "Another client has this phone",
+    "email_taken": "Another client has this email",
+    "open_existing": "Open the existing client"
+  },
+  "booking_settings": {
+    "title": "Booking settings",
+    "staff": "The limits are for clients who book online, and will apply once online booking is available. Your team can record a visit at any free time.",
+    "lead": "Minimum time before a visit",
+    "lead_hint": {
+      "60": "Almost at once",
+      "180": "Time to prepare is needed",
+      "360": "Only in advance"
+    },
+    "other": "Other",
+    "other_lead": "Time before a visit",
+    "choose": "Choose",
+    "other_required": "Choose a time",
+    "no_limit": "No limit",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "horizon": "How far ahead clients can book",
+    "horizons": {
+      "30": "Up to 1 month",
+      "60": "Up to 2 months",
+      "90": "Up to 3 months",
+      "180": "Up to half a year",
+      "365": "Up to a year"
+    },
+    "up_to_days": "{days, plural, one {Up to # day} other {Up to # days}}"
   },
   "Notifications": {
     "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",

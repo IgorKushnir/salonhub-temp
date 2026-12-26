@@ -47,6 +47,10 @@
   --color-danger-700: var(--color-red-700);
   --color-danger-800: var(--color-red-800);
 
+  --color-success: var(--color-green-600);
+  --color-success-50: var(--color-green-50);
+  --color-success-700: var(--color-green-700);
+
   /* Borders */
   --color-border: var(--color-gray-200);
 

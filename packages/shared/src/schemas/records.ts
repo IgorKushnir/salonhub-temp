@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { BusinessSchema } from './business';
 import { CatalogSuggestionSchema } from './catalog-suggestion';
+import { ClientSchema } from './client';
 import { DateTimeSchema, UuidSchema } from './common';
 import { EmployeeInviteSchema, EmployeeSchema } from './employee';
 import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
@@ -37,6 +38,12 @@ export const EmployeeRecordSchema = EmployeeSchema.extend({
   deleted_at: DateTimeSchema.nullable(),
 });
 export type EmployeeRecord = z.infer<typeof EmployeeRecordSchema>;
+
+/** A deleted client that visits still refer to has no personal data. */
+export const ClientRecordSchema = ClientSchema.extend({
+  deleted_at: DateTimeSchema.nullable(),
+});
+export type ClientRecord = z.infer<typeof ClientRecordSchema>;
 
 /** The answer is stored as ids; the view for the business contains the names. */
 export const CatalogSuggestionRecordSchema = CatalogSuggestionSchema.omit({

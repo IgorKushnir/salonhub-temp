@@ -22,6 +22,11 @@ describe('PhoneInput', () => {
     expect(input).toHaveAttribute('type', 'tel');
   });
 
+  it('shows a stored foreign number without the mask', () => {
+    render(<Controlled initial="+48123456789" />);
+    expect(screen.getByLabelText('Phone')).toHaveValue('+48123456789');
+  });
+
   it('formats while typing and reports an unformatted value', async () => {
     render(<Controlled />);
     const input = screen.getByLabelText('Phone');

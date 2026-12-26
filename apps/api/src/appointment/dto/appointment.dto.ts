@@ -1,10 +1,13 @@
 import {
   AppointmentQuerySchema,
   AppointmentSchema,
+  BusyTimeSchema,
+  BusyTimesQuerySchema,
   ClientAppointmentSchema,
   CreateManualAppointmentSchema,
   CreateOnlineAppointmentSchema,
-  RescheduleAppointmentSchema,
+  StaffAppointmentSchema,
+  UpdateAppointmentSchema,
   UpdateAppointmentStatusSchema,
 } from '@salonhub/shared';
 import { createZodDto } from '../../common/zod';
@@ -12,10 +15,13 @@ import { createZodDto } from '../../common/zod';
 // Requests
 export class CreateOnlineAppointmentDto extends createZodDto(CreateOnlineAppointmentSchema) {}
 export class CreateManualAppointmentDto extends createZodDto(CreateManualAppointmentSchema) {}
-export class RescheduleAppointmentDto extends createZodDto(RescheduleAppointmentSchema) {}
+export class UpdateAppointmentDto extends createZodDto(UpdateAppointmentSchema) {}
 export class UpdateAppointmentStatusDto extends createZodDto(UpdateAppointmentStatusSchema) {}
 export class AppointmentQueryDto extends createZodDto(AppointmentQuerySchema) {}
+export class BusyTimesQueryDto extends createZodDto(BusyTimesQuerySchema) {}
 
 // Responses
 export class AppointmentDto extends createZodDto(AppointmentSchema) {}
+export class StaffAppointmentDto extends createZodDto(StaffAppointmentSchema) {}
+export class BusyTimeDto extends createZodDto(BusyTimeSchema) {}
 export class ClientAppointmentDto extends createZodDto(ClientAppointmentSchema) {}

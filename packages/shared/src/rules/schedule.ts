@@ -1,5 +1,5 @@
 import type { SetWorkingHoursInput } from '../schemas/business';
-import { isoWeekday, localTimeToInstant } from '../utils/timezone';
+import { instantToLocal, isoWeekday, localTimeToInstant } from '../utils/timezone';
 import { isWithinBookingWindow } from './business';
 
 const MINUTE = 60_000;
@@ -51,16 +51,18 @@ export function subtractIntervals(from: Interval[], holes: Interval[]): Interval
   );
 }
 
+interface DayHours {
+  weekday: number;
+  opens_at: string | null;
+  closes_at: string | null;
+  is_closed: boolean;
+}
+
 export interface AvailabilityInput {
   /** Local date to list slots for. */
   date: string;
   timezone: string;
-  working_hours: {
-    weekday: number;
-    opens_at: string | null;
-    closes_at: string | null;
-    is_closed: boolean;
-  }[];
+  working_hours: DayHours[];
   /** One employee's shifts, time off and non-cancelled appointments. Other dates are ignored. */
   shifts: { date: string; start: string; end: string }[];
   time_off: { starts_at: Date | string; ends_at: Date | string }[];
@@ -118,4 +120,75 @@ export function computeAvailability(input: AvailabilityInput): string[] {
     }
   }
   return slots;
+}
+
+export interface StartTimesInput {
+  /** Local date of the visit. */
+  date: string;
+  timezone: string;
+  /** Busy times of the employee. They may also reach into, or belong to, the following days. */
+  busy: { appointment_id: string; starts_at: string; buffer_end_at: string }[];
+  duration_min: number;
+  buffer_after_min: number;
+  working_hours: DayHours[];
+  now: Date;
+  /** The visit being edited: it does not stand in its own way, and its start is always a candidate. */
+  own?: { id: string; starts_at: string };
+}
+
+export interface StartTime {
+  /** Local time `HH:mm`. */
+  time: string;
+  starts_at: string;
+  /** The visit is not completely inside the business hours. Never set while no hours are saved. */
+  outside_hours: boolean;
+  past: boolean;
+}
+
+/**
+ * Start times that staff may choose on a date: every free quarter of an hour. Unlike
+ * `computeAvailability` it needs no shifts, because staff can record a visit at any free time.
+ */
+export function startTimes(input: StartTimesInput): StartTime[] {
+  const { date, timezone, own, now } = input;
+  const toInstant = (time: string) => localTimeToInstant(date, time, timezone).getTime();
+  const quarters = Array.from({ length: 24 * 4 }, (_, i) => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const time = `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`;
+    return { time, at: toInstant(time) };
+    // When the clock goes forward, some local times do not exist.
+  }).filter(({ time, at }) => instantToLocal(new Date(at), timezone).time === time);
+  if (own) {
+    const local = instantToLocal(own.starts_at, timezone);
+    const at = Date.parse(own.starts_at);
+    // Online visits may start between the quarters.
+    if (local.date === date && !quarters.some((quarter) => quarter.at === at)) {
+      quarters.push({ time: local.time, at });
+      quarters.sort((a, b) => a.at - b.at);
+    }
+  }
+
+  const day = input.working_hours.find((hours) => hours.weekday === isoWeekday(date));
+  const open =
+    day && !day.is_closed && day.opens_at && day.closes_at
+      ? { start: toInstant(day.opens_at), end: toInstant(day.closes_at) }
+      : null;
+  const duration = input.duration_min * MINUTE;
+  const occupied = duration + input.buffer_after_min * MINUTE;
+  const busy = input.busy
+    .filter(({ appointment_id }) => appointment_id !== own?.id)
+    .map(({ starts_at, buffer_end_at }) => ({
+      start: Date.parse(starts_at),
+      end: Date.parse(buffer_end_at),
+    }));
+  const inside = (hours: Interval, at: number) => at >= hours.start && at + duration <= hours.end;
+
+  return quarters
+    .filter(({ at }) => !busy.some(({ start, end }) => at < end && start < at + occupied))
+    .map(({ time, at }) => ({
+      time,
+      starts_at: new Date(at).toISOString(),
+      outside_hours: input.working_hours.length > 0 && !(open && inside(open, at)),
+      past: at < now.getTime(),
+    }));
 }

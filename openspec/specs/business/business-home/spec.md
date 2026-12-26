@@ -20,6 +20,9 @@ Related parts:
 - [Business publication status](../business-status/spec.md)
 - [Location editing](../../location/location-editing/spec.md)
 - [Working hours](../../working-hour/working-hours/spec.md)
+- [Visits](../../appointment/appointment-listing/spec.md)
+- [Clients](../../client/client-listing/spec.md)
+- [Booking settings](../booking-settings/spec.md)
 
 ### Technical details
 

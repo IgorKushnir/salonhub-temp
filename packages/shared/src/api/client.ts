@@ -34,7 +34,12 @@ export function createAxiosInstance({
   refresh,
   timeout = 15_000,
 }: ApiClientOptions): AxiosInstance {
-  const instance = axios.create({ baseURL: baseURL.replace(/\/$/, ''), timeout });
+  const instance = axios.create({
+    baseURL: baseURL.replace(/\/$/, ''),
+    timeout,
+    // A list is sent as a repeated key: `id=1&id=2`.
+    paramsSerializer: { indexes: null },
+  });
 
   let refreshing: Promise<boolean> | null = null;
 
