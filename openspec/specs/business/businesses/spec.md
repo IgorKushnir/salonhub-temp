@@ -8,11 +8,15 @@ Defines how an owner creates a business (a salon or a solo master) and what a bu
 
 A user creates a business to appear on SalonHub. They choose whether it is a salon (with a team) or a solo master, give it a name and a web address (slug), and pick a category. The business starts as a draft that only the owner and staff can see.
 
+The web address is suggested from the name and can be changed. It must not belong to another business. After creation the home page of the business opens, where the owner fills in the rest.
+
 One user can own several businesses, for example two salons. Each business is separate: its own staff, procedures and clients.
 
 Related parts:
 
+- [Business home page](../business-home/spec.md)
 - [Business editing](../business-editing/spec.md)
+- [Business deletion](../business-deletion/spec.md)
 - [Business publication status](../business-status/spec.md)
 - [Business details](../business-preview/spec.md)
 - [Business listing and public visibility](../business-listing/spec.md)
@@ -25,9 +29,9 @@ Related parts:
 - `owner_id`: The user who owns the business; one user may own many businesses.
 - `type`: `SALON` or `MASTER`.
 - `name`: Public name.
-- `slug`: Unique, lowercase letters, digits and hyphens; used in URLs.
+- `slug`: Lowercase letters, digits and hyphens; used in URLs. Unique among businesses that are not deleted.
 - `description`: Optional text.
-- `category_id`: Main category from the catalog.
+- `category_id`: Main category from the catalog; must be active when it is chosen.
 - `status`: Starts as `DRAFT`.
 - `currency`: ISO 4217 code, default `UAH`; only supported currencies are accepted (now `UAH`).
 - `timezone`: IANA timezone, default `Europe/Kyiv`.
@@ -36,11 +40,12 @@ Related parts:
 - `booking_min_lead_minutes`: Integer ≥ 0, default 60.
 - `booking_max_horizon_days`: Integer 1–365, default 60.
 - `rating_avg / reviews_count`: Read-only aggregates from published reviews.
+- `deleted_at`: Set when a business with history is deleted; empty otherwise.
 
 ## Requirements
 
 ### Requirement: Business contract
-The system SHALL define a business with id, owner, type, name, unique slug, description, category, status, currency, timezone, phones, social links, booking settings, rating aggregates and timestamps. Slug MUST be lowercase letters, digits and hyphens, and unique across all businesses.
+The system SHALL define a business with id, owner, type, name, unique slug, description, category, status, currency, timezone, phones, social links, booking settings, rating aggregates and timestamps. Slug MUST be lowercase letters, digits and hyphens, and unique across all businesses that are not deleted.
 
 #### Scenario: Valid slug
 - **WHEN** a business is created with slug `nails-by-anna`
@@ -53,6 +58,10 @@ The system SHALL define a business with id, owner, type, name, unique slug, desc
 #### Scenario: Duplicate slug
 - **WHEN** a second business uses an existing slug
 - **THEN** the operation is rejected as a conflict
+
+#### Scenario: Slug of a deleted business
+- **WHEN** a business uses the slug of a deleted business
+- **THEN** it is accepted
 
 #### Scenario: Starts as draft
 - **WHEN** a business is created
@@ -101,3 +110,45 @@ The system SHALL store business phones as E.164 numbers with an optional label, 
 #### Scenario: Bad phone
 - **WHEN** a phone is `12345`
 - **THEN** validation fails
+
+### Requirement: Create through the API
+The system SHALL let any signed-in user create a business and become its owner. The owner MUST be taken from the session, and the category MUST be an active one.
+
+#### Scenario: Created
+- **WHEN** a signed-in user sends a type, name, slug and category
+- **THEN** the response is 201 with a `DRAFT` business owned by that user
+
+#### Scenario: Not signed in
+- **WHEN** the request has no valid access token
+- **THEN** the response is 401
+
+#### Scenario: Taken address
+- **WHEN** the slug belongs to another business, also when both are created at the same moment
+- **THEN** the response is 409 with code `SLUG_TAKEN`
+
+#### Scenario: Unavailable category
+- **WHEN** the category does not exist or is inactive
+- **THEN** the response is 422 with code `CATEGORY_NOT_AVAILABLE`
+
+#### Scenario: Foreign owner
+- **WHEN** the request contains `owner_id`
+- **THEN** validation fails
+
+### Requirement: Creation page
+The web app SHALL provide a page to create a business with type, name, web address and one main category. It MUST suggest a web address from the name, transliterating Ukrainian, until the user edits the address. After creation the home page of the business opens.
+
+#### Scenario: Suggested address
+- **WHEN** the user types the name `Салон Краси Анна`
+- **THEN** the web address becomes `salon-krasy-anna`
+
+#### Scenario: Edited address
+- **WHEN** the user has changed the web address and then changes the name
+- **THEN** the web address stays as the user entered it
+
+#### Scenario: Taken address on the page
+- **WHEN** the server answers `SLUG_TAKEN`
+- **THEN** the message appears at the web address field and the entered values stay
+
+#### Scenario: Missing category
+- **WHEN** the user submits without a category
+- **THEN** an error is shown at the category and no request is sent

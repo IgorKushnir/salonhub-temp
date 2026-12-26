@@ -1,23 +1,24 @@
 import type { ComponentType, ReactNode } from 'react';
 
-export interface InfoCardLinkProps {
-  href: string;
+/** `H` is the type of address the router link takes, for example an object with parameters. */
+export interface InfoCardLinkProps<H = string> {
+  href: H;
   className?: string;
   children: ReactNode;
 }
 
-export interface InfoCardProps {
+export interface InfoCardProps<H = string> {
   title: string;
   /** Small icon shown before the title. */
   icon?: ReactNode;
   /** Description or status text. */
   children?: ReactNode;
   /** Makes the whole card a link. */
-  href?: string;
+  href?: H;
   /** Makes the whole card a button. Ignored when `href` is set. */
   onClick?: () => void;
   /** Router link (e.g. the localized `Link`). Defaults to a plain anchor. */
-  linkComponent?: ComponentType<InfoCardLinkProps>;
+  linkComponent?: ComponentType<InfoCardLinkProps<H>>;
   className?: string;
 }
 
@@ -34,15 +35,15 @@ const interactive =
  * when `href` / `onClick` is given. Lay several out with a CSS grid
  * (e.g. `grid gap-4 sm:grid-cols-2 lg:grid-cols-3`).
  */
-export function InfoCard({
+export function InfoCard<H = string>({
   title,
   icon,
   children,
   href,
   onClick,
-  linkComponent: Link = DefaultLink,
+  linkComponent: Link = DefaultLink as ComponentType<InfoCardLinkProps<H>>,
   className = '',
-}: InfoCardProps) {
+}: InfoCardProps<H>) {
   const content = (
     <>
       <span className="flex items-center gap-2">
@@ -51,7 +52,7 @@ export function InfoCard({
             {icon}
           </span>
         ) : null}
-        <span className="text-base font-semibold">{title}</span>
+        <span className="min-w-0 text-base font-semibold break-words">{title}</span>
       </span>
       {children ? <span className="mt-4 block text-base">{children}</span> : null}
     </>

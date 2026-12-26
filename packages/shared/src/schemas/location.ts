@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   GeoPointSchema,
   LocalizedNameSchema,
+  MAX_INT,
   PaginationSchema,
   SlugSchema,
   textSchema,
@@ -9,15 +10,31 @@ import {
 } from './common';
 
 const city = { slug: SlugSchema, name: LocalizedNameSchema, is_active: z.boolean() };
+/** From the state register and GeoNames; empty for a city that an admin added by hand. */
+const cityDetails = {
+  /** Code of the KATOTTG register: the stable key for updates of the list. */
+  katottg_code: z
+    .string()
+    .regex(/^UA\d{17}$/)
+    .nullable(),
+  /** Tells places with one name apart, for example `Kyiv region`. */
+  region: LocalizedNameSchema.nullable(),
+  center: GeoPointSchema.nullable(),
+  population: z.int().min(0).max(MAX_INT).nullable(),
+};
 
-export const CitySchema = z.object({ id: UuidSchema, ...city });
+export const CitySchema = z.object({ id: UuidSchema, ...city, ...cityDetails });
 export type City = z.infer<typeof CitySchema>;
 export const CreateCitySchema = z.strictObject({
   ...city,
   is_active: city.is_active.default(true),
+  katottg_code: cityDetails.katottg_code.default(null),
+  region: cityDetails.region.default(null),
+  center: cityDetails.center.default(null),
+  population: cityDetails.population.default(null),
 });
 export type CreateCityInput = z.input<typeof CreateCitySchema>;
-export const UpdateCitySchema = z.strictObject(city).partial();
+export const UpdateCitySchema = z.strictObject({ ...city, ...cityDetails }).partial();
 export type UpdateCityInput = z.input<typeof UpdateCitySchema>;
 
 const district = { slug: SlugSchema, name: LocalizedNameSchema };
@@ -28,6 +45,29 @@ export const CreateDistrictSchema = z.strictObject({ city_id: UuidSchema, ...dis
 export type CreateDistrictInput = z.input<typeof CreateDistrictSchema>;
 export const UpdateDistrictSchema = z.strictObject(district).partial();
 export type UpdateDistrictInput = z.input<typeof UpdateDistrictSchema>;
+
+/** Cities by the beginning of any word of the name; the largest ones without a text. */
+export const CityQuerySchema = z.strictObject({ search: z.string().trim().max(120).default('') });
+export type CityQuery = z.infer<typeof CityQuerySchema>;
+
+export const CityWithDistrictsSchema = CitySchema.extend({ districts: z.array(DistrictSchema) });
+export type CityWithDistricts = z.infer<typeof CityWithDistrictsSchema>;
+
+export const MIN_ADDRESS_SEARCH = 3;
+/** The beginning of a street, with or without a house number. */
+export const AddressQuerySchema = z.strictObject({
+  search: z.string().trim().min(MIN_ADDRESS_SEARCH).max(200),
+});
+export type AddressQuery = z.infer<typeof AddressQuerySchema>;
+
+export const AddressSuggestionSchema = z.object({
+  /** Street and house number in Ukrainian, without the city. */
+  address: textSchema(300),
+  geo: GeoPointSchema,
+  /** A house; false for a street only. */
+  is_exact: z.boolean(),
+});
+export type AddressSuggestion = z.infer<typeof AddressSuggestionSchema>;
 
 const location = {
   address: textSchema(300),
@@ -47,33 +87,33 @@ export const LocationSchema = z.object({
 });
 export type Location = z.infer<typeof LocationSchema>;
 
-export const CreateLocationSchema = z.strictObject({
-  business_id: UuidSchema,
+/** Creates or replaces the whole location; optional values that are not sent are cleared. */
+export const SetLocationSchema = z.strictObject({
   ...location,
-  place_id: PlaceIdSchema.optional(),
-  district_id: UuidSchema.optional(),
-  directions_note: DirectionsNoteSchema.optional(),
+  place_id: PlaceIdSchema.nullable().default(null),
+  district_id: UuidSchema.nullable().default(null),
+  directions_note: DirectionsNoteSchema.nullable().default(null),
 });
-export type CreateLocationInput = z.input<typeof CreateLocationSchema>;
+export type SetLocationInput = z.input<typeof SetLocationSchema>;
 
-export const UpdateLocationSchema = z
-  .strictObject({
-    ...location,
-    place_id: PlaceIdSchema.nullable(),
-    district_id: UuidSchema.nullable(),
-    directions_note: DirectionsNoteSchema.nullable(),
-  })
-  .partial()
-  .superRefine((update, ctx) => {
-    if (update.city_id !== undefined && update.district_id === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['district_id'],
-        message: 'Changing the city requires a district of that city, or null',
-      });
-    }
-  });
-export type UpdateLocationInput = z.input<typeof UpdateLocationSchema>;
+/** The location page: nothing is chosen at first, and an empty note means that there is none. */
+export const LocationFormSchema = z.strictObject({
+  city_id: location.city_id,
+  district_id: UuidSchema.nullable(),
+  address: location.address,
+  geo: GeoPointSchema.nullable().transform((geo, ctx) => {
+    if (geo) return geo;
+    ctx.addIssue({ code: 'custom', message: 'The point is not placed' });
+    return z.NEVER;
+  }),
+  directions_note: z
+    .string()
+    .trim()
+    .max(500)
+    .transform((note) => note || null),
+});
+export type LocationFormInput = z.input<typeof LocationFormSchema>;
+export type LocationFormOutput = z.output<typeof LocationFormSchema>;
 
 /**
  * Cross-checks a chosen city against the chosen district's own city. Ids alone cannot prove this,

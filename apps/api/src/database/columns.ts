@@ -1,3 +1,4 @@
+import type { GeoPoint } from '@salonhub/shared';
 import {
   Check,
   JoinColumn,
@@ -33,4 +34,11 @@ export const timeTransformer: ValueTransformer = {
 export const numericTransformer: ValueTransformer = {
   to: (value: unknown) => value,
   from: (value: string | null) => (value === null ? null : Number(value)),
+};
+
+/** TypeORM reads and writes geography as GeoJSON; the contract uses `{ lng, lat }`. */
+export const geoTransformer: ValueTransformer = {
+  to: (geo?: GeoPoint | null) => geo && { type: 'Point', coordinates: [geo.lng, geo.lat] },
+  from: (point?: { coordinates: [number, number] } | null) =>
+    point && { lng: point.coordinates[0], lat: point.coordinates[1] },
 };

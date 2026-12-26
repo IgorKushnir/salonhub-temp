@@ -8,6 +8,13 @@ import { PublicProcedureSchema } from './procedure';
 export const PublicBusinessSchema = BusinessSchema.omit({ owner_id: true, status: true });
 export type PublicBusiness = z.infer<typeof PublicBusinessSchema>;
 
+/** Everything the management pages of one business show, for its staff. */
+export const OwnedBusinessDetailsSchema = BusinessSchema.extend({
+  location: LocationSchema.nullable(),
+  working_hours: z.array(WorkingHourSchema),
+});
+export type OwnedBusinessDetails = z.infer<typeof OwnedBusinessDetailsSchema>;
+
 /** Public profile page: active procedures and bookable employees only. */
 export const PublicBusinessDetailsSchema = PublicBusinessSchema.extend({
   location: LocationSchema.nullable(),

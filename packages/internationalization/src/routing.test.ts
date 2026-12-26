@@ -26,6 +26,37 @@ describe('internationalization', () => {
     expect(routing.pathnames['/profile']).toEqual({ en: '/profile', ua: '/profil' });
   });
 
+  it('localizes the business pathnames', () => {
+    const { pathnames } = routing;
+    const business = Object.entries(pathnames).filter(([name]) => name.startsWith('/businesses'));
+    expect(business).toEqual([
+      ['/businesses', { en: '/businesses', ua: '/biznesy' }],
+      ['/businesses/new', { en: '/businesses/new', ua: '/biznesy/novyi' }],
+      [
+        '/businesses/[business_id]',
+        { en: '/businesses/[business_id]', ua: '/biznesy/[business_id]' },
+      ],
+      [
+        '/businesses/[business_id]/info',
+        { en: '/businesses/[business_id]/info', ua: '/biznesy/[business_id]/dani' },
+      ],
+      [
+        '/businesses/[business_id]/location',
+        {
+          en: '/businesses/[business_id]/location',
+          ua: '/biznesy/[business_id]/roztashuvannia',
+        },
+      ],
+      [
+        '/businesses/[business_id]/working-hours',
+        {
+          en: '/businesses/[business_id]/working-hours',
+          ua: '/biznesy/[business_id]/hodyny-roboty',
+        },
+      ],
+    ]);
+  });
+
   it('validates locales', () => {
     expect(isLocale('ua')).toBe(true);
     expect(isLocale('de')).toBe(false);

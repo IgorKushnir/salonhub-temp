@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { BirthdayInput } from '@/components/BirthdayInput';
 import { useErrorMessage, useFieldError } from '@/lib/form-errors';
+import { keepNewer } from '@/lib/keep-newer';
 
 const toForm = (user: User): UpdateUserInput => ({
   first_name: user.first_name,
@@ -31,19 +32,23 @@ export function ProfileForm({ user }: { user: User }) {
   const tLanguage = useTranslations('language');
   const save = useUpdateMeMutation();
   const errorMessage = useErrorMessage();
-  const { register, handleSubmit, watch, setValue, reset, formState } = useForm<UpdateUserInput>({
+  const form = useForm<UpdateUserInput>({
     resolver: zodResolver(UpdateUserSchema),
     defaultValues: toForm(user),
   });
+  const { register, handleSubmit, watch, setValue, formState } = form;
+  // Read on every render: react-hook-form tracks only what the last render has read.
+  const { isDirty } = formState;
   const fieldError = useFieldError(formState.errors);
   const update = { shouldValidate: formState.isSubmitted, shouldDirty: true };
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit((input) =>
-        save.mutate(input, { onSuccess: (saved) => reset(toForm(saved)) }),
-      )}
+      onSubmit={handleSubmit((input) => {
+        const show = keepNewer(form);
+        save.mutate(input, { onSuccess: (saved) => show(toForm(saved)) });
+      })}
       className="flex flex-col gap-6"
     >
       <Input
@@ -86,7 +91,7 @@ export function ProfileForm({ user }: { user: User }) {
         {tFields('news_subscribed')}
       </Checkbox>
       <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !formState.isDirty ? <Notice tone="success">{t('saved')}</Notice> : null}
+      {save.isSuccess && !isDirty ? <Notice tone="success">{t('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {t('save')}
       </Button>

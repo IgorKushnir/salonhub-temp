@@ -14,6 +14,7 @@ import {
   UuidSchema,
   WeekdaySchema,
 } from './common';
+import { FormPhoneSchema } from './identity';
 
 export const BUSINESS_TYPES = ['SALON', 'MASTER'] as const;
 export const BusinessTypeSchema = z.enum(BUSINESS_TYPES);
@@ -43,13 +44,16 @@ export const SocialLinksSchema = z.partialRecord(
 );
 export type SocialLinks = z.infer<typeof SocialLinksSchema>;
 
+export const MAX_BUSINESS_PHONES = 10;
+
 /** Fields the owner controls, without defaults so they can be reused by the update contract. */
 const editable = {
+  type: BusinessTypeSchema,
   name: textSchema(120),
   slug: SlugSchema,
   category_id: UuidSchema,
   timezone: TimezoneSchema,
-  phones: z.array(BusinessPhoneSchema).max(10),
+  phones: z.array(BusinessPhoneSchema).max(MAX_BUSINESS_PHONES),
   social_links: SocialLinksSchema,
   booking_min_lead_minutes: z.int().min(0).max(MAX_INT),
   booking_max_horizon_days: z.int().min(1).max(365),
@@ -60,7 +64,6 @@ const DescriptionSchema = textSchema(5000);
 export const BusinessSchema = z.object({
   id: UuidSchema,
   owner_id: UuidSchema,
-  type: BusinessTypeSchema,
   ...editable,
   description: DescriptionSchema.nullable(),
   status: BusinessStatusSchema,
@@ -73,7 +76,6 @@ export const BusinessSchema = z.object({
 export type Business = z.infer<typeof BusinessSchema>;
 
 export const CreateBusinessSchema = z.strictObject({
-  type: BusinessTypeSchema,
   ...editable,
   description: DescriptionSchema.optional(),
   currency: CurrencySchema.default(DEFAULT_CURRENCY),
@@ -84,11 +86,37 @@ export const CreateBusinessSchema = z.strictObject({
   booking_max_horizon_days: editable.booking_max_horizon_days.default(60),
 });
 export type CreateBusinessInput = z.input<typeof CreateBusinessSchema>;
+export type CreateBusinessOutput = z.output<typeof CreateBusinessSchema>;
 
 export const UpdateBusinessSchema = z
   .strictObject({ ...editable, description: DescriptionSchema.nullable() })
   .partial();
 export type UpdateBusinessInput = z.input<typeof UpdateBusinessSchema>;
+
+/** The info page: empty texts mean "not set", and phones must be complete Ukrainian numbers. */
+export const BusinessInfoFormSchema = z.strictObject({
+  type: editable.type,
+  name: editable.name,
+  slug: editable.slug,
+  category_id: editable.category_id,
+  description: z
+    .string()
+    .trim()
+    .max(5000)
+    .transform((text) => text || null),
+  phones: z.array(BusinessPhoneSchema.extend({ number: FormPhoneSchema })).max(MAX_BUSINESS_PHONES),
+  social_links: z.preprocess(
+    (links) =>
+      Object.fromEntries(
+        Object.entries(links as Record<string, string>)
+          .map(([network, url]) => [network, url.trim()])
+          .filter(([, url]) => url),
+      ),
+    SocialLinksSchema,
+  ) as z.ZodType<SocialLinks, Record<(typeof SOCIAL_NETWORKS)[number], string>>,
+});
+export type BusinessInfoFormInput = z.input<typeof BusinessInfoFormSchema>;
+export type BusinessInfoFormOutput = z.output<typeof BusinessInfoFormSchema>;
 
 /** The signed-in user's own businesses, in any status. */
 export const OwnedBusinessQuerySchema = PaginationSchema.extend({

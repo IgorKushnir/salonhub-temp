@@ -22,7 +22,8 @@
   "account": {
     "label": "Account",
     "login": "Log in",
-    "profile": "Profile"
+    "profile": "Profile",
+    "businesses": "My businesses"
   },
   "fields": {
     "first_name": "First name",
@@ -41,7 +42,17 @@
     "date_placeholder": "DD/MM/YYYY",
     "open_calendar": "Open calendar",
     "previous_month": "Previous month",
-    "next_month": "Next month"
+    "next_month": "Next month",
+    "business_name": "Business name",
+    "slug": "Web address",
+    "business_type": "Type",
+    "category_id": "Main category",
+    "description": "Description",
+    "phones": "Phones",
+    "city_id": "City or town",
+    "district_id": "District",
+    "address": "Address",
+    "directions_note": "How to find you"
   },
   "validation": {
     "first_name": "Enter your first name, up to 80 characters",
@@ -54,15 +65,32 @@
     "password": "Use 8 to 128 characters",
     "password_required": "Enter your password",
     "password_confirmation": "The passwords do not match",
-    "code": "Enter all 6 digits"
+    "code": "Enter all 6 digits",
+    "name": "Enter a name, up to 120 characters",
+    "slug": "Use lowercase Latin letters, digits and single hyphens, up to 80 characters",
+    "slug_taken": "This web address is already taken",
+    "type": "Choose a type",
+    "category_id": "Choose a category",
+    "description": "Use up to 5,000 characters",
+    "social_link": "Enter a full link that starts with https://",
+    "working_hours": "The closing time must be later than the opening time",
+    "city_id": "Choose a city or town",
+    "address": "Enter the address, up to 300 characters",
+    "geo": "Place the point on the map",
+    "directions_note": "Use up to 500 characters"
   },
   "errors": {
     "INVALID_CREDENTIALS": "The email or the password is wrong",
     "TOO_MANY_REQUESTS": "Too many attempts. Try again in a minute",
-    "USER_OWNS_BUSINESS": "You own a business, so the account cannot be deleted. Transferring or closing a business is not available yet",
+    "USER_OWNS_BUSINESS": "You own a business. Delete your businesses first, then you can delete the account",
     "INVALID_PROVIDER_TOKEN": "Signing in did not work. Try again",
     "PROVIDER_EMAIL_REQUIRED": "We did not get a confirmed email from this account. Register with an email and a password",
-    "unknown": "Something went wrong. Try again"
+    "unknown": "Something went wrong. Try again",
+    "FORBIDDEN": "You do not have permission to do this",
+    "NOT_FOUND": "This no longer exists",
+    "CATEGORY_NOT_AVAILABLE": "This category is no longer available. Choose another one",
+    "CITY_NOT_AVAILABLE": "This city is no longer available. Choose another one",
+    "DISTRICT_NOT_IN_CITY": "This district is in another city. Choose it again"
   },
   "login": {
     "title": "Log in to your account",
@@ -116,6 +144,112 @@
     "delete_confirm": "Delete",
     "cancel": "Cancel",
     "close": "Close"
+  },
+  "business": {
+    "type": {
+      "SALON": "Salon",
+      "MASTER": "Solo master"
+    },
+    "type_hint": {
+      "SALON": "Several specialists work here",
+      "MASTER": "You provide the services yourself"
+    },
+    "status": {
+      "DRAFT": "Not published",
+      "PENDING_REVIEW": "In review",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "HIDDEN": "Hidden"
+    },
+    "slug_hint": "Latin letters, digits and hyphens. It will be part of the link to your page",
+    "save": "Save",
+    "saved": "Changes saved",
+    "load_failed": "Could not load the data",
+    "retry": "Try again",
+    "not_found": "This business was not found",
+    "to_list": "My businesses",
+    "categories_failed": "Could not load the categories"
+  },
+  "businesses": {
+    "title": "My businesses",
+    "empty": "You have no businesses yet. Create the first one to add its services, hours and location.",
+    "create_first": "Create the first business",
+    "create": "Create another business",
+    "more": "Show more"
+  },
+  "business_new": {
+    "title": "New business",
+    "submit": "Create"
+  },
+  "business_home": {
+    "title": "Business",
+    "switch": "Switch business",
+    "progress": "Publication status",
+    "completed": "completed",
+    "rejected": "The review was not passed. The business is not visible to clients.",
+    "hidden": "An administrator has hidden the business. Clients cannot see it.",
+    "info": "Business info",
+    "location": "Location",
+    "working_hours": "Working hours",
+    "filled": "Filled in",
+    "not_filled": "Not filled in",
+    "delete": "Delete business",
+    "delete_title": "Delete this business?",
+    "delete_text": "“{name}” will disappear for everyone. Upcoming visits will be cancelled, and clients will not be told about it, so contact them first. This cannot be undone.",
+    "delete_confirm": "Delete",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "business_info": {
+    "title": "Business info",
+    "master_hint": "Clients will be able to book the owner",
+    "current_category": "Current category (no longer offered)",
+    "phone_number": "Phone {number}",
+    "add_phone": "Add a phone",
+    "remove_phone": "Remove phone {number}",
+    "links": "Links",
+    "instagram": "Instagram",
+    "facebook": "Facebook",
+    "tiktok": "TikTok",
+    "website": "Website"
+  },
+  "business_hours": {
+    "title": "Working hours",
+    "suggested": "These are suggested hours. Change them if needed and save.",
+    "opens": "opens at",
+    "closes": "closes at",
+    "closed": "Closed",
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
+  },
+  "business_location": {
+    "title": "Location",
+    "city_placeholder": "Choose",
+    "city_search": "Search by name",
+    "city_loading": "Searching…",
+    "city_empty": "Nothing found. Only cities and towns can be chosen: villages are not supported yet.",
+    "city_failed": "Could not load the cities. Try again later.",
+    "no_district": "Not specified",
+    "address_no_city": "Choose the city first",
+    "address_hint": "Street and house number",
+    "address_manual": "Not found. Type the address by hand and place the point on the map",
+    "suggestions": "{count, plural, one {# suggestion} other {# suggestions}}",
+    "credits": "Suggestions: <geoapify>Powered by Geoapify</geoapify>, <osm>© OpenStreetMap</osm>",
+    "directions_hint": "For example, the entrance or the floor",
+    "map": "Point on the map",
+    "map_failed": "Could not load the map",
+    "map_hint": "Click the map or drag the marker to the entrance. Check that it matches the address.",
+    "marker": "Location of the business",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "place": "Place the point in the center"
   },
   "Notifications": {
     "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",

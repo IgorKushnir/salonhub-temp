@@ -8,6 +8,8 @@ import { useDropdown } from './useDropdown';
 export interface SelectOption<V extends string = string> {
   value: V;
   label: string;
+  /** Second line, for example what tells equal labels apart. */
+  description?: string;
   disabled?: boolean;
 }
 
@@ -19,6 +21,14 @@ interface SelectBaseProps<V extends string> {
   /** Adds a search field that filters options by label. */
   searchable?: boolean;
   searchPlaceholder?: string;
+  /**
+   * Called with the text of the search field when the options come from outside. The select then
+   * shows them as they are, without its own filter.
+   */
+  onSearchChange?: (text: string) => void;
+  /** The options are being loaded: `loadingLabel` is shown instead of them. */
+  loading?: boolean;
+  loadingLabel?: string;
   /** Shown when the search matches nothing. */
   emptyLabel?: string;
   /** Custom trigger content. Defaults to the selected labels joined by ", ". */
@@ -49,22 +59,31 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
     icon,
     searchable = false,
     searchPlaceholder,
+    onSearchChange,
+    loading = false,
+    loadingLabel = '',
     emptyLabel = '',
     renderValue,
     disabled,
     className = '',
   } = props;
   const { open, setOpen, rootRef, triggerRef, panelRef, close, onKeyDown } = useDropdown();
-  const [query, setQuery] = useState('');
+  const [query, setQueryState] = useState('');
+  const setQuery = (text: string) => {
+    if (text === query) return;
+    setQueryState(text);
+    onSearchChange?.(text);
+  };
   const listId = useId();
 
   const selectedValues: V[] = props.multiple ? props.value : props.value === null ? [] : [props.value];
   const selected = options.filter((o) => selectedValues.includes(o.value));
 
+  const external = onSearchChange !== undefined;
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = external ? '' : query.trim().toLowerCase();
     return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
-  }, [options, query]);
+  }, [options, query, external]);
 
   const toggle = (value: V) => {
     if (props.multiple) {
@@ -117,8 +136,10 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
             ) : null
           }
         >
-          {visible.length === 0 ? <SelectEmpty>{emptyLabel}</SelectEmpty> : null}
-          {visible.map((option) => {
+          {loading || visible.length === 0 ? (
+            <SelectEmpty>{loading ? loadingLabel : emptyLabel}</SelectEmpty>
+          ) : null}
+          {(loading ? [] : visible).map((option) => {
             const isSelected = selectedValues.includes(option.value);
             return props.multiple ? (
               <div key={option.value} role="option" aria-selected={isSelected}>
@@ -129,7 +150,7 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
                   onChange={() => toggle(option.value)}
                   className="min-h-12 px-4 py-3 text-base transition-colors duration-200 hover:bg-primary-50"
                 >
-                  {option.label}
+                  <OptionText option={option} />
                 </Checkbox>
               </div>
             ) : (
@@ -146,12 +167,21 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
                   isSelected ? 'bg-primary-50 text-primary' : 'text-text-primary'
                 }`}
               >
-                {option.label}
+                <OptionText option={option} />
               </button>
             );
           })}
         </SelectPanel>
       ) : null}
     </div>
+  );
+}
+
+function OptionText({ option: { label, description } }: { option: SelectOption }) {
+  if (!description) return label;
+  return (
+    <span className="min-w-0">
+      {label} <span className="block text-sm text-text-secondary">{description}</span>
+    </span>
   );
 }

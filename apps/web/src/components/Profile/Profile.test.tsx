@@ -1,5 +1,5 @@
 import { ApiError } from '@salonhub/shared/api';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTokens, refreshTokenStore, storeTokens, tokenStore } from '@/lib/api';
@@ -48,6 +48,19 @@ describe('Profile', () => {
     expect(screen.getByLabelText('Phone')).toBeDisabled();
     expect(screen.getByText('Changing the email and phone is not available yet')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Language' })).toHaveTextContent('English');
+  });
+
+  it('keeps what was typed while saving', async () => {
+    const { api } = await open();
+    let finish: (saved: typeof user) => void = () => {};
+    api.patch.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await press('Save');
+    await waitFor(() => expect(api.patch).toHaveBeenCalled());
+    await userEvent.type(screen.getByLabelText('First name'), 'Maria');
+    await act(async () => finish(user));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(screen.getByLabelText('First name')).toHaveValue('AnnaMaria');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('saves changes and confirms them', async () => {

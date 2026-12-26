@@ -8,17 +8,10 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import { BelongsTo } from '../columns';
+import { BelongsTo, geoTransformer } from '../columns';
 import { Business } from './business.entity';
 import { City } from './city.entity';
 import { District } from './district.entity';
-
-/** TypeORM reads and writes geography as GeoJSON; the contract uses `{ lng, lat }`. */
-const geoTransformer = {
-  to: (geo?: GeoPoint) => geo && { type: 'Point', coordinates: [geo.lng, geo.lat] },
-  from: (point?: { coordinates: [number, number] }) =>
-    point && { lng: point.coordinates[0], lat: point.coordinates[1] },
-};
 
 @Entity('business_locations')
 @Unique(['business_id'])

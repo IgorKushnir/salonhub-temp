@@ -6,11 +6,15 @@ Defines the cities where businesses can be located, with translated names and SE
 
 ### Story
 
-SalonHub shows businesses per city, and each city has its own web address such as `/en/kyiv/salons`. Admins maintain the list of supported cities. Each city has a name in every supported language.
+SalonHub shows businesses per city, and each city has its own web address such as `/en/kyiv/salons`. The list has every city and settlement of Ukraine from the state register, without villages. Admins can rename or hide them. Each city has a name in every supported language.
+
+People find a city by typing the beginning of its name in either language. Places with the same name are told apart by their region.
 
 Related parts:
 
 - [Districts](../../district/districts/spec.md)
+- [Location editing](../../location/location-editing/spec.md)
+- [Address suggestions](../../location/address-suggestions/spec.md)
 - [Business location](../../location/locations/spec.md)
 - [Migrations and seed data](../../database/migrations/spec.md)
 
@@ -19,6 +23,10 @@ Related parts:
 - `id`: UUID.
 - `slug`: Unique lowercase ASCII with hyphens; same in all languages.
 - `name`: Object with a required value for each locale: `{ "en": "Kyiv", "ua": "Київ" }`.
+- `katottg_code`: Code in the state register KATOTTG.
+- `region`: Region in each language; also names the district or community when needed to tell places apart.
+- `center`: Center point; empty when it is not known.
+- `population`: Orders the search results; empty when it is not known.
 - `is_active`: Inactive cities are hidden from pickers.
 
 ## Requirements
@@ -37,3 +45,103 @@ The system SHALL define cities with a name in each supported locale and a unique
 #### Scenario: Duplicate slug
 - **WHEN** a second city uses slug `kyiv`
 - **THEN** the operation is rejected as a conflict
+
+### Requirement: Cities and settlements of Ukraine
+
+The system SHALL provide every city and settlement (селище) of the state register KATOTTG with its register code, names in both languages and region. Villages are not included. An update of the list MUST keep existing cities, their web addresses, and names or visibility that admins have changed.
+
+#### Scenario: Small town
+
+- **WHEN** a new environment is migrated and seeded
+- **THEN** Brovary is in the list with the names `Brovary` / `Бровари` and the region `Kyiv region` / `Київська область`
+
+#### Scenario: Existing environment
+
+- **WHEN** a database with the first five cities is migrated and seeded
+- **THEN** these cities keep their ids, slugs, districts and names, and get a register code, region and center
+
+#### Scenario: Seed twice
+
+- **WHEN** the seed runs again
+- **THEN** no city is added or changed
+
+### Requirement: Places with the same name
+
+The system SHALL let people tell places with the same name apart by their region, which MUST also name the district or community when the region alone is not enough. When even the community is the same, the text of a settlement MUST also have its number from the register code. Every place MUST have its own slug, and a slug MUST NOT change when the list is updated.
+
+#### Scenario: Different regions
+
+- **WHEN** two settlements with one name are in different regions
+- **THEN** each has its own slug, and their regions differ
+
+#### Scenario: One region
+
+- **WHEN** two settlements with one name are in the same region
+- **THEN** the region text of each also names its district, or its community when the district is the same too
+
+#### Scenario: One community
+
+- **WHEN** two settlements with one name are in the same community
+- **THEN** the region text of each also has its number from the register code, for example `settlement 065` / `селище 065`
+
+### Requirement: City center
+
+The system SHALL store the center point of a city when it is known. A city without a known center MUST still be usable for a location.
+
+#### Scenario: Known center
+
+- **WHEN** Brovary is read
+- **THEN** its center is a point within 5 km of 50.511, 30.791
+
+#### Scenario: Unknown center
+
+- **WHEN** a settlement could not be matched with coordinates
+- **THEN** it is in the list with an empty center
+
+### Requirement: Find a city by name
+
+The system SHALL let anyone search active cities by the beginning of any word of the name in either language, ignoring letter case and apostrophes. Names that begin with the text come first, then larger cities. At most 20 are returned.
+
+#### Scenario: Ukrainian name
+
+- **WHEN** the search text is `бров`
+- **THEN** Brovary is returned
+
+#### Scenario: Latin name
+
+- **WHEN** the search text is `Brov`
+- **THEN** Brovary is returned
+
+#### Scenario: Second word
+
+- **WHEN** the search text is `ріг`
+- **THEN** Kryvyi Rih is returned
+
+#### Scenario: Apostrophe
+
+- **WHEN** the search text is `камянець`
+- **THEN** Кам'янець-Подільський is returned
+
+#### Scenario: Empty search
+
+- **WHEN** no search text is given
+- **THEN** the 20 largest cities are returned
+
+#### Scenario: Inactive city
+
+- **WHEN** a city is inactive
+- **THEN** the search does not return it
+
+### Requirement: Read one city
+
+The system SHALL let anyone read a city by id with its names, region, center and districts.
+
+#### Scenario: Districts included
+
+- **WHEN** Kyiv is read
+- **THEN** it is returned with its districts
+
+#### Scenario: City without districts
+
+- **WHEN** a city without districts is read
+- **THEN** its list of districts is empty

@@ -12,8 +12,10 @@ import {
   User,
 } from '../database/entities';
 import { MediaService } from '../media/media.service';
+import { NotificationService } from '../notification/notification.service';
 import { connect, expectSqlState, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
+import { BusinessAccessService } from './business-access.service';
 import { BusinessService } from './business.service';
 
 let db: DataSource;
@@ -78,7 +80,8 @@ describe('business constraints', () => {
 });
 
 describe('BusinessService', () => {
-  const service = () => new BusinessService(db);
+  const service = () =>
+    new BusinessService(db, new BusinessAccessService(db), new NotificationService(db));
   const input = async (type: 'SALON' | 'MASTER') =>
     CreateBusinessSchema.parse({
       type,

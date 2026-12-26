@@ -1,20 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import { expectValid, ID, ID2, issues } from '../test/helpers';
 import {
+  LocationFormSchema,
+  AddressQuerySchema,
   BusinessQuerySchema,
   CreateCitySchema,
   CreateDistrictSchema,
-  CreateLocationSchema,
   LocationPlacementSchema,
-  UpdateLocationSchema,
+  SetLocationSchema,
 } from './location';
 
 const location = {
-  business_id: ID,
   address: 'Khreshchatyk 1',
   city_id: ID,
   geo: { lng: 30.52, lat: 50.45 },
 };
+
+describe('location form', () => {
+  const id = '3f2b8c1e-5d47-4a9b-8c6d-1e2f3a4b5c6d';
+  const form = {
+    city_id: id,
+    district_id: null,
+    address: ' Main 1 ',
+    geo: { lng: 30.52, lat: 50.45 },
+    directions_note: ' ',
+  };
+
+  it('gives a location the API accepts', () => {
+    const saved = LocationFormSchema.parse(form);
+    expect(saved).toEqual({ ...form, address: 'Main 1', directions_note: null });
+    expect(SetLocationSchema.parse(saved)).toEqual({ ...saved, place_id: null });
+  });
+
+  it('names every missing value', () => {
+    const empty = { ...form, city_id: '', address: '', geo: null };
+    const { error } = LocationFormSchema.safeParse(empty);
+    expect(error?.issues.map(({ path }) => path[0])).toEqual(['city_id', 'address', 'geo']);
+  });
+});
+
+describe('address search', () => {
+  it('takes 3 to 200 characters without the spaces around them', () => {
+    const accepts = (search: string) => AddressQuerySchema.safeParse({ search }).success;
+    expect(['Хр', ' Хр ', '', 'а'.repeat(201)].map(accepts)).toEqual([false, false, false, false]);
+    expect(['Хре', 'а'.repeat(200)].map(accepts)).toEqual([true, true]);
+    expect(AddressQuerySchema.parse({ search: ' Хрещатик 22 ' })).toEqual({
+      search: 'Хрещатик 22',
+    });
+  });
+});
 
 describe('cities and districts', () => {
   it('requires a name in every locale', () => {
@@ -27,8 +61,8 @@ describe('cities and districts', () => {
 
 describe('locations', () => {
   it('validates coordinates', () => {
-    expectValid(CreateLocationSchema, location);
-    expect(issues(CreateLocationSchema, { ...location, geo: { lng: 30, lat: 120 } })).toEqual([
+    expectValid(SetLocationSchema, location);
+    expect(issues(SetLocationSchema, { ...location, geo: { lng: 30, lat: 120 } })).toEqual([
       'geo.lat',
     ]);
   });
@@ -39,14 +73,17 @@ describe('locations', () => {
     expect(issues(LocationPlacementSchema, placement(ID2))).toEqual(['district']);
   });
 
-  it('requires the district to be cleared or replaced with the city', () => {
-    expect(issues(UpdateLocationSchema, { city_id: ID2 })).toEqual(['district_id']);
-    expectValid(UpdateLocationSchema, { city_id: ID2, district_id: null });
-    expectValid(UpdateLocationSchema, { address: 'Khreshchatyk 2' });
+  it('clears optional values that are not sent', () => {
+    expect(SetLocationSchema.parse(location)).toEqual({
+      ...location,
+      district_id: null,
+      place_id: null,
+      directions_note: null,
+    });
   });
 
   it('cannot move to another business', () => {
-    expect(UpdateLocationSchema.safeParse({ business_id: ID2 }).success).toBe(false);
+    expect(SetLocationSchema.safeParse({ ...location, business_id: ID2 }).success).toBe(false);
   });
 });
 

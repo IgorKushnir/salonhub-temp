@@ -8,11 +8,15 @@ Defines the top level of the procedure catalog, with translated names and SEO sl
 
 The catalog organizes procedures as categories (for example "Hair"), which contain procedure groups ("Haircuts"), which contain procedure templates ("Women's haircut"). Admins maintain it; businesses pick from it.
 
+A new environment starts with 11 main categories. A business chooses one of them as its main category.
+
 Every level has a name in each language and a slug. The slug is the same in all languages, so URLs differ only by the language prefix and localized path words.
 
 Related parts:
 
 - [Catalog browsing](../category-listing/spec.md)
+- [Business creation](../../business/businesses/spec.md)
+- [Migrations and seed data](../../database/migrations/spec.md)
 - [Procedure groups](../../procedure-group/procedure-groups/spec.md)
 - [Procedure templates](../../procedure-template/procedure-templates/spec.md)
 
@@ -47,3 +51,29 @@ The system SHALL let only platform admins create, change or deactivate catalog n
 #### Scenario: Business edits a category
 - **WHEN** a business owner tries to change a category name
 - **THEN** the request is forbidden
+
+### Requirement: Starter categories
+The system SHALL provide a starter list of 11 main categories with names in both languages and a fixed order. An update of the list MUST keep existing categories, what refers to them, and names that admins have changed.
+
+#### Scenario: New environment
+- **WHEN** an empty database is migrated and seeded
+- **THEN** the catalog lists these categories in this order:
+  - `nails`: Nail services / Нігтьовий сервіс
+  - `makeup`: Makeup / Макіяж
+  - `cosmetology`: Cosmetology / Косметологія
+  - `brows-and-lashes`: Brows and lashes / Брови та вії
+  - `barbering`: Barbering / Барберінг
+  - `hair-removal`: Hair removal / Видалення волосся
+  - `tattoo-and-piercing`: Tattoo and piercing / Тату та пірсинг
+  - `massage`: Massage / Масаж
+  - `hair`: Hairdressing / Перукарські послуги
+  - `body-care`: Body care / Догляд за тілом
+  - `permanent-makeup`: Permanent makeup / Перманентний макіяж (татуаж)
+
+#### Scenario: Existing environment
+- **WHEN** a database that already has `hair`, `nails` and `brows-and-lashes` is migrated and seeded
+- **THEN** these three keep their ids and everything that refers to them, and the list has the names and order above
+
+#### Scenario: Category renamed by an admin
+- **WHEN** an admin has given `hair` a name of their own before the update
+- **THEN** that name is kept

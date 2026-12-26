@@ -6,7 +6,6 @@ import {
   AuthIdentitySchema,
   BUSINESS_STATUSES,
   BUSINESS_TYPES,
-  BusinessSchema,
   CategorySchema,
   CitySchema,
   ClientSchema,
@@ -46,6 +45,7 @@ import {
   WorkingHourSchema,
 } from '@salonhub/shared';
 import {
+  BusinessRecordSchema,
   EmployeeInviteRecordSchema,
   OtpCodeRecordSchema,
   SessionRecordSchema,
@@ -129,6 +129,96 @@ describe('migrations', () => {
     await db.runMigrations();
   });
 
+  it('renames and reorders the first categories, and frees the slugs of deleted businesses', async () => {
+    const names = Object.keys(migrations);
+    const undo = async () => {
+      const last = names.length - names.indexOf('BusinessManagement1798293600000');
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const read = () =>
+      db.query(`SELECT id, slug, name, sort FROM categories ORDER BY sort, slug`) as Promise<
+        { id: string; slug: string; name: { en: string }; sort: number }[]
+      >;
+    await undo();
+    await db.query(`
+      INSERT INTO categories (slug, name, sort) VALUES
+        ('hair', '{"en": "Hair care", "ua": "Догляд за волоссям"}', 0),
+        ('nails', '{"en": "Nails", "ua": "Нігті"}', 1),
+        ('brows-and-lashes', '{"en": "Brows and lashes", "ua": "Брови та вії"}', 2);
+      INSERT INTO cities (slug, name) VALUES
+        ('kyiv', '{"en": "Kiev", "ua": "Київ"}'), ('lviv', '{"en": "Lviv", "ua": "Львів"}'),
+        ('odesa', '{"en": "Odesa", "ua": "Одеса"}'), ('kharkiv', '{"en": "Kharkiv", "ua": "Харків"}'),
+        ('dnipro', '{"en": "Dnipro", "ua": "Дніпро"}');
+      INSERT INTO districts (city_id, slug, name)
+        SELECT id, 'podilskyi', '{"en": "Podil", "ua": "Поділ"}' FROM cities WHERE slug = 'kyiv'`);
+    const before = await read();
+    const cities = () => db.manager.find(entities.City, { order: { slug: 'ASC' } });
+    const first = (await db.query('SELECT id, slug, name FROM cities ORDER BY slug')) as object[];
+    const district = await db.manager.findOneByOrFail(entities.District, { slug: 'podilskyi' });
+
+    await db.runMigrations();
+    await seed(db);
+    const after = await read();
+    expect(after.map(({ slug, name }) => [slug, name.en])).toEqual([
+      ['nails', 'Nail services'],
+      ['makeup', 'Makeup'],
+      ['cosmetology', 'Cosmetology'],
+      ['brows-and-lashes', 'Brows and lashes'],
+      ['barbering', 'Barbering'],
+      ['hair-removal', 'Hair removal'],
+      ['tattoo-and-piercing', 'Tattoo and piercing'],
+      ['massage', 'Massage'],
+      // Renamed by an admin, so the name stays.
+      ['hair', 'Hair care'],
+      ['body-care', 'Body care'],
+      ['permanent-makeup', 'Permanent makeup'],
+    ]);
+    for (const { id, slug } of before) {
+      expect(after.find((category) => category.slug === slug)?.id).toBe(id);
+    }
+    const known = (await cities()).filter((city) =>
+      first.some((old) => (old as { id: string }).id === city.id),
+    );
+    expect(known).toMatchObject(first);
+    for (const city of known) {
+      expect(city.katottg_code).toMatch(/^UA/);
+      expect(city.region).not.toBeNull();
+      expect(city.center).not.toBeNull();
+    }
+    expect(await db.manager.findOneByOrFail(entities.District, { id: district.id })).toEqual(
+      district,
+    );
+
+    // A deleted and a live business share a slug, which the old constraint does not allow.
+    const [user] = (await db.query(
+      `INSERT INTO users (email, first_name) VALUES ('owner@example.com', 'Anna') RETURNING id`,
+    )) as { id: string }[];
+    const add = (deleted: boolean) =>
+      db.query(
+        `INSERT INTO businesses (owner_id, type, name, slug, category_id, status, deleted_at)
+         VALUES ($1, 'SALON', 'Anna', 'anna', $2, $3, $4)`,
+        [user!.id, before[0]!.id, deleted ? 'HIDDEN' : 'DRAFT', deleted ? new Date() : null],
+      );
+    await add(true);
+    await add(true);
+    await add(false);
+    await undo();
+    const slugs = (await db.query(`SELECT slug, status FROM businesses ORDER BY status`)) as {
+      slug: string;
+    }[];
+    expect(slugs[0]).toEqual({ slug: 'anna', status: 'DRAFT' });
+    expect(slugs[1]!.slug).toMatch(/^anna-[0-9a-f-]{36}$/);
+    expect(new Set(slugs.map(({ slug }) => slug)).size).toBe(3);
+    const old = (await read()).filter(({ slug }) => ['hair', 'nails'].includes(slug));
+    expect(old).toMatchObject([
+      { slug: 'hair', name: { en: 'Hair care' }, sort: 0 },
+      { slug: 'nails', name: { en: 'Nails' }, sort: 1 },
+    ]);
+
+    await db.query('TRUNCATE businesses, users, cities, categories CASCADE');
+    await db.runMigrations();
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);
@@ -139,7 +229,7 @@ describe('migrations', () => {
 const contracts = {
   Appointment: AppointmentSchema,
   AuthIdentity: AuthIdentitySchema,
-  Business: BusinessSchema,
+  Business: BusinessRecordSchema,
   BusinessLocation: LocationSchema,
   BusinessWorkingHour: WorkingHourSchema,
   Category: CategorySchema,
@@ -230,11 +320,18 @@ describe('seed', () => {
   const counts = () => Promise.all(nodes.map((node) => db.manager.count(node)));
 
   it('is idempotent and fully translated', async () => {
+    const started = performance.now();
     await seed(db);
+    expect(performance.now() - started).toBeLessThan(10_000);
     const first = await counts();
     for (const count of first) expect(count).toBeGreaterThan(0);
+    // `xmin` changes with every write to a row.
+    const versions = () => db.query('SELECT id, xmin::text FROM cities ORDER BY id');
+    const before = (await versions()) as unknown[];
+    expect(before).toHaveLength(2442);
     await seed(db);
     expect(await counts()).toEqual(first);
+    expect(await versions()).toEqual(before);
 
     const cities = await db.manager.find(entities.City);
     expect(cities.map((city) => city.slug)).toEqual(

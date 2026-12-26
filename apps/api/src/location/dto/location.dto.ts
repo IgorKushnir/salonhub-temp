@@ -1,13 +1,16 @@
 import {
+  AddressQuerySchema,
+  AddressSuggestionSchema,
+  CityQuerySchema,
   CitySchema,
+  CityWithDistrictsSchema,
   CreateCitySchema,
   CreateDistrictSchema,
-  CreateLocationSchema,
   DistrictSchema,
   LocationSchema,
+  SetLocationSchema,
   UpdateCitySchema,
   UpdateDistrictSchema,
-  UpdateLocationSchema,
 } from '@salonhub/shared';
 import { createZodDto } from '../../common/zod';
 
@@ -16,10 +19,13 @@ export class CreateCityDto extends createZodDto(CreateCitySchema) {}
 export class UpdateCityDto extends createZodDto(UpdateCitySchema) {}
 export class CreateDistrictDto extends createZodDto(CreateDistrictSchema) {}
 export class UpdateDistrictDto extends createZodDto(UpdateDistrictSchema) {}
-export class CreateLocationDto extends createZodDto(CreateLocationSchema) {}
-export class UpdateLocationDto extends createZodDto(UpdateLocationSchema) {}
+export class SetLocationDto extends createZodDto(SetLocationSchema) {}
+export class AddressQueryDto extends createZodDto(AddressQuerySchema) {}
+export class CityQueryDto extends createZodDto(CityQuerySchema) {}
 
 // Responses
+export class AddressSuggestionDto extends createZodDto(AddressSuggestionSchema) {}
 export class CityDto extends createZodDto(CitySchema) {}
+export class CityWithDistrictsDto extends createZodDto(CityWithDistrictsSchema) {}
 export class DistrictDto extends createZodDto(DistrictSchema) {}
 export class LocationDto extends createZodDto(LocationSchema) {}

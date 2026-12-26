@@ -134,3 +134,56 @@ describe('Select (searchable)', () => {
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 });
+
+describe('Select (options from outside)', () => {
+  const cities: SelectOption[] = [
+    { value: '1', label: 'Stepove', description: 'Kyiv region' },
+    { value: '2', label: 'Stepove', description: 'Sumy region' },
+  ];
+  const setup = (props: object = {}) => {
+    const onSearchChange = vi.fn();
+    const ui = (extra: object = {}) => (
+      <Select
+        searchable
+        options={cities}
+        value={null}
+        onChange={() => {}}
+        onSearchChange={onSearchChange}
+        placeholder="City"
+        searchPlaceholder="Search"
+        emptyLabel="Nothing found"
+        loadingLabel="Searching"
+        {...props}
+        {...extra}
+      />
+    );
+    const { rerender } = render(ui());
+    return { onSearchChange, update: (extra: object) => rerender(ui(extra)) };
+  };
+
+  it('reports the text and does not filter by itself', async () => {
+    const { onSearchChange } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'City' }));
+    await userEvent.type(screen.getByRole('searchbox'), 'сте');
+    expect(onSearchChange.mock.calls).toEqual([['с'], ['ст'], ['сте']]);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    await userEvent.keyboard('{Escape}');
+    expect(onSearchChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('tells options with one label apart', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'City' }));
+    expect(screen.getByRole('option', { name: 'Stepove Sumy region' })).toBeVisible();
+  });
+
+  it('shows that it loads, then that nothing was found', async () => {
+    const { update } = setup({ loading: true });
+    await userEvent.click(screen.getByRole('button', { name: 'City' }));
+    expect(screen.getByText('Searching')).toBeVisible();
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    update({ loading: false, options: [] });
+    expect(screen.getByText('Nothing found')).toBeVisible();
+    expect(screen.queryByText('Searching')).not.toBeInTheDocument();
+  });
+});

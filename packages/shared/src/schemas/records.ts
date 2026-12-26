@@ -1,8 +1,9 @@
 /**
- * Server-only shapes: they add stored hashes to the client-facing views. Exported from
+ * Server-only shapes: they add stored hashes and deletion marks to the client-facing views. Exported from
  * `@salonhub/shared/server`, never from the root entry.
  */
 import { z } from 'zod';
+import { BusinessSchema } from './business';
 import { DateTimeSchema, UuidSchema } from './common';
 import { EmployeeInviteSchema } from './employee';
 import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
@@ -17,6 +18,12 @@ export const UserRecordSchema = UserSchema.extend({
   deleted_at: DateTimeSchema.nullable(),
 });
 export type UserRecord = z.infer<typeof UserRecordSchema>;
+
+/** `deleted_at` never leaves the API: a deleted business is reported as not found. */
+export const BusinessRecordSchema = BusinessSchema.extend({
+  deleted_at: DateTimeSchema.nullable(),
+});
+export type BusinessRecord = z.infer<typeof BusinessRecordSchema>;
 
 export const OtpCodeRecordSchema = z.object({
   id: UuidSchema,

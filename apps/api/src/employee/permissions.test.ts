@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { assertCanChangeRole, assertCanManage, assertCanManageSchedule } from './permissions';
+import {
+  assertCanChangeRole,
+  assertCanManage,
+  assertCanManageSchedule,
+  assertIsOwner,
+} from './permissions';
 
 const owner = { employee_id: 'o', role: 'OWNER' as const };
 const manager = { employee_id: 'm', role: 'MANAGER' as const };
@@ -15,6 +20,11 @@ describe('role permissions', () => {
     expect(() => assertCanManage(owner)).not.toThrow();
     expect(() => assertCanManage(manager)).not.toThrow();
     expect(() => assertCanManage(employee)).toThrow();
+  });
+  it('lets only the owner delete the business', () => {
+    expect(() => assertIsOwner(owner)).not.toThrow();
+    expect(() => assertIsOwner(manager)).toThrow('Only the owner');
+    expect(() => assertIsOwner(employee)).toThrow('Only the owner');
   });
   it('lets only the owner change the owner role', () => {
     expect(() => assertCanChangeRole(manager, 'EMPLOYEE', 'MANAGER')).not.toThrow();

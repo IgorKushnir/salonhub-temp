@@ -43,6 +43,15 @@ describe('InfoCard', () => {
     expect(screen.getByRole('link')).toHaveAttribute('data-custom');
   });
 
+  it('passes an address of any type to the link component', () => {
+    type Href = { pathname: string; id: string };
+    const Custom = ({ href, children }: InfoCardLinkProps<Href>) => (
+      <a href={href.pathname + href.id}>{children}</a>
+    );
+    render(<InfoCard title="Info" href={{ pathname: '/b/', id: '1' }} linkComponent={Custom} />);
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/b/1');
+  });
+
   it('becomes a button with onClick', async () => {
     const onClick = vi.fn();
     render(<InfoCard title="Hours" onClick={onClick} />);

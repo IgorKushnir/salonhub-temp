@@ -4,6 +4,7 @@ import {
   CreateBusinessSchema,
   CreateModerationEventSchema,
   ModerationEventSchema,
+  OwnedBusinessDetailsSchema,
   OwnedBusinessQuerySchema,
   PublicBusinessDetailsSchema,
   PublicBusinessSchema,
@@ -23,6 +24,7 @@ export class CreateModerationEventDto extends createZodDto(CreateModerationEvent
 
 // Responses
 export class BusinessDto extends createZodDto(BusinessSchema) {}
+export class OwnedBusinessDetailsDto extends createZodDto(OwnedBusinessDetailsSchema) {}
 export class PublicBusinessDto extends createZodDto(PublicBusinessSchema) {}
 export class PublicBusinessDetailsDto extends createZodDto(PublicBusinessDetailsSchema) {}
 export class WorkingHourDto extends createZodDto(WorkingHourSchema) {}

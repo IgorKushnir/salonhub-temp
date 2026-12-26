@@ -92,7 +92,7 @@ export const RegisterUserSchema = z.strictObject({
 export type RegisterUserInput = z.input<typeof RegisterUserSchema>;
 
 /** The phone field of our forms takes Ukrainian numbers; a shorter one may still look like E.164. */
-const FormPhoneSchema = z.string().refine(isCompletePhone, 'Phone is incomplete');
+export const FormPhoneSchema = z.string().refine(isCompletePhone, 'Phone is incomplete');
 
 export const PhoneLoginFormSchema = z.strictObject({ phone: FormPhoneSchema });
 export type PhoneLoginFormInput = z.input<typeof PhoneLoginFormSchema>;
