@@ -101,11 +101,11 @@ The calendar SHALL open the visit dialog for the visit that was clicked, with th
 - **THEN** it stays in place and looks completed
 
 ### Requirement: Stay up to date
-The calendar SHALL show changes made by others within one minute while the page is visible, and at once when the user returns to it. A refresh MUST NOT close an open dialog or lose entered values.
+The calendar SHALL show changes made by others within five minutes while the page is visible, and at once when the user returns to it. A refresh MUST NOT close an open dialog or lose entered values.
 
 #### Scenario: Colleague books
 - **WHEN** a colleague creates a visit on another device
-- **THEN** it appears within one minute without a reload
+- **THEN** it appears within five minutes without a reload
 
 #### Scenario: Refresh while typing
 - **WHEN** the calendar refreshes while the visit form is open

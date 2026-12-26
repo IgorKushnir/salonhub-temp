@@ -4,30 +4,35 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: hiding and showing, public search, business details, procedure images, favorites, reviews and cities
+- [ ] 1.1 Shared and backend: hiding and showing, public search, business details, procedure images, favorites, reviews, cities and categories
   - **Description:** Contracts, migration and endpoints for hiding and showing a business and for everything the public pages read and save. See design sections 1 to 6 and 11.
   - **Required changes:**
     - `schemas/location.ts`, `schemas/business-details.ts`, `schemas/review.ts`: the contracts of design section 2, including `BusinessCardSchema`, `PublicImageSchema` and `CityWithCountSchema`. `schemas/procedure.ts`: `images` of a public procedure. `schemas/favorite.ts`: `FavoriteStateSchema` instead of `CreateFavoriteSchema`.
     - `schemas/media.ts`: owner type `PROCEDURE` for `GALLERY`, `MAX_PROCEDURE_IMAGES`.
     - `rules/business.ts`: `HIDDEN → PENDING_REVIEW`. `rules/review.ts`: constants of the order "popular". A helper that splits a search text into words, shared with the city search.
-    - Entity `BusinessSlugRedirect`, `published_at` and `has_unapproved_changes` on `Business`, the rules of `media` from design section 11, and one reversible migration, exported from `migrations/index.ts`.
+    - Entity `BusinessSlugRedirect`, `published_at` and `has_unapproved_changes` on `Business`, the table `business_search` with `search_words`, its index and triggers (design section 4), the rules of `media` from design section 11, and one reversible migration, exported from `migrations/index.ts`.
     - `BusinessService`: show, hide, mark changes of a hidden business, `published_at` at the first approval, search with text, category match and sorting, details by slug, old slugs on update; `moderate` refuses `UNHIDE` for a business hidden by its owner.
-    - `ReviewService`: public list. City service: by slug and with businesses.
+    - `ReviewService`: public list. City service: by slug, with businesses, and the search limited to cities with businesses. Catalog: categories with businesses in a city, by the same category match as the search.
     - `MediaService`: attach to a procedure with the limit. Complete removal of a procedure or business also removes the images of procedures.
     - Public, owner and favorite endpoints of design section 1 with DTOs. Error codes `HIDDEN_BY_ADMIN` and `TOO_MANY_IMAGES`.
-    - `docs/data-model.md`: `published_at`, `has_unapproved_changes`, the table of old slugs, who may leave `HIDDEN`, images of procedures and their constraints.
+    - `docs/data-model.md`: `published_at`, `has_unapproved_changes`, the table of old slugs, `business_search` and its triggers, who may leave `HIDDEN`, images of procedures and their constraints.
   - **Acceptance criteria:**
-    - `*.db.test.ts` HTTP tests cover each API scenario of the `business-publication`, `business-status`, `business-listing`, `business-preview`, `media-uploads`, `favorites`, `cities` and `reviews` specs of this change.
+    - `*.db.test.ts` HTTP tests cover each API scenario of the `business-publication`, `business-status`, `business-listing`, `business-preview`, `media-uploads`, `favorites`, `cities`, `category-listing` and `reviews` specs of this change.
     - A test compares the keys of a listed business, the public details and a public review with a fixed list. None contains `owner_id`, `status`, `user_id`, `moderation_reason` or `deleted_at`, and no employee has a phone or email.
     - A table test checks show and hide for the owner, a manager, an employee, a stranger and a request without a token (401).
     - An owner's show and an admin's hide sent at the same time never end with a public business whose latest moderation event is `HIDE`.
+    - For a set of businesses in several cities and categories, a city or category is listed as having businesses exactly when the search for it returns at least one.
     - Listing 24 businesses runs the same number of SQL queries as listing one.
     - The details of a business with 20 procedures with three images each run the same number of SQL queries as those with one procedure without images.
     - With plain SQL, a procedure image with `sort` 3 fails with SQLSTATE `23514`, a second one in the same place with `23P01`, and swapping two places in one transaction with deferred constraints succeeds.
     - Paging through 30 businesses with equal ratings returns each exactly once.
+    - After each kind of change listed for the triggers in design section 4, made with plain SQL, `business_search` equals a row computed from scratch.
+    - Two procedures added to one business in two transactions at the same time are both found afterwards.
+    - `search_words` and the helper for the search text give the same words for a shared list with Ukrainian and Latin capitals, all kinds of apostrophes, hyphens, digits and emoji.
+    - With sequential scans switched off, `EXPLAIN` of a text search shows the GIN index. With 20,000 generated businesses of ten procedures each, a text search takes less than 200 ms on a local database; the measured time is in the task result.
     - The search texts `%`, `_`, `'` and `\` return neither an error nor all businesses.
     - No sequence of hide, change of the name and show makes a name public that no admin has approved.
-    - A migration test checks `published_at` of existing published, hidden, waiting and draft rows, with and without an `APPROVE` event, and that `down` followed by `up` works, also with images of a procedure.
+    - A migration test checks that existing businesses are found by text, and `published_at` of existing published, hidden, waiting and draft rows, with and without an `APPROVE` event, and that `down` followed by `up` works, also with images of a procedure.
     - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm --filter @salonhub/api test:db` pass.
 
 ## 2. Frontend
@@ -39,12 +44,19 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
     - `BusinessCard`, `CoverImage`, `Rating`, `Badge` and `Pagination` in shared components, each with tests. `utils/media.ts`, and `NEXT_PUBLIC_MEDIA_URL` in `.env.example`.
     - `SiteHeader` and `SiteFooter` in the layout; `LocaleSwitcher` keeps the query parameters.
     - `SearchForm`, `CategoryNav`, `SearchResults`, `lib/search.ts`, the home page, and the results pages with localized paths, `not-found.tsx` and `error.tsx`.
-    - Titles, descriptions, canonical addresses and `noindex` rules. All texts in `en.json` and `ua.json`; the placeholder texts of the old home page are removed.
+    - Home and results pages are static with `revalidate = 300` and created at the first visit; filtered lists load in the browser. Pages of a city exist only with at least one business. The city field and the categories of a city offer only places with businesses. See design section 7.
+    - Titles, descriptions, canonical addresses, and `noindex` rules, including the header in `next.config.ts`. All texts in `en.json` and `ua.json`; the placeholder texts of the old home page are removed.
   - **Acceptance criteria:**
     - Component and query tests cover each scenario of the `home-page` and `search-results` specs.
     - Table tests of `searchHref` and `parseSearch` cover every combination of city and category in both languages, and invalid values.
     - The HTML answer of the home page and a results page, read without running scripts, contains the names of the businesses.
-    - `pnpm build` passes while the API is not running.
+    - `pnpm build` passes while the API is not running, and no page with missing sections or an error is served afterwards when the API is up.
+    - With `next start`, the second request to the home page and to each of the four results pages is answered from the cache (`x-nextjs-cache: HIT`), also with `?q=` in the address, and sends no request to the API from the server.
+    - With the API stopped after a first visit, these pages still answer 200 with their businesses, also after five minutes.
+    - An address with `q` or `sort` has the header `X-Robots-Tag: noindex`; one without them does not.
+    - An unknown city, an unknown category, a city without businesses and a category without businesses in a city answer with 404. After the first business is approved there and five minutes have passed, the page appears without a restart.
+    - `pnpm build` creates no page of a city. Following every link from the home page and from a city page never leads to a 404 of an empty place.
+    - A failed API request never shows the "no businesses here yet" page.
     - A test checks that public data stays in the cache when a visitor opens a page, and that private data is removed after logout.
     - Existing pages (login, registration, profile, business management) work with the new header and footer, and their tests pass without changes to their expectations.
     - Texts contain no numbers of clients or claims such as "the largest", and no text is copied from the reference.
@@ -89,15 +101,16 @@ Order: 1.1 → 2.1 → 2.2 → 3. Task 2.3 needs only 1.1. The changes `add-busi
   - **Description:** Confirm that API and web work together on the local database.
   - **Required changes:** none, except fixes for problems found.
   - **Acceptance criteria:**
-    - In both languages: complete a business, send it for approval, approve it in the admin panel, find it on the home page, by city, by category and by the name of its service, and open its page from the card.
-    - Hide the business: its page gives 404 and it is gone from all lists at the next request. Show it again: it is back. Hide it, change its name and show it: it waits for approval.
+    - In both languages: complete a business, send it for approval, approve it in the admin panel, find it (after the refresh of the lists) on the home page, by city, by category and by the name of its service, and open its page from the card.
+    - Hide the business: its page gives 404 at once, and it is gone from the lists after five minutes and a refresh. Show it again: its page is back at once, and the lists follow. Hide it, change its name and show it: it waits for approval.
     - Add three images to one service and one to another (with SQL and local files): the page shows them, opens them enlarged, and shows placeholders for the other services.
     - Save the business with the heart, reload and see it saved. As a visitor, choose the heart, sign in and return to the same page.
     - Share the page with and without a share menu. The map shows the pin at the saved location; with the map provider blocked, the address and directions still work.
     - Change its web address: the old address leads to the new one.
     - Hide it as an admin (with SQL: status and a `HIDE` event): the owner sees the reason and cannot show it.
+    - Open the address of a city without businesses: the 404 page has working links, and the city field does not offer that city.
     - On an empty database the home page and `/en/salons` look complete and offer to add a business.
-    - Stop the API: the home page still opens, and the results and business pages show an error with a way to try again.
+    - Stop the API: the home page and results pages visited before still open with their businesses; filtered lists and business pages show an error with a way to try again.
     - All pages are usable at 375 px width without horizontal scrolling of the page, and with the keyboard only.
     - Images that do not exist and businesses without images show the placeholder.
 

@@ -33,7 +33,7 @@ Order: 1 → 2 → 3. The changes `add-business-management`, `add-procedure-empl
     - `workingPeriods` tests cover: a shorter day than the business, longer hours than the business, a day off, a closed business, no weekly hours, and no hours at all.
     - `placeVisits` tests cover: a visit across midnight, a pause across midnight, a visit of 48 hours with its pause, and both clock changes in `Europe/Kyiv`.
     - Page tests run with the browser time zone `America/New_York` and the business in `Europe/Kyiv`, also at an hour when the two have different dates.
-    - A test with fake timers checks that the visits are requested again after 60 seconds, and that an open form keeps its values.
+    - A test with fake timers checks that the visits are requested again after 5 minutes, not earlier, and that an open form keeps its values.
     - The existing tests of the visit dialog without starting values pass unchanged.
     - Every visit on the grid is a button whose accessible name has time, procedure, client and status.
     - A routing test checks the EN and UA address of the page.
@@ -47,7 +47,7 @@ Order: 1 → 2 → 3. The changes `add-business-management`, `add-procedure-empl
   - **Acceptance criteria:**
     - In both languages: click a gap in the day view, create a visit, see it in the gap; open it, move it to another day, find it there in the week view; complete one visit and cancel another. No step needs a reload.
     - Click a gap that is too short for the chosen procedure: the form says so and offers other times.
-    - A visit created in a second browser session appears in the first one within one minute.
+    - A visit created in a second browser session appears in the first one within five minutes.
     - Give an employee a day off in the weekly hours: the column is shaded, and a visit can still be recorded on it.
     - Signed in as an `EMPLOYEE`: only the own column is shown, also with a link that names a colleague.
     - Reload, back button and a copied link show the same view, date and employee.

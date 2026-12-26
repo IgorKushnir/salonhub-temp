@@ -82,7 +82,7 @@ Clicks on empty places stay mouse and touch only. A focusable element for every 
 Route `/businesses/[business_id]/calendar`, in Ukrainian `/biznesy/[business_id]/kalendar`, `noindex`.
 
 - **Address**: `?view=week&date=2026-12-31&employee_id=…`. Defaults are left out. One pure function parses it with the employees and the role, so wrong values are handled in one place. Each navigation adds a history entry; replacing a wrong value does not.
-- **Query**: `useCalendarQuery` in `queries/appointment.ts`. Its key starts with the key of the visits of the business, so every change of a visit already invalidates it. `refetchInterval` is 60 seconds, which TanStack Query pauses in the background, and `refetchOnWindowFocus` stays on.
+- **Query**: `useCalendarQuery` in `queries/appointment.ts`. Its key starts with the key of the visits of the business, so every change of a visit already invalidates it. `refetchInterval` is 5 minutes, which TanStack Query pauses in the background, and `refetchOnWindowFocus` stays on.
 - Previous data is not kept as a placeholder when the period changes, because the visits of one week would appear in another. Data of the same period stays during a refresh.
 - **Columns of the day view**: from the employees list, plus names found in the visits. The list has no deleted employees, but the visits carry their names.
 - **Own column of an `EMPLOYEE`**: the record whose `user_id` is the signed-in user.
@@ -103,7 +103,7 @@ After a change the calendar stays on its period. The message after saving alread
 
 - [Changing the weekly hours also changes the shading of past weeks] → shading is a hint and visits do not move. Real shifts per date will fix it.
 - [Shaded time can be booked by a click] → the visits change allows this on purpose, and the form marks times outside business hours. It does not mark the hours of the employee; the calendar does.
-- [Requests every minute from each open calendar] → one indexed query for a visible page only. A socket is worth it only when a minute is too slow.
+- [Requests every 5 minutes from each open calendar] → one indexed query for a visible page only. A colleague's change can stay unseen for up to 5 minutes; the database still refuses a double booking, and the form loads the free times itself. A socket is worth it only when that is too slow.
 - [Many employees do not fit on the screen] → columns have a minimum width and the grid scrolls sideways with the times always visible.
 - [Seven columns on a phone are narrow] → the day view is the default, and the grid scrolls.
 - [Three changes must come first] → the calendar only reads what they add. The only changed parts are the visit dialog and the business home page.

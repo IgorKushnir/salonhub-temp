@@ -52,7 +52,7 @@ The web app SHALL show the sections listed above on the home page in both langua
 - **THEN** the search fields are stacked, categories and cards scroll sideways inside their row, and the page itself does not
 
 ### Requirement: Search from the home page
-The search SHALL accept a text, a city, both or nothing, and open the matching results page. The city MUST be chosen from the SalonHub list by typing its name.
+The search SHALL accept a text, a city, both or nothing, and open the matching results page. The city MUST be chosen by typing its name, from the cities that have published businesses.
 
 #### Scenario: Text and city
 - **WHEN** the user types `manicure`, chooses Kyiv and searches
@@ -61,6 +61,10 @@ The search SHALL accept a text, a city, both or nothing, and open the matching r
 #### Scenario: Only a city
 - **WHEN** the user chooses Lviv and searches
 - **THEN** the results page of Lviv opens
+
+#### Scenario: City without businesses
+- **WHEN** the user types the name of a city where no business is published
+- **THEN** the field says that there are no businesses there yet, and the city cannot be chosen
 
 #### Scenario: Nothing entered
 - **WHEN** the user searches with both fields empty
@@ -71,7 +75,7 @@ The search SHALL accept a text, a city, both or nothing, and open the matching r
 - **THEN** the search starts
 
 ### Requirement: Sections without content
-The home page SHALL leave out a section of businesses or cities that has nothing to show. When data cannot be loaded, the rest of the page MUST still be shown.
+The home page SHALL leave out a section of businesses or cities that has nothing to show. When data cannot be loaded, the last complete version of the page MUST still be shown.
 
 #### Scenario: No published businesses
 - **WHEN** no business is published
@@ -83,7 +87,18 @@ The home page SHALL leave out a section of businesses or cities that has nothing
 
 #### Scenario: Data unavailable
 - **WHEN** the API does not answer
-- **THEN** the page still opens with the heading, the search, the block for owners and the texts
+- **THEN** the last complete version of the page is shown, with its businesses and cities
+
+#### Scenario: Data unavailable at the first visit
+- **WHEN** the API does not answer and the page has never been shown before
+- **THEN** an error with a way to try again is shown
+
+### Requirement: Freshness of the home page
+The home page MAY show data that is up to five minutes old. The first visit after that MUST start a refresh, and later visits MUST show the new data.
+
+#### Scenario: New business
+- **WHEN** a business was approved more than five minutes ago and the page has been visited and refreshed since
+- **THEN** the business is in "New on SalonHub"
 
 ### Requirement: Invitation for owners
 The home page SHALL offer to add a business and lead to the creation form. A visitor MUST be able to sign in or register on the way.

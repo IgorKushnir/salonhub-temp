@@ -12,6 +12,10 @@ The client can narrow the list down by district, change the order, or change the
 
 Each combination of city and category has a readable address, such as `/en/kyiv/salons/nails`. It can be shared, and search engines can find it. Text, district, order and page number are added to that address.
 
+Ukraine has thousands of cities and towns, and most have no business on SalonHub yet. A page of a city exists only when there is something to show, and the search and links lead only to such pages.
+
+The lists may be a few minutes old, so a business that has just been approved or hidden appears or disappears with a short delay. The page of a business itself is always current.
+
 Related parts:
 
 - [Home page](../home-page/spec.md)
@@ -41,7 +45,7 @@ A page shows 24 businesses.
 ## ADDED Requirements
 
 ### Requirement: Results pages
-The web app SHALL show the published businesses for the place and category in the address, with a title that names both, the total number and the cards. The cards MUST be part of the HTML sent by the server.
+The web app SHALL show the published businesses for the place and category in the address, with a title that names both, the total number and the cards. The cards of the first page without text, district and sorting MUST be part of the HTML sent by the server.
 
 #### Scenario: Category in a city
 - **WHEN** a client opens `/en/kyiv/salons/nails`
@@ -56,12 +60,61 @@ The web app SHALL show the published businesses for the place and category in th
 - **THEN** the page also shows its region
 
 #### Scenario: Unknown place or category
-- **WHEN** the address contains a city, category or district that does not exist or is inactive
+- **WHEN** the address contains a city or category that does not exist or is inactive
 - **THEN** the page answers with "not found" (404)
 
 #### Scenario: Data unavailable
-- **WHEN** the API does not answer
+- **WHEN** the API does not answer and the page has been shown before
+- **THEN** the last complete version of the page is shown
+
+#### Scenario: Data unavailable without an earlier version
+- **WHEN** the API does not answer and there is no earlier version, or the list is filtered
 - **THEN** an error with a way to try again is shown, not an empty list and not "not found"
+
+### Requirement: Only pages with businesses
+A page of a city, or of a category in a city, SHALL exist only while at least one published business belongs to it. Otherwise it MUST answer with "not found" (404), say that there are no businesses here yet, and link to the category in all of Ukraine, to all businesses and to adding a business.
+
+#### Scenario: City without businesses
+- **WHEN** a client opens the address of an existing city where no business is published
+- **THEN** the answer is 404 with these links
+
+#### Scenario: Category missing in a city
+- **WHEN** Lviv has businesses but none that offers massage, and the massage page of Lviv is opened
+- **THEN** the answer is 404, and the page of Lviv still exists
+
+#### Scenario: First business in a city
+- **WHEN** the first business of a city was approved more than five minutes ago and its address has been visited and refreshed since
+- **THEN** the page of the city shows the business
+
+#### Scenario: Last business hidden
+- **WHEN** the only business of a city was hidden and the page has been refreshed since
+- **THEN** the page answers with 404
+
+#### Scenario: All of Ukraine
+- **WHEN** no business offers a category
+- **THEN** the page of this category for all of Ukraine still exists and says that nothing was found
+
+### Requirement: Links only to pages with businesses
+The results pages SHALL offer only cities that have published businesses, and on a page of a city only categories that have businesses there.
+
+#### Scenario: Categories of a city
+- **WHEN** the businesses of Lviv offer only nail services and massage
+- **THEN** the page of Lviv links to these two categories
+
+#### Scenario: New city without the category
+- **WHEN** a client on the Kyiv massage page changes the city to one that has businesses but no massage
+- **THEN** the page of that city without a category opens
+
+### Requirement: Freshness of the lists
+The results pages without text, district, sorting and page number MAY show data that is up to five minutes old. The first visit after that MUST start a refresh, and later visits MUST show the new data. All other lists MUST be loaded when the page is opened.
+
+#### Scenario: Hidden business
+- **WHEN** a business was hidden more than five minutes ago and the page has been visited and refreshed since
+- **THEN** the business is no longer in the list
+
+#### Scenario: Opened from an old list
+- **WHEN** a client chooses a business that was hidden a minute ago and is still in the list
+- **THEN** its page answers with "not found"
 
 ### Requirement: Business card
 Each card SHALL show the image, name, type, main category, address with city, and up to three active services with prices, and link to the public page of the business. The rating and number of reviews MUST be shown only when there are reviews.
@@ -90,7 +143,7 @@ A card and the business page SHALL show the cover, or else the first gallery pho
 - **THEN** the placeholder is shown
 
 ### Requirement: Change the search
-The results pages SHALL show the search with its current text and city, and the categories. A new text or city MUST keep the category, and another category MUST keep the city and text. Every change starts at the first page.
+The results pages SHALL show the search with its current text and city, and the categories. A new text MUST keep the category, a new city MUST keep it when the city has businesses in it, and another category MUST keep the city and text. Every change starts at the first page.
 
 #### Scenario: Another category
 - **WHEN** a client on the Kyiv nails page chooses "Massage"
@@ -119,6 +172,10 @@ The results pages SHALL offer sorting by "popular" and "new", and a district fil
 - **WHEN** the address contains an unknown sort value or a page number that is not a positive number
 - **THEN** the default order or the first page is shown
 
+#### Scenario: Unknown district
+- **WHEN** the address contains a district that the city does not have
+- **THEN** the page says that nothing was found and offers to remove the district
+
 ### Requirement: Pages of results
 The results pages SHALL split the list into numbered pages with ordinary links to the previous, next and nearby pages.
 
@@ -132,7 +189,7 @@ The results pages SHALL split the list into numbered pages with ordinary links t
 
 #### Scenario: After the last page
 - **WHEN** the page number is higher than the last page
-- **THEN** the page answers with "not found" (404)
+- **THEN** the page says that there is nothing here and links to the first page
 
 ### Requirement: Nothing found
 When nothing matches, the page SHALL say so and offer to remove the narrowest restriction first: text, then district, then category, then city.
@@ -146,7 +203,7 @@ When nothing matches, the page SHALL say so and offer to remove the narrowest re
 - **THEN** the page says that there are none yet and offers owners to add theirs
 
 ### Requirement: Results for search engines
-Each results page SHALL have its own title and description and name its address in both languages. Pages with a search text, a sort order or without results MUST NOT be indexed, and a page with a district MUST name the page without it as canonical.
+Each results page SHALL have its own title and description and name its address in both languages. Pages with a search text, a sort order or without results MUST NOT be indexed, and a page with a district or page number MUST name the address without them as canonical.
 
 #### Scenario: City page
 - **WHEN** the page of Kyiv with businesses is read by a search engine
@@ -158,4 +215,4 @@ Each results page SHALL have its own title and description and name its address 
 
 #### Scenario: Second page
 - **WHEN** page 2 is read
-- **THEN** its canonical address contains the page number
+- **THEN** its canonical address is the one of the first page

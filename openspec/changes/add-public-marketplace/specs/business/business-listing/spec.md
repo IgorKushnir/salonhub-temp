@@ -49,6 +49,10 @@ The system SHALL find businesses by a text of 2 to 100 characters. Each word of 
 - **WHEN** the text is `анна манікюр` and "Салон Анна" has a procedure "Манікюр"
 - **THEN** the business is returned, and "Салон Анна" without a manicure is not
 
+#### Scenario: Changed names
+- **WHEN** a procedure is added, renamed or switched off, or a business, group or category is renamed
+- **THEN** the next search finds the business by its new words and no longer by words that are gone
+
 #### Scenario: Special characters
 - **WHEN** the text is `100%`
 - **THEN** the percent sign has no special meaning and does not match everything

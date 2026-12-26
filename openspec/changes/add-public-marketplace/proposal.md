@@ -18,7 +18,9 @@ The pages follow the MAKEUP Hub home page, results page and business page (`/`, 
 **Results pages**
 
 - Businesses in all of Ukraine, in a city, in a category, or in a category in a city, each with its own address in both languages.
+- Pages of a city, and of a category in a city, exist only when at least one business is there. The search and the links offer only such places.
 - Text search, a district filter, sorting and numbered pages.
+- The home page and the results pages are static and refreshed every five minutes, so they are fast and stay available when the API is down. A new or hidden business appears in or leaves the lists with that delay.
 - Cards with name, type, category, address, rating and up to three services with prices.
 
 **Public business page**
@@ -62,7 +64,8 @@ Not in scope, each a separate task: online booking by clients, image upload, a p
 - `business/business-status`: who may leave `HIDDEN`, and when that needs a new approval.
 - `business/business-listing`: search by text, category match, sorting, and what a card contains.
 - `business/business-preview`: the public page, old web addresses, and what the details contain.
-- `city/cities`: reading a city by its slug, and the cities that have businesses.
+- `city/cities`: reading a city by its slug, the cities that have businesses, and searching only among them.
+- `category/category-listing`: the categories that have businesses in a city.
 - `review/reviews`: the public list of reviews.
 - `media/media-uploads`: images of procedures, at most three each.
 - `favorite/favorites`: saving a business from its public page.
@@ -70,7 +73,7 @@ Not in scope, each a separate task: online booking by clients, image upload, a p
 ## Impact
 
 - **Shared**: business, procedure, media, favorite, location and review contracts; status rules; public queries that also work on the server; new `BusinessCard`, `CoverImage`, `ImageViewer`, `MapView`, `Rating`, `Badge` and `Pagination` components.
-- **API**: public read endpoints for businesses, reviews and cities; endpoints to hide and show a business and to save a favorite; `BusinessService` and `MediaService`; one migration with two new columns, a table of old web addresses and new rules for `media`.
+- **API**: public read endpoints for businesses, reviews and cities; endpoints to hide and show a business and to save a favorite; `BusinessService` and `MediaService`; one migration with two new columns, a table of old web addresses, an indexed search text per business kept current by triggers, and new rules for `media`.
 - **Web**: a new home page, header and footer; four results pages and a business page with localized routes; actions to hide and show in the approval block of the business home page; EN and UA messages.
 - **Environment**: optional `NEXT_PUBLIC_MEDIA_URL` and `NEXT_PUBLIC_MAP_ATTRIBUTION`. `NEXT_PUBLIC_MAP_TILE_URL` from `add-business-management` must name a provider for public traffic before launch.
 - **Dependencies**: no new ones. The map uses `leaflet` from `add-business-management`; the visitor's browser requests its images from the map provider.

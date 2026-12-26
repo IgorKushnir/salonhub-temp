@@ -6,9 +6,9 @@ Defines how the owner of an approved business takes it out of public view and sh
 
 ### Story
 
-An admin approves a business, and it can be found at once. The home page of the business then links to its public page.
+An admin approves a business. Its public page opens at once, and it appears in the public lists within minutes. The home page of the business then links to its public page.
 
-If the salon closes for a while, the owner hides the business. It disappears from search, and its public page is not found, while everything inside stays. Visits that are already booked are not changed. Later the owner shows it again, and it is public at once, because it was approved before.
+If the salon closes for a while, the owner hides the business. Its public page is not found from that moment, and it disappears from the public lists within minutes, while everything inside stays. Visits that are already booked are not changed. Later the owner shows it again, and it is public at once, because it was approved before.
 
 There is one exception. If the name, description or main category was changed while the business was hidden, nobody at SalonHub has seen the new text. Showing the business then sends it for approval first.
 
@@ -34,11 +34,11 @@ Related parts:
 ## ADDED Requirements
 
 ### Requirement: Hide a business
-The system SHALL let the owner hide a `PUBLISHED` business. It MUST disappear from public pages at once, and its data and booked visits MUST stay unchanged.
+The system SHALL let the owner hide a `PUBLISHED` business. Its public page and new searches MUST no longer show it at once, public lists MUST drop it at their next refresh, and its data and booked visits MUST stay unchanged.
 
 #### Scenario: Hidden by the owner
 - **WHEN** the owner hides the business
-- **THEN** its public page answers with "not found" and it is absent from every public list
+- **THEN** its public page answers with "not found" and it is absent from every public list after the next refresh of that list
 
 #### Scenario: Booked visits
 - **WHEN** a business with a visit tomorrow is hidden
