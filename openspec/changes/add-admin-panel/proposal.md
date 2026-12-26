@@ -20,6 +20,11 @@ There is no reference for these pages. They are built from the existing SalonHub
 - **Business page**: business info, location, working hours, procedures, employees and earlier decisions.
 - **Decision**: approve, or reject with a reason that the owner sees.
 
+**Suggestions for the catalog**
+
+- **Waiting suggestions**: a list of the categories and groups that businesses have suggested, the oldest first.
+- **Answer**: add the entry for everyone with a name in both languages, point to an entry that already fits, or reject with a reason. The business sees the answer.
+
 **Private data.** An admin sees what is needed to judge a business and nothing more:
 
 - **Shown**: all business info including its public phones and social links, procedures with prices, names, positions and roles of the employees, and the name of the owner.
@@ -34,7 +39,7 @@ There is no reference for these pages. They are built from the existing SalonHub
 
 **Public lists** contain only approved businesses. The rule exists already; it now also covers a business that waits for approval again. The public pages themselves come with `add-public-marketplace`.
 
-Not in scope, each a separate task: hiding a public business from the panel, a list of all businesses, moderation of reviews, editing the catalog and cities, different kinds of admins, email to owners and admins, showing what changed since the last approval, two-factor sign-in.
+Not in scope, each a separate task: hiding a public business from the panel, a list of all businesses, moderation of reviews, editing the catalog in any other way than by answering suggestions, editing cities, different kinds of admins, email to owners and admins, showing what changed since the last approval, two-factor sign-in.
 
 **Depends on** `add-business-management` and `add-procedure-employee-management`, which must be implemented and archived first, in this order. `add-public-marketplace` comes after this change. Its plan is updated so that it no longer publishes without approval.
 
@@ -46,6 +51,7 @@ Not in scope, each a separate task: hiding a public business from the panel, a l
 - `admin/admin-invites`: the first admin, inviting others and accepting an invite.
 - `admin/business-queue`: the list of businesses that wait for approval.
 - `admin/business-review`: the page of one business, which data it contains, and the decision.
+- `admin/suggestion-review`: answering suggestions for categories and groups.
 - `business/business-submission`: how an owner sends a business for approval and follows its status.
 
 ### Modified Capabilities
@@ -61,8 +67,8 @@ Not in scope, each a separate task: hiding a public business from the panel, a l
 ## Impact
 
 - **Shared**: admin contracts, `is_admin` on the user, more details for owners, status rules, admin queries, a `Badge` component.
-- **API**: an admin module with a guard; a command for the first admin; `BusinessService` and `UserService`; one migration on `users` and `businesses` with a new table `admin_invites`.
-- **Web**: four admin pages with localized routes, a header link for admins, the approval block on the business home page, a warning on the info page, EN and UA messages.
+- **API**: an admin module with a guard; a command for the first admin; `BusinessService` and `UserService`; one migration on `users`, `businesses` and `catalog_suggestions` with a new table `admin_invites`.
+- **Web**: five admin pages with localized routes, a header link for admins, the approval block on the business home page, a warning on the info page, EN and UA messages.
 - **Dependencies**: none.
 - **Docs**: `docs/data-model.md`, and a new `docs/admin.md` about creating the first admin.
 - **Other plans**: `add-public-marketplace`.

@@ -11,7 +11,8 @@ The screens follow the MAKEUP Hub pages `/profile/procedures` and `/profile/empl
 **Procedures**
 
 - **Create, edit, list, delete**: a procedure has a category and group chosen from fixed lists, a name typed as plain text, duration, pause afterwards, price, online booking and the employees who perform it.
-- **Fixed lists**: categories and groups are seeded by the backend. This change adds the groups for all 11 categories. Businesses cannot add or suggest their own.
+- **Fixed lists**: categories and groups are seeded by the backend. This change adds the groups for all 11 categories. Every category has a group "Other" for what fits nowhere else. Businesses cannot add their own.
+- **Suggestions**: an owner or manager can suggest a missing category or group and sees the answer on the procedures page. Admins answer in the admin panel, which is part of `add-admin-panel`.
 - **No approval**: a new procedure is active at once. The business can switch it off and on.
 - **BREAKING** (contracts and database, not used by any client yet): procedure templates are removed. `template_id` disappears, `custom_name` becomes the required `name`, and the status `PENDING` no longer exists.
 
@@ -26,11 +27,11 @@ The screens follow the MAKEUP Hub pages `/profile/procedures` and `/profile/empl
 
 Differences from the reference, on purpose:
 
-- The name is typed, not picked, and there is no "suggest a category" or "create a group".
+- The name is typed, not picked. A group can be suggested but not created directly, so the list stays the same for everyone.
 - SalonHub does not send the invite by email, because the API cannot send email yet.
 - There is no profile photo, because there is no image upload yet.
 
-Not in scope, each a separate task: generating shifts and the calendar, time off, personal prices and durations per employee, photos, sending email, transferring ownership, restoring deleted records, editing the catalog, the public business page and booking.
+Not in scope, each a separate task: generating shifts and the calendar, time off, personal prices and durations per employee, photos, sending email, transferring ownership, restoring deleted records, answering suggestions (in `add-admin-panel`), editing the catalog, the public business page and booking.
 
 **Depends on** the change `add-business-management`, which must be implemented and archived first. It brings the business pages, access checks, catalog endpoint, 11 categories and several components used here.
 
@@ -38,6 +39,7 @@ Not in scope, each a separate task: generating shifts and the calendar, time off
 
 ### New Capabilities
 
+- `catalog-suggestion/catalog-suggestions`: suggesting a category or group and seeing the answer.
 - `employee/employee-deletion`: deleting an employee and what stays afterwards.
 
 ### Modified Capabilities
@@ -46,7 +48,7 @@ Not in scope, each a separate task: generating shifts and the calendar, time off
 - `procedure/procedure-editing`: who may edit, switching on and off, the edit page.
 - `procedure/procedure-listing`: the staff list and its page.
 - `procedure/procedure-deletion`: deleting is always possible; a procedure with appointments is marked as deleted.
-- `procedure-group/procedure-groups`: the starter list of groups.
+- `procedure-group/procedure-groups`: the starter list of groups, with "Other" in every category.
 - `procedure-template/procedure-templates`: removed completely.
 - `category/category-listing`: the tree has two levels instead of three.
 - `employee/employees`: the active flag; creating through the API and a page.
@@ -60,8 +62,8 @@ Not in scope, each a separate task: generating shifts and the calendar, time off
 
 ## Impact
 
-- **Shared**: procedure, employee, catalog and business contracts; procedure and employee queries; new `Tabs`, `Switch` and `DurationInput` components.
-- **API**: procedure, employee and invite controllers; `ProcedureService`, `EmployeeService`, `BusinessAccessService`, `NotificationService` and the seed; one migration on the catalog, procedure and employee tables.
+- **Shared**: procedure, employee, catalog and business contracts; procedure, employee and suggestion queries; new `Tabs`, `Switch` and `DurationInput` components.
+- **API**: procedure, employee, invite and suggestion controllers; `ProcedureService`, `EmployeeService`, `BusinessAccessService`, `NotificationService` and the seed; one migration on the catalog, procedure and employee tables, with a new table `catalog_suggestions`.
 - **Web**: seven pages with localized routes, two cards on the business home page, a new section in the list of businesses, EN and UA messages.
 - **Dependencies**: none.
 - **Docs**: `docs/data-model.md`.
