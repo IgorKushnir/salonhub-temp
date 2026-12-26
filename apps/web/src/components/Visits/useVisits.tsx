@@ -16,14 +16,15 @@ import { useNow } from '@/lib/use-now';
 import { useVisitText } from '@/lib/visit-text';
 import type { KnownClient } from './ClientField';
 import { EditVisitDialog, NewVisitDialog } from './VisitDialog';
+import type { VisitStart } from './VisitForm';
 
 const RESULTS = ['COMPLETED', 'NO_SHOW', 'CANCELLED'] as const;
 export type VisitResult = (typeof RESULTS)[number];
 
 export interface Visits {
   open: (visit: Pick<StaffAppointment, 'id'>) => void;
-  /** Opens an empty form, or one with this client already chosen. */
-  create: (client?: KnownClient) => void;
+  /** Opens an empty form, or one that starts with this client or at this place of the calendar. */
+  create: (client?: KnownClient, start?: VisitStart) => void;
   /** The menu of a visit. */
   actions: (visit: StaffAppointment) => DropdownMenuItem[];
   /** Dialogs and messages. Render it once on the page. */
@@ -37,7 +38,11 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
   const text = useVisitText(business);
   const errorMessage = useErrorMessage();
   const now = useNow();
-  const [dialog, setDialog] = useState<{ id?: string; client?: KnownClient } | null>(null);
+  const [dialog, setDialog] = useState<{
+    id?: string;
+    client?: KnownClient;
+    start?: VisitStart;
+  } | null>(null);
   const [cancelling, setCancelling] = useState<StaffAppointment | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const change = useUpdateAppointmentStatusMutation(business.id);
@@ -93,7 +98,7 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
 
   return {
     open: ({ id }) => show({ id }),
-    create: (client) => show({ client }),
+    create: (client, start) => show({ client, start }),
     actions: (visit) => [
       {
         key: 'open',
@@ -129,6 +134,7 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
           <NewVisitDialog
             business={business}
             client={dialog.client}
+            initial={dialog.start}
             now={now}
             onClose={() => show(null)}
             onSaved={() => saved(t('created'))}

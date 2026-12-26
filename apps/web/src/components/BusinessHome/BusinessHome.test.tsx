@@ -84,8 +84,9 @@ describe('BusinessHome', () => {
     expect(card(/^Employees/)).toHaveAttribute('href', `/businesses/${business.id}/employees`);
   });
 
-  it('shows an employee only visits, procedures and employees', async () => {
+  it('shows an employee only the calendar, visits, procedures and employees', async () => {
     await open({ ...business, my_role: 'EMPLOYEE' });
+    expect(card(/^Calendar/)).toHaveAttribute('href', `/businesses/${business.id}/calendar`);
     expect(card(/^Visits/)).toHaveAttribute('href', `/businesses/${business.id}/appointments`);
     expect(card(/^Procedures/)).toBeVisible();
     expect(card(/^Employees/)).toBeVisible();
@@ -104,6 +105,7 @@ describe('BusinessHome', () => {
   it('shows a manager every card, but no deletion', async () => {
     await open({ ...business, my_role: 'MANAGER' });
     for (const name of [
+      /^Calendar/,
       /^Visits/,
       /^Procedures/,
       /^Employees/,

@@ -4,7 +4,7 @@ Order: 1 → 2 → 3. The changes `add-business-management`, `add-procedure-empl
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: visits of a period
+- [x] 1.1 Shared and backend: visits of a period
   - **Description:** The endpoint that returns all visits of up to seven dates for the calendar. See design section 1.
   - **Required changes:**
     - `schemas/appointment.ts`: `CalendarQuerySchema`. DTO in the appointment module.
@@ -19,7 +19,7 @@ Order: 1 → 2 → 3. The changes `add-business-management`, `add-procedure-empl
 
 ## 2. Frontend
 
-- [ ] 2.1 Shared and frontend: calendar page
+- [x] 2.1 Shared and frontend: calendar page
   - **Description:** The rules, components and page for the day and week views, and booking from the grid, laid out like the reference with SalonHub tokens. See design sections 2 to 6.
   - **Required changes:**
     - `rules/calendar.ts`: `workingPeriods`, `placeVisits`, `visibleHours`. `utils/timezone.ts`: `instantToLocal`.

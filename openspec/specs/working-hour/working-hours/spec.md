@@ -16,6 +16,7 @@ Related parts:
 - [Business home page](../../business/business-home/spec.md)
 - [Business editing and access](../../business/business-editing/spec.md)
 - [Availability](../../shift/shift-availability/spec.md)
+- [Calendar](../../calendar/calendar-view/spec.md)
 
 ### Technical details
 

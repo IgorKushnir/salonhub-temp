@@ -1,13 +1,15 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api';
 import { ApiProvider } from './api-provider';
 import {
   useAppointmentQuery,
   useAppointmentsQuery,
+  CALENDAR_REFRESH_MS,
   useBusyTimesQuery,
+  useCalendarQuery,
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,
   useUpdateAppointmentStatusMutation,
@@ -23,6 +25,7 @@ import { queryKeys } from './keys';
 
 const LISTS = {
   visits: queryKeys.appointmentList('b', {}),
+  calendar: queryKeys.calendar('b', {}),
   busy: queryKeys.busyTimesOf('b', 'e', '2026-01-06'),
   clients: queryKeys.clientList('b', ''),
 };
@@ -116,6 +119,75 @@ describe('busy times', () => {
   });
 });
 
+describe('the calendar', () => {
+  const dates = { from: '2026-03-02', to: '2026-03-08' };
+  afterEach(() => {
+    focusManager.setFocused(undefined);
+    vi.useRealTimers();
+  });
+
+  it('loads all visits of the dates', async () => {
+    const get = vi.fn().mockResolvedValue([{ id: 'x' }]);
+    const query = { ...dates, employee_id: 'e' };
+    const { result } = setup(() => useCalendarQuery('b', query), { get });
+    await waitFor(() => expect(result.current.data).toEqual([{ id: 'x' }]));
+    expect(get).toHaveBeenCalledExactlyOnceWith('/businesses/b/appointments/calendar', {
+      params: query,
+    });
+  });
+
+  it('loads them again after five minutes, not earlier', async () => {
+    vi.useFakeTimers();
+    const get = vi.fn().mockResolvedValue([]);
+    setup(() => useCalendarQuery('b', dates), { get });
+    await act(() => vi.advanceTimersByTimeAsync(CALENDAR_REFRESH_MS - 1000));
+    expect(get).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits while the page is hidden and loads them at once when the user returns', async () => {
+    vi.useFakeTimers();
+    const get = vi.fn().mockResolvedValue([]);
+    setup(() => useCalendarQuery('b', dates), { get });
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    act(() => focusManager.setFocused(false));
+    await act(() => vi.advanceTimersByTimeAsync(2 * CALENDAR_REFRESH_MS));
+    expect(get).toHaveBeenCalledTimes(1);
+    act(() => focusManager.setFocused(true));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads them again when the user comes back to a period, however recent it is', async () => {
+    let day = dates.from;
+    const get = vi.fn().mockResolvedValue([]);
+    const { queryClient, rerender } = setup(() => useCalendarQuery('b', { from: day, to: day }), {
+      get,
+    });
+    // As in the web app, where other data is kept for a while without a request.
+    queryClient.setDefaultOptions({ queries: { staleTime: 60_000 } });
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    day = dates.to;
+    rerender();
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    day = dates.from;
+    rerender();
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  });
+
+  it('shows nothing of the previous period while the next one loads', async () => {
+    let from = dates.from;
+    const get = vi.fn().mockResolvedValueOnce([{ id: 'x' }]);
+    const { result, rerender } = setup(() => useCalendarQuery('b', { from, to: from }), { get });
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    get.mockReturnValue(new Promise(() => {}));
+    from = dates.to;
+    rerender();
+    expect(result.current.data).toBeUndefined();
+  });
+});
+
 describe('changes of a visit', () => {
   const visit = { id: 'x', status: 'SCHEDULED' };
   it.each([
@@ -136,7 +208,7 @@ describe('changes of a visit', () => {
       const { result, outdated, queryClient } = setup(hook as unknown as Hook, { [method]: send });
       await act(() => result.current.mutateAsync(input));
       expect(send).toHaveBeenCalledExactlyOnceWith(url, body);
-      expect(outdated()).toEqual(['visits', 'busy', 'clients']);
+      expect(outdated()).toEqual(['visits', 'calendar', 'busy', 'clients']);
       expect(queryClient.getQueryData(queryKeys.appointment('b', 'x'))).toEqual(visit);
     },
   );
@@ -145,7 +217,7 @@ describe('changes of a visit', () => {
     const post = vi.fn().mockRejectedValue(new Error('taken'));
     const { result, outdated } = setup(() => useCreateAppointmentMutation('b'), { post });
     await act(() => expect(result.current.mutateAsync({} as never)).rejects.toThrow('taken'));
-    expect(outdated()).toEqual(['visits', 'busy', 'clients']);
+    expect(outdated()).toEqual(['visits', 'calendar', 'busy', 'clients']);
   });
 });
 
@@ -171,7 +243,7 @@ describe('changes of a client', () => {
       first_name: 'New',
       visits: { total: 3 },
     });
-    expect(outdated()).toEqual(['visits', 'clients']);
+    expect(outdated()).toEqual(['visits', 'calendar', 'clients']);
   });
 
   it('deleting does not ask for the deleted one again', async () => {

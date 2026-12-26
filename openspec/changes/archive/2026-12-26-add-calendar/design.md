@@ -56,7 +56,7 @@ New `rules/calendar.ts`, pure functions without React:
 
 - `workingPeriods`: the periods of an employee on a date, as described in the `calendar-view` spec.
 - `placeVisits(visits, dates, timezone)`: splits each visit by local date into parts with start and end in minutes, and the pause as a separate part. The start is the local time, the end is start plus real duration, cut at 24:00. This keeps the height right when clocks change. A part on a following day starts at 00:00.
-- `visibleHours(periods, parts)`: the range of full hours, at least one hour and at most 0 to 24.
+- `visibleHours(periods, parts)`: the range of full hours, at least one hour and at most 0 to 24. Without any period, 09:00–19:00 takes the place of the working time: the visits alone could leave a grid of one hour, with nothing to click.
 
 `utils/timezone.ts` gets `instantToLocal(instant, timezone)` → `{ date, time }`. Today and the current time of the business come from it, never from `todayISO()`.
 
@@ -97,7 +97,7 @@ The dialog gets an optional `initial` (`employee_id`, `date`, `time`). `time` is
 
 The clicked quarter always matches an option, because `startTimes` uses the same steps of 15 minutes.
 
-After a change the calendar stays on its period. The message after saving already names the date and time.
+After a change the calendar stays on its period. The message after saving is the one of the visits page and does not name the date.
 
 ## Risks / Trade-offs
 

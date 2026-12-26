@@ -15,6 +15,9 @@ export const queryKeys = {
   appointments: (business_id: string) => ['businesses', business_id, 'appointments'] as const,
   appointmentList: (business_id: string, filters: object) =>
     ['businesses', business_id, 'appointments', 'list', filters] as const,
+  /** Below `appointments`, so that every change of a visit also reaches the calendar. */
+  calendar: (business_id: string, query: object) =>
+    ['businesses', business_id, 'appointments', 'calendar', query] as const,
   appointment: (business_id: string, id: string) =>
     ['businesses', business_id, 'appointments', 'one', id] as const,
   busyTimes: (business_id: string) => ['businesses', business_id, 'busy-times'] as const,

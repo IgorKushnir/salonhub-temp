@@ -91,6 +91,10 @@ describe('internationalization', () => {
         },
       ],
       [
+        '/businesses/[business_id]/calendar',
+        { en: '/businesses/[business_id]/calendar', ua: '/biznesy/[business_id]/kalendar' },
+      ],
+      [
         '/businesses/[business_id]/appointments',
         { en: '/businesses/[business_id]/appointments', ua: '/biznesy/[business_id]/vizyty' },
       ],

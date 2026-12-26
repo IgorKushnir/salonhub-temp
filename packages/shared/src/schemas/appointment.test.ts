@@ -4,6 +4,7 @@ import { expectValid, ID, ID2, issues, NOW } from '../test/helpers';
 import {
   AppointmentQuerySchema,
   AppointmentSchema,
+  CalendarQuerySchema,
   ClientAppointmentSchema,
   CreateManualAppointmentSchema,
   UpdateAppointmentSchema,
@@ -197,6 +198,26 @@ describe('visit filters', () => {
     expect(issues(AppointmentQuerySchema, { sort: 'name' })).toEqual(['sort']);
     expect(issues(AppointmentQuerySchema, { scope: 'now' })).toEqual(['scope']);
     expect(issues(AppointmentQuerySchema, { colour: 'red' })).toEqual(['']);
+  });
+});
+
+describe('dates of the calendar', () => {
+  const from = '2026-12-28';
+  it('are 1 to 7 days, both ends included', () => {
+    expectValid(CalendarQuerySchema, { from, to: from });
+    expectValid(CalendarQuerySchema, { from, to: '2027-01-03', employee_id: ID });
+    expect(issues(CalendarQuerySchema, { from, to: '2027-01-04' })).toEqual(['to']);
+    expect(issues(CalendarQuerySchema, { from, to: '2026-12-27' })).toEqual(['to']);
+  });
+  it('are real dates of a reasonable year', () => {
+    expect(issues(CalendarQuerySchema, { from: '2026-02-31', to: '2026-02-31' })).toContain('from');
+    expect(issues(CalendarQuerySchema, { from: '9999-12-31', to: '9999-12-31' })).toContain('to');
+    expect(issues(CalendarQuerySchema, { from })).toEqual(['to']);
+  });
+  it('take one employee', () => {
+    expect(issues(CalendarQuerySchema, { from, to: from, employee_id: 'x' })).toEqual([
+      'employee_id',
+    ]);
   });
 });
 

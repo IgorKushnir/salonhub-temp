@@ -15,6 +15,7 @@ Related parts:
 - [Appointment creation](../appointments/spec.md)
 - [Appointment editing](../appointment-editing/spec.md)
 - [Appointment status changes](../appointment-status-changes/spec.md)
+- [Calendar](../../calendar/calendar-view/spec.md)
 - [Client details](../../client/client-preview/spec.md)
 
 ### Technical details

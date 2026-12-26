@@ -246,7 +246,9 @@
     "clients_hint": "Contacts, visits and notes",
     "booking_settings": "Booking settings",
     "booking_limits": "Not later than {lead} before a visit. {horizon}",
-    "booking_no_lead": "At any time before a visit. {horizon}"
+    "booking_no_lead": "At any time before a visit. {horizon}",
+    "calendar": "Calendar",
+    "calendar_hint": "Visits by day and week"
   },
   "business_info": {
     "title": "Business info",
@@ -470,6 +472,28 @@
     "join": "Join",
     "not_valid": "This link is not valid. Ask the business for a new one."
   },
+  "calendar": {
+    "title": "Calendar",
+    "create": "New visit",
+    "previous_day": "Previous day",
+    "next_day": "Next day",
+    "previous_week": "Previous week",
+    "next_week": "Next week",
+    "today": "Today",
+    "view": "View",
+    "day": "Day",
+    "week": "Week",
+    "employee": "Employee",
+    "all_employees": "All employees",
+    "open_week": "{name}: open the week",
+    "day_off": "Day off",
+    "loading": "Loading the visits",
+    "load_failed": "Could not load the visits",
+    "outdated": "Could not refresh the visits. They may be out of date.",
+    "nobody": "There is nobody to show: no active employee performs a procedure.",
+    "to_procedures": "Go to procedures",
+    "to_employees": "Go to employees"
+  },
   "appointments": {
     "title": "Visits",
     "create": "New visit",
@@ -581,7 +605,8 @@
     "discard_text": "The changes will be lost.",
     "discard": "Close",
     "stay": "Continue editing",
-    "save_first": "Save or undo the changes to use these actions"
+    "save_first": "Save or undo the changes to use these actions",
+    "wish_taken": "{time} is not free for this procedure. Choose another time"
   },
   "clients": {
     "title": "Clients",

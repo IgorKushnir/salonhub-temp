@@ -37,6 +37,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
   const manages = my_role !== 'EMPLOYEE';
   const card = (
     section:
+      | 'calendar'
       | 'appointments'
       | 'clients'
       | 'procedures'
@@ -45,7 +46,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'location'
       | 'working_hours'
       | 'booking_settings',
-    pathname: `/businesses/[business_id]/${'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings'}`,
+    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -73,6 +74,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       <Switcher business={business} />
       <Status status={business.status} />
       <div className="flex flex-col gap-4">
+        {card('calendar', '/businesses/[business_id]/calendar', t('calendar_hint'))}
         {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
         {manages ? card('clients', '/businesses/[business_id]/clients', t('clients_hint')) : null}
         {card(

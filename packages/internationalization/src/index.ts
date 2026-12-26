@@ -67,6 +67,10 @@ export const routing = defineRouting({
       en: '/businesses/[business_id]/employees/[employee_id]',
       ua: '/biznesy/[business_id]/pratsivnyky/[employee_id]',
     },
+    '/businesses/[business_id]/calendar': {
+      en: '/businesses/[business_id]/calendar',
+      ua: '/biznesy/[business_id]/kalendar',
+    },
     '/businesses/[business_id]/appointments': {
       en: '/businesses/[business_id]/appointments',
       ua: '/biznesy/[business_id]/vizyty',

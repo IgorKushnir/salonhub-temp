@@ -11,6 +11,7 @@ import type {
   AppointmentQueryInput,
   AppointmentStatus,
   BusyTime,
+  CalendarQueryInput,
   CreateManualAppointmentInput,
   StaffAppointment,
   UpdateAppointmentInput,
@@ -34,6 +35,28 @@ export function useAppointmentsQuery(business_id: string, filters: AppointmentFi
       }),
     ...PAGES,
     placeholderData: keepPreviousData,
+  });
+}
+
+export const CALENDAR_REFRESH_MS = 5 * 60_000;
+
+/**
+ * All visits of up to seven dates, for the calendar. It stays open all day while others change
+ * visits, so it loads them again by itself and whenever the user returns to the page. The visits of
+ * one period never stand in for those of another.
+ */
+export function useCalendarQuery(business_id: string, query: CalendarQueryInput) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.calendar(business_id, query),
+    queryFn: () =>
+      api.get<StaffAppointment[]>(`/businesses/${business_id}/appointments/calendar`, {
+        params: query,
+      }),
+    // Also after a short visit to another page or period.
+    staleTime: 0,
+    refetchInterval: CALENDAR_REFRESH_MS,
+    refetchOnWindowFocus: 'always',
   });
 }
 

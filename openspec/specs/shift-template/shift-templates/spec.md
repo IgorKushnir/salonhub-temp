@@ -16,6 +16,7 @@ Related parts:
 - [Employee creation](../../employee/employees/spec.md)
 - [Employee editing and permissions](../../employee/employee-editing/spec.md)
 - [Working hours of the business](../../working-hour/working-hours/spec.md)
+- [Calendar](../../calendar/calendar-view/spec.md)
 
 ### Technical details
 
