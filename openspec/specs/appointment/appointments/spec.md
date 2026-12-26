@@ -18,6 +18,7 @@ Related parts:
 - [Appointment listing](../appointment-listing/spec.md)
 - [Appointment editing](../appointment-editing/spec.md)
 - [Appointment status changes](../appointment-status-changes/spec.md)
+- [Booking from the calendar](../../calendar/calendar-booking/spec.md)
 - [Availability](../../shift/shift-availability/spec.md)
 - [Client records](../../client/clients/spec.md)
 - [Reminder scheduling](../../notification/notification-scheduling/spec.md)

@@ -23,6 +23,17 @@ export function refineInstants(
   }
 }
 
+/** An inclusive range of 1 to `max` dates. */
+export const refineDays =
+  (max: number) => (range: { from: string; to: string }, ctx: z.RefinementCtx) => {
+    const days = (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 + 1;
+    if (days < 1) {
+      ctx.addIssue({ code: 'custom', path: ['to'], message: 'Must not be before from' });
+    } else if (days > max) {
+      ctx.addIssue({ code: 'custom', path: ['to'], message: `At most ${max} days` });
+    }
+  };
+
 const shift = { date: DateSchema, start: TimeSchema, end: TimeSchema };
 
 export const ShiftSchema = z
@@ -81,14 +92,7 @@ export const MAX_GENERATE_DAYS = 366;
 /** Inclusive date range. */
 export const GenerateShiftsSchema = z
   .strictObject({ employee_id: UuidSchema, from: DateSchema, to: DateSchema })
-  .superRefine((range, ctx) => {
-    const days = (Date.parse(range.to) - Date.parse(range.from)) / 86_400_000 + 1;
-    if (days < 1) {
-      ctx.addIssue({ code: 'custom', path: ['to'], message: 'Must not be before from' });
-    } else if (days > MAX_GENERATE_DAYS) {
-      ctx.addIssue({ code: 'custom', path: ['to'], message: `At most ${MAX_GENERATE_DAYS} days` });
-    }
-  });
+  .superRefine(refineDays(MAX_GENERATE_DAYS));
 export type GenerateShiftsInput = z.input<typeof GenerateShiftsSchema>;
 
 export const TIME_OFF_TYPES = ['VACATION', 'SICK', 'OTHER'] as const;

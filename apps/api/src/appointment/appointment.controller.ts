@@ -8,6 +8,7 @@ import {
   AppointmentQueryDto,
   type BusyTimeDto,
   BusyTimesQueryDto,
+  CalendarQueryDto,
   CreateManualAppointmentDto,
   type StaffAppointmentDto,
   UpdateAppointmentDto,
@@ -36,6 +37,16 @@ export class AppointmentController {
     @Body() dto: CreateManualAppointmentDto,
   ): Promise<StaffAppointmentDto> {
     return this.appointments.create(user_id, business_id, dto);
+  }
+
+  /** Above `appointments/:id`, which would otherwise take `calendar` for an id. */
+  @Get('appointments/calendar')
+  calendar(
+    @CurrentUser() { user_id }: Auth,
+    @Param() { business_id }: BusinessParamsDto,
+    @Query() query: CalendarQueryDto,
+  ): Promise<StaffAppointmentDto[]> {
+    return this.appointments.calendar(user_id, business_id, query);
   }
 
   @Get('appointments/:id')

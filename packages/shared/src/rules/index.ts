@@ -1,6 +1,7 @@
 // Pure domain rules shared by web, mobile and the API.
 export * from './appointment';
 export * from './business';
+export * from './calendar';
 export * from './catalog';
 export * from './employee';
 export * from './identity';

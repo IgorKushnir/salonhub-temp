@@ -3,6 +3,7 @@ import {
   AppointmentSchema,
   BusyTimeSchema,
   BusyTimesQuerySchema,
+  CalendarQuerySchema,
   ClientAppointmentSchema,
   CreateManualAppointmentSchema,
   CreateOnlineAppointmentSchema,
@@ -18,6 +19,7 @@ export class CreateManualAppointmentDto extends createZodDto(CreateManualAppoint
 export class UpdateAppointmentDto extends createZodDto(UpdateAppointmentSchema) {}
 export class UpdateAppointmentStatusDto extends createZodDto(UpdateAppointmentStatusSchema) {}
 export class AppointmentQueryDto extends createZodDto(AppointmentQuerySchema) {}
+export class CalendarQueryDto extends createZodDto(CalendarQuerySchema) {}
 export class BusyTimesQueryDto extends createZodDto(BusyTimesQuerySchema) {}
 
 // Responses

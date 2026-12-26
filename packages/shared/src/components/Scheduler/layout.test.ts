@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinutes, layoutEvents, toMinutes } from './layout';
-
-describe('time helpers', () => {
-  it('converts between HH:mm and minutes', () => {
-    expect(toMinutes('09:30')).toBe(570);
-    expect(formatMinutes(570)).toBe('09:30');
-    expect(formatMinutes(0)).toBe('00:00');
-  });
-});
+import { layoutEvents } from './layout';
 
 describe('layoutEvents', () => {
   const at = (start: number, end: number) => ({ start, end });

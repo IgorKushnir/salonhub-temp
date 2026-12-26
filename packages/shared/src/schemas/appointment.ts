@@ -14,7 +14,7 @@ import {
   UuidSchema,
 } from './common';
 import { BufferSchema, DurationSchema } from './procedure';
-import { refineInstants } from './schedule';
+import { refineDays, refineInstants } from './schedule';
 
 export const APPOINTMENT_STATUSES = ['SCHEDULED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'] as const;
 export const AppointmentStatusSchema = z.enum(APPOINTMENT_STATUSES);
@@ -239,6 +239,24 @@ export const AppointmentQuerySchema = PaginationSchema.extend({
 });
 export type AppointmentQueryInput = z.input<typeof AppointmentQuerySchema>;
 export type AppointmentQuery = z.infer<typeof AppointmentQuerySchema>;
+
+export const MAX_CALENDAR_DAYS = 7;
+/** Years far away are refused, because dates next to them could not be written as `YYYY-MM-DD`. */
+export const CalendarDateSchema = DateSchema.refine(
+  (date) => date >= '1900-01-01' && date <= '2999-12-31',
+  'Must be between 1900 and 2999',
+);
+
+/** Local dates of the business, both inclusive. */
+export const CalendarQuerySchema = z
+  .strictObject({
+    from: CalendarDateSchema,
+    to: CalendarDateSchema,
+    employee_id: UuidSchema.optional(),
+  })
+  .superRefine(refineDays(MAX_CALENDAR_DAYS));
+export type CalendarQueryInput = z.input<typeof CalendarQuerySchema>;
+export type CalendarQuery = z.infer<typeof CalendarQuerySchema>;
 
 /** When an employee is busy, with the pause after the visit and without any data about clients. */
 export const BusyTimeSchema = z.object({

@@ -55,4 +55,57 @@ describe('CalendarToolbar', () => {
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
     expect(screen.getByText('Extra')).toBeInTheDocument();
   });
+
+  describe('with a date picker', () => {
+    const open = async () => {
+      const onChange = vi.fn();
+      render(
+        <>
+          <CalendarToolbar
+            {...base}
+            onPrev={() => {}}
+            onNext={() => {}}
+            onToday={() => {}}
+            datePicker={{
+              value: '2026-12-13',
+              onChange,
+              today: '2026-12-10',
+              prevLabel: 'Previous month',
+              nextLabel: 'Next month',
+            }}
+          />
+          <button type="button">After</button>
+        </>,
+      );
+      const title = screen.getByRole('button', { name: 'Sun, 13 December' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await userEvent.click(title);
+      return { onChange, title };
+    };
+
+    it('opens it from the title and closes it after a choice', async () => {
+      const { onChange, title } = await open();
+      expect(title).toHaveAttribute('aria-expanded', 'true');
+      const day = (name: string) => screen.getByRole('button', { name });
+      expect(day('Sunday, December 13, 2026')).toHaveAttribute('aria-pressed', 'true');
+      expect(day('Thursday, December 10, 2026')).toHaveAttribute('aria-current', 'date');
+      await userEvent.click(day('Friday, December 18, 2026'));
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('2026-12-18');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(title).toHaveFocus();
+    });
+
+    it('can be used and left with the keyboard', async () => {
+      const { title } = await open();
+      await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'Previous month' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(title).toHaveFocus();
+      await userEvent.click(title);
+      screen.getByRole('button', { name: 'Thursday, January 7, 2027' }).focus();
+      while (screen.queryByRole('dialog')) await userEvent.tab();
+      expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    });
+  });
 });

@@ -602,3 +602,155 @@ describe('busy times', () => {
     expect((await manager.get(`${url}/employees/${employee.id}/busy-times`)).status).toBe(400);
   });
 });
+
+describe('the calendar', () => {
+  async function calendar(values: object = {}) {
+    const base = await booking();
+    if (Object.keys(values).length) {
+      await api.db.manager.update(Business, base.business.id, values);
+    }
+    const load = async (
+      query: string,
+      by: { get: (url: string) => Promise<unknown> } = base.manager,
+    ) => {
+      const response = (await by.get(`${base.url}/appointments/calendar?${query}`)) as {
+        status: number;
+        body: StaffAppointment[];
+      };
+      expect(response.status).toBe(200);
+      return response.body;
+    };
+    /** Ids of the visits on these dates. */
+    const on = async (from: string, to = from) =>
+      (await load(`from=${from}&to=${to}`)).map(({ id }) => id);
+    return { ...base, load, on };
+  }
+
+  it('returns the visits of one employee in seven dates, by start', async () => {
+    const { visit, load, employee, colleague } = await calendar();
+    const noShow = await visit('2026-03-08T10:00:00Z', { status: 'NO_SHOW' });
+    const scheduled = await visit('2026-03-02T10:00:00Z');
+    const completed = await visit('2026-03-04T10:00:00Z', { status: 'COMPLETED' });
+    await visit('2026-03-03T10:00:00Z', { status: 'CANCELLED' });
+    await visit('2026-03-03T10:00:00Z', { employee_id: colleague.employee_id });
+    await visit('2026-03-09T10:00:00Z');
+    const week = 'from=2026-03-02&to=2026-03-08';
+    const visits = await load(`${week}&employee_id=${employee.id}`);
+    expect(visits.map(({ id }) => id)).toEqual([scheduled.id, completed.id, noShow.id]);
+    expect(visits.map((one) => StaffAppointmentSchema.parse(one))).toEqual(visits);
+    expect(await load(week)).toHaveLength(4);
+  });
+
+  it('includes a visit across midnight on both dates', async () => {
+    const { visit, on } = await calendar();
+    // 23:30 to 00:30 in Kyiv, with a pause until 00:40.
+    const { id } = await visit('2026-03-02T21:30:00Z');
+    expect(await on('2026-03-01')).toEqual([]);
+    expect(await on('2026-03-02')).toEqual([id]);
+    expect(await on('2026-03-03')).toEqual([id]);
+    expect(await on('2026-03-04')).toEqual([]);
+  });
+
+  it('excludes what only touches the boundary', async () => {
+    const { visit, on } = await calendar();
+    // With its pause it ends at 00:00 of 2 March in Kyiv, and the other one starts at 00:00 of 3 March.
+    await visit('2026-03-01T20:50:00Z');
+    await visit('2026-03-02T22:00:00Z');
+    expect(await on('2026-03-02')).toEqual([]);
+  });
+
+  it('includes the longest visit with the longest pause on every date it touches', async () => {
+    const { visit, on } = await calendar();
+    // 12:00 of 2 March to 12:00 of 4 March in Kyiv.
+    const { id } = await visit('2026-03-02T10:00:00Z', {
+      duration_min: 1440,
+      buffer_after_min: 1440,
+      ends_at: new Date('2026-03-03T10:00:00Z'),
+      buffer_end_at: new Date('2026-03-04T10:00:00Z'),
+    });
+    expect(await on('2026-03-01')).toEqual([]);
+    for (const date of ['2026-03-02', '2026-03-03', '2026-03-04']) {
+      expect(await on(date)).toEqual([id]);
+    }
+    expect(await on('2026-03-05')).toEqual([]);
+  });
+
+  it.each([
+    // Kyiv is at +2 in winter and at +3 in summer.
+    ['forward', '2026-03-27', '2026-03-31', '2026-03-26T22:00:00Z', '2026-03-31T20:45:00Z'],
+    ['back', '2026-10-23', '2026-10-27', '2026-10-22T21:00:00Z', '2026-10-27T21:45:00Z'],
+  ])('keeps the first and last dates whole when clocks go %s', async (_, from, to, first, last) => {
+    const { visit, on } = await calendar();
+    const beginning = await visit(first);
+    const end = await visit(last);
+    expect(await on(from, to)).toEqual([beginning.id, end.id]);
+    expect(await on(from)).toEqual([beginning.id]);
+    expect(await on(to)).toEqual([end.id]);
+  });
+
+  it('uses the time zone of the business', async () => {
+    const { visit, on } = await calendar({ timezone: 'America/New_York' });
+    // 22:00 of 2 March in New York.
+    const { id } = await visit('2026-03-03T03:00:00Z');
+    expect(await on('2026-03-02')).toEqual([id]);
+    expect(await on('2026-03-03')).toEqual([]);
+  });
+
+  it('has no pages', async () => {
+    const { on, business, employee, procedure, client } = await calendar();
+    const start = Date.parse('2026-03-01T22:00:00Z');
+    const rows = Array.from({ length: 300 }, (_, i) => {
+      const at = (minutes: number) => new Date(start + (i * 30 + minutes) * 60_000);
+      return {
+        business_id: business.id,
+        employee_id: employee.id,
+        procedure_id: procedure.id,
+        client_id: client.id,
+        starts_at: at(0),
+        ends_at: at(20),
+        buffer_end_at: at(20),
+        duration_min: 20,
+        buffer_after_min: 0,
+        price: 0,
+        currency: 'UAH' as const,
+        source: 'MANUAL' as const,
+        created_by: business.owner_id,
+      };
+    });
+    await api.db.manager.insert(Appointment, rows);
+    expect(await on('2026-03-02', '2026-03-08')).toHaveLength(300);
+  });
+
+  it('contains nothing of another business', async () => {
+    const { visit, on, load } = await calendar();
+    const other = await calendar();
+    const own = await visit('2026-03-02T10:00:00Z');
+    await other.visit('2026-03-02T10:00:00Z');
+    expect(await on('2026-03-02')).toEqual([own.id]);
+    const query = `from=2026-03-02&to=2026-03-02&employee_id=${other.employee.id}`;
+    expect(await load(query)).toEqual([]);
+  });
+
+  it('shows an employee only their own visits', async () => {
+    const { visit, load, employee, colleague } = await calendar();
+    await visit('2026-03-02T10:00:00Z');
+    const own = await visit('2026-03-02T10:00:00Z', { employee_id: colleague.employee_id });
+    const date = 'from=2026-03-02&to=2026-03-02';
+    const found = await load(date, colleague);
+    expect(found.map(({ id }) => id)).toEqual([own.id]);
+    expect(await load(`${date}&employee_id=${employee.id}`, colleague)).toEqual([]);
+  });
+
+  it.each([
+    '',
+    'from=2026-03-02',
+    'from=2026-03-03&to=2026-03-02',
+    'from=2026-03-02&to=2026-03-09',
+    'from=2026-02-31&to=2026-03-02',
+    'from=9999-12-31&to=9999-12-31',
+    'from=2026-03-02&to=2026-03-02&employee_id=x',
+  ])('refuses the period "%s"', async (query) => {
+    const { manager, url } = await calendar();
+    expect((await manager.get(`${url}/appointments/calendar?${query}`)).status).toBe(400);
+  });
+});

@@ -21,6 +21,7 @@ Related parts:
 - [Location editing](../../location/location-editing/spec.md)
 - [Working hours](../../working-hour/working-hours/spec.md)
 - [Visits](../../appointment/appointment-listing/spec.md)
+- [Calendar](../../calendar/calendar-view/spec.md)
 - [Clients](../../client/client-listing/spec.md)
 - [Booking settings](../booking-settings/spec.md)
 

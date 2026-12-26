@@ -37,6 +37,7 @@ import { type Actor, assertCanManage, assertCanManageSchedule } from '../employe
 import { NotificationService } from '../notification/notification.service';
 import type {
   AppointmentQueryDto,
+  CalendarQueryDto,
   CreateManualAppointmentDto,
   UpdateAppointmentDto,
 } from './dto/appointment.dto';
@@ -50,6 +51,8 @@ const SORTS: Record<AppointmentSort, [column: string, direction: 'ASC' | 'DESC']
   'price-asc': ['appointment.price', 'ASC'],
   'price-desc': ['appointment.price', 'DESC'],
 };
+/** A visit takes at most 24 hours, and so does the pause after it. */
+const LONGEST_VISIT_MS = 48 * 60 * 60_000;
 const UPCOMING = `appointment.status = 'SCHEDULED' AND appointment.starts_at > :now`;
 
 /**
@@ -89,6 +92,35 @@ export class AppointmentService {
       .offset((page - 1) * page_size)
       .getManyAndCount();
     return { items: items.map(toView), total, page, page_size };
+  }
+
+  /** All visits that touch the local dates, with their pauses, except cancelled ones. */
+  async calendar(
+    user_id: string,
+    business_id: string,
+    { from, to, employee_id }: CalendarQueryDto,
+  ): Promise<StaffAppointment[]> {
+    const { manager } = this.dataSource;
+    const actor = await this.access.actor(user_id, business_id);
+    const { timezone } = await manager.findOneByOrFail(Business, { id: business_id });
+    const start = localTimeToInstant(from, '00:00', timezone);
+    const end = localTimeToInstant(addDays(to, 1), '00:00', timezone);
+    const found = this.withNames(manager, business_id, actor)
+      .andWhere(`appointment.status <> 'CANCELLED'`)
+      .andWhere('appointment.starts_at < :end AND appointment.buffer_end_at > :start', {
+        start,
+        end,
+      })
+      // Changes nothing in the result, but lets the index on the start limit the rows.
+      .andWhere('appointment.starts_at > :earliest', {
+        earliest: new Date(start.getTime() - LONGEST_VISIT_MS),
+      });
+    if (employee_id) found.andWhere({ employee_id });
+    const visits = await found
+      .orderBy('appointment.starts_at')
+      .addOrderBy('appointment.id')
+      .getMany();
+    return visits.map(toView);
   }
 
   async get(user_id: string, business_id: string, id: string): Promise<StaffAppointment> {

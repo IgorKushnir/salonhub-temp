@@ -113,6 +113,7 @@ describe('access to the visits', () => {
   const endpoints: [Method, string, object | undefined, number, number, number][] = [
     ['get', '/appointments', undefined, 200, 200, 200],
     ['post', '/appointments', { new_client: { first_name: 'Ira' } }, 201, 201, 403],
+    ['get', '/appointments/calendar?from=2026-03-02&to=2026-03-08', undefined, 200, 200, 200],
     ['get', '/appointments/:visit', undefined, 200, 200, 404],
     ['patch', '/appointments/:visit', { comment: 'x' }, 200, 200, 404],
     ['patch', '/appointments/:visit/status', { status: 'CANCELLED' }, 200, 200, 404],

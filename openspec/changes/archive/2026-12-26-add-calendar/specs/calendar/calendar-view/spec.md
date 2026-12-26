@@ -46,7 +46,7 @@ Working time of an employee on a date:
 Visible hours:
 
 - `Range`: from the earliest start to the latest end of the working time and visits on the page, in full hours.
-- `Nothing to go by`: 09:00 to 19:00.
+- `No working time on the page`: 09:00 to 19:00 takes its place, also when there are visits, so that there are always gaps to click.
 
 ## ADDED Requirements
 
@@ -167,6 +167,10 @@ The web app SHALL shade the time outside the working time of each column and nam
 #### Scenario: No hours saved
 - **WHEN** neither the business nor the employee has saved hours and there are no visits
 - **THEN** the grid shows 09:00 to 19:00 without shading
+
+#### Scenario: Visits without working time
+- **WHEN** there is no working time on the page, and the only visit is from 20:00 to 21:00
+- **THEN** the grid shows 09:00 to 21:00
 
 ### Requirement: Current time
 The web app SHALL mark the current time with a line on today, and move it while the page is open.

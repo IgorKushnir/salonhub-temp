@@ -40,6 +40,14 @@ import { fullName, useVisitText } from '@/lib/visit-text';
 import { ClientField, type KnownClient } from './ClientField';
 import { Details } from './VisitDetails';
 
+/** Where in the calendar a new visit was started. */
+export interface VisitStart {
+  employee_id?: string;
+  date?: string;
+  /** `HH:mm`. Only a wish: whether it is free is known once a procedure is chosen. */
+  time?: string;
+}
+
 export interface VisitFormProps {
   business: OwnedBusinessDetails;
   procedures: StaffProcedure[];
@@ -49,6 +57,8 @@ export interface VisitFormProps {
   visit?: StaffAppointment;
   /** Client of a new visit. */
   client?: KnownClient;
+  /** Starting values of a new visit. */
+  initial?: VisitStart;
   now: Date;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
@@ -77,6 +87,7 @@ export function VisitForm({
   user_id,
   visit,
   client,
+  initial,
   now,
   onDirtyChange,
   onSaved,
@@ -101,11 +112,18 @@ export function VisitForm({
   );
   const own = saved && instantToLocal(saved.starts_at, business.timezone);
   const [start] = useState(() => ({
-    date: own?.date ?? instantToLocal(now, business.timezone).date,
+    date: own?.date ?? initial?.date ?? instantToLocal(now, business.timezone).date,
     time: own?.time ?? '',
   }));
   const [{ date, time }, setDay] = useState(start);
+  // Kept until the user chooses a time, also while another date or employee is tried.
+  const [wish, setWish] = useState(saved ? undefined : initial?.time);
   const [dateInvalid, setDateInvalid] = useState(false);
+
+  const [first_employee] = useState(() => {
+    const wanted = bookable.find(({ id }) => id === initial?.employee_id);
+    return (wanted ?? (bookable.length === 1 ? bookable[0] : undefined))?.id ?? '';
+  });
 
   const form = useForm<VisitFormInput, unknown, VisitFormOutput>({
     resolver: zodResolver(VisitFormSchema),
@@ -114,7 +132,7 @@ export function VisitForm({
       first_name: '',
       last_name: '',
       phone: '',
-      employee_id: saved?.employee_id ?? (bookable.length === 1 ? bookable[0]!.id : ''),
+      employee_id: saved?.employee_id ?? first_employee,
       procedure_id: saved?.procedure_id ?? '',
       starts_at: saved ? iso(saved.starts_at) : '',
       comment: saved?.comment ?? '',
@@ -189,6 +207,14 @@ export function VisitForm({
         })
       : undefined;
   const isFree = !starts_at || !times || times.some((option) => option.starts_at === starts_at);
+
+  /** The start at the wished time: empty when it is not free, unknown while the times load. */
+  const wished =
+    wish && times ? (times.find((option) => option.time === wish)?.starts_at ?? '') : undefined;
+  useEffect(() => {
+    if (wished === undefined) return;
+    setValue('starts_at', wished, { shouldValidate: isSubmitted, shouldDirty: true });
+  }, [wished, isSubmitted, setValue]);
 
   /** Keeps the time of day when the date changes. */
   const place = (next: { date: string; time: string }) => {
@@ -306,7 +332,10 @@ export function VisitForm({
         <DateInput
           label={t('date')}
           value={date}
-          onChange={(next) => place({ date: next, time })}
+          onChange={(next) => {
+            // The same date again changes nothing, and must not empty the time.
+            if (next !== date) place({ date: next, time });
+          }}
           onInvalidChange={setDateInvalid}
           error={dateInvalid || (isSubmitted && !date) ? tValidation('visit_date') : undefined}
           placeholder={tFields('date_placeholder')}
@@ -321,11 +350,17 @@ export function VisitForm({
           htmlFor="visit-time"
           label={t('time')}
           hint={ready ? undefined : t('time_hint')}
-          error={isFree ? fieldError('starts_at') : t('taken')}
+          error={
+            wish && wished === ''
+              ? t('wish_taken', { time: wish })
+              : isFree
+                ? fieldError('starts_at')
+                : t('taken')
+          }
         >
           <Select
             aria-label={t('time')}
-            placeholder={t('choose')}
+            placeholder={wish && !times ? wish : t('choose')}
             disabled={!ready}
             loading={!times}
             loadingLabel={t(busy.isError ? 'times_failed' : 'time_loading')}
@@ -340,11 +375,13 @@ export function VisitForm({
             }))}
             openAt={
               (isFree && starts_at) ||
+              (wish && times?.find((option) => option.time >= wish)?.starts_at) ||
               (times?.find((option) => !option.outside_hours && !option.past) ?? times?.[0])
                 ?.starts_at
             }
             value={starts_at || null}
             onChange={(instant) => {
+              setWish(undefined);
               setDay({ date, time: instantToLocal(instant, business.timezone).time });
               setValue('starts_at', instant, change);
             }}

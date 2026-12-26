@@ -15,7 +15,7 @@ import { useVisitText } from '@/lib/visit-text';
 import type { KnownClient } from './ClientField';
 import type { VisitResult } from './useVisits';
 import { VisitDetails } from './VisitDetails';
-import { VisitForm } from './VisitForm';
+import { VisitForm, type VisitStart } from './VisitForm';
 import { VisitStatus } from './VisitStatus';
 
 interface DialogProps {
@@ -27,9 +27,17 @@ interface DialogProps {
 
 export interface NewVisitDialogProps extends DialogProps {
   client?: KnownClient;
+  initial?: VisitStart;
 }
 
-export function NewVisitDialog({ business, client, now, onClose, onSaved }: NewVisitDialogProps) {
+export function NewVisitDialog({
+  business,
+  client,
+  initial,
+  now,
+  onClose,
+  onSaved,
+}: NewVisitDialogProps) {
   const t = useTranslations('visit');
   return (
     <Shell title={t('new_title')} onClose={onClose}>
@@ -40,6 +48,7 @@ export function NewVisitDialog({ business, client, now, onClose, onSaved }: NewV
               {...records}
               business={business}
               client={client}
+              initial={initial}
               now={now}
               onDirtyChange={onDirtyChange}
               onSaved={onSaved}
