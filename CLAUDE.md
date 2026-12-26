@@ -8,6 +8,10 @@ pnpm + Turborepo monorepo. Use **pnpm** only (never npm/yarn). Specs live in `op
 - `packages/internationalization` — EN/UA JSON messages, locales and localized routes
 - `packages/tokens` — design tokens (`theme.css` is the Tailwind theme)
 
+## Bug fixes
+
+- First write a test that fails because of the bug, then fix the code until it passes. If a test is not possible, say why.
+
 ## Frontend rules
 
 ### Styling

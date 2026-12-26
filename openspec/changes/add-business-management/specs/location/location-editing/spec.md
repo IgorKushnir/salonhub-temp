@@ -30,7 +30,7 @@ The system SHALL save the location of a business with one request that creates i
 - **THEN** the location is saved
 
 ### Requirement: Location page
-The web app SHALL let the user choose a city and district, enter the address and an optional directions note, and place a point on a map. The point MUST be set by the user before a new location can be saved.
+The web app SHALL let the user choose a city and district, enter the address and an optional directions note, and place a point on a map. The point MUST be set, on the map or by choosing a suggested house, before a new location can be saved.
 
 #### Scenario: Place the point
 - **WHEN** the user clicks the map or drags the marker and saves
@@ -54,7 +54,7 @@ The web app SHALL let the user choose a city and district, enter the address and
 
 #### Scenario: Change the city
 - **WHEN** the user chooses another city
-- **THEN** the district is cleared and the point must be placed again
+- **THEN** the district and the address are cleared and the point must be placed again
 
 #### Scenario: City without districts
 - **WHEN** the chosen city has no districts

@@ -41,7 +41,7 @@ The system SHALL store the name of a procedure as one plain text of 1 to 120 cha
 - **THEN** validation fails
 
 ### Requirement: Category and group from fixed lists
-The system SHALL accept only an existing active group of an active category for a new procedure. The category MUST follow from the group. A business MUST NOT be able to add a category or group.
+The system SHALL accept only an existing active group of an active category for a new procedure. The category MUST follow from the group. A business MUST NOT be able to add a category or group, only to [suggest](../../catalog-suggestion/catalog-suggestions/spec.md) one.
 
 #### Scenario: Unavailable group
 - **WHEN** the group does not exist, is inactive or belongs to an inactive category

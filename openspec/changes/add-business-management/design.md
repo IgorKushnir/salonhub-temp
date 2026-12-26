@@ -17,7 +17,7 @@ See proposal.md for motivation and `specs/` for behavior. What exists today:
 
 **Goals:** one place that decides who may do what in a business, reusable by later features; public queries that stay correct for deleted businesses without each one remembering to check.
 
-**Non-Goals:** geocoding, automatic updates of the city list, image upload, an admin interface, restoring deleted businesses.
+**Non-Goals:** geocoding of addresses typed by hand, automatic updates of the city list, image upload, an admin interface, restoring deleted businesses.
 
 ## Decisions
 
@@ -35,6 +35,7 @@ See proposal.md for motivation and `specs/` for behavior. What exists today:
 | `GET /catalog?locale=`               | public           | → `CatalogTreeSchema`                            |
 | `GET /cities?search=`                | public           | `CityQuerySchema` → up to 20 `CitySchema`        |
 | `GET /cities/:id`                    | public           | → `CityWithDistrictsSchema`                      |
+| `GET /cities/:id/addresses?search=`  | bearer           | `AddressQuerySchema` → up to 5 `AddressSuggestionSchema` |
 
 - `GET /businesses` stays free for the public search. `:id` is validated as a UUID.
 - `OwnedBusinessDetailsSchema` is `BusinessSchema` plus `location` (nullable) and `working_hours`. One request serves the home page and all three forms.
@@ -56,6 +57,8 @@ The service loads the city and district first to answer `CITY_NOT_AVAILABLE` or 
 `BusinessAccessService.actor(user_id, business_id)` loads the employee record of the user in a business that is not deleted, and throws 404 when there is none. It returns the `Actor` that `permissions.ts` already uses. A new `assertIsOwner` goes next to `assertCanManage`. Controllers for staff, procedures and schedules can reuse this later.
 
 404 instead of 403 for strangers avoids revealing which businesses exist.
+
+**Changing the type.** `type` moves into the fields that `UpdateBusinessSchema` accepts. The existing `employees` spec says that a `MASTER` business has its owner as a bookable employee, so an update to `MASTER` sets `bookable = true` on the `OWNER` record in the same transaction, with the business row locked. The way back changes nothing else, because an owner of a salon may also take clients. Refusing the change for a salon with staff was rejected: a business may shrink, and nothing else depends on the type.
 
 ### 4. Deletion
 
@@ -117,7 +120,7 @@ The reference keeps the current business outside the URL. Here the id is in the 
 - **Not on the pages**: `timezone` and booking settings keep their defaults until the booking settings feature.
 - **Status**: shown with the existing `Stepper` for draft, in review and published; `REJECTED` and `HIDDEN` are shown as a notice.
 
-**New shared components**, each with tests: `MapPicker`, `RadioGroup` (type and category, with an optional description per option) and `WorkingHoursInput`.
+**New shared components**, each with tests: `MapPicker`, `Autocomplete` (a text field with suggestions, unlike `Select` it accepts any text), `RadioGroup` (type and category, with an optional description per option) and `WorkingHoursInput`.
 
 ### 8. Map
 
@@ -153,10 +156,33 @@ A trial with the edition of 2026-07-07 and plain name matching found 2,062 of 2,
 
 **Occupied territories.** The register includes cities there, including Crimea and Sevastopol. They are imported as active like all others; admins can hide a city with `is_active`. The list of occupied territories changes often and is a separate register, so it is not used automatically.
 
+### 10. Address suggestions
+
+**Provider.** Geoapify, which uses OpenStreetMap data, allows storing results and works with any map.
+
+- Google Places was rejected: its results may only be shown on a Google map, and coordinates may not be stored permanently, while `geo` is stored and searched by distance.
+- Photon, the open-source search on the same data, can be hosted by us later. Its public server is for light use only. In a trial with it, 8 of 10 addresses in cities and small towns were found to the exact house, so the data is good enough for a helper.
+
+**Through our API, not from the browser.** The key stays secret, the user's IP address does not reach the provider, and another provider means changing one class. `AddressSearch` is an injectable interface with the Geoapify implementation behind it, so tests use a stub and never reach the network.
+
+**Request.** `GET https://api.geoapify.com/v1/geocode/autocomplete` with the typed text followed by the Ukrainian city name and region, `filter=countrycode:ua`, `lang=uk`, `format=json`, and `bias=proximity` to the center of the city when it is known. The timeout is 3 seconds. The key comes from `GEOAPIFY_API_KEY`; the URL contains it and must not be logged.
+
+**Only the chosen city.** The provider has no filter by our cities, so 20 results are requested and filtered: the city name of a result must equal ours, compared like in the city search, and the point must be within 40 km of the center when it is known. The second check separates places with the same name. Results without a street are dropped, and equal addresses are merged.
+
+**Result.** `{ address, geo, is_exact }`, where `address` is the street and house number. The address is always Ukrainian, because one text is stored for both languages. The provider's place id is not stored: `place_id` stays null, nothing uses it, and it would tie the data to one provider.
+
+**Limits.** The endpoint overrides the guard's limit of 10 requests per minute with 60. The page waits 300 ms after typing and needs 3 characters; answers stay in the query cache. At about 5 to 8 requests per address, the free 3,000 a day are enough for roughly 400 saved locations a day.
+
+**Credits.** A "Powered by Geoapify" link and the OpenStreetMap attribution are shown under the suggestions.
+
 ## Risks / Trade-offs
 
 - [OpenStreetMap's public tile server has a usage policy and no guarantees] → fine for owners editing a location; the address is configurable, so a paid provider needs no code change before the public map ships.
-- [Without geocoding, the address text and the point can disagree] → the page asks to check the marker; the public page can show both.
+- [An address typed by hand and the point can disagree] → a chosen house sets both; otherwise the page asks to check the marker.
+- [Some houses are missing in OpenStreetMap, more often in small towns] → typing by hand always works.
+- [Quality was tried with Photon, not with Geoapify itself, because that needs a key] → task 1.3 checks real addresses with the key before the page is built.
+- [Geoapify's formal terms mention limitations of the free plan in production, while its website allows it] → ask them before launch, or use the smallest paid plan.
+- [The daily limit is used up] → suggestions stop with the normal hint; saving still works.
 - [About 28,000 villages are missing] → the page says so; the same script can add them later by taking one more category.
 - [Some centers will be missing or wrong] → a wrong one only starts the map in the wrong place, because the owner places the point. Corrections go to the overrides file.
 - [The register changes several times a year] → the script is repeatable. Places that disappear from it are not deleted, because locations may refer to them.
@@ -166,6 +192,6 @@ A trial with the edition of 2026-07-07 and plain name matching found 2,062 of 2,
 
 ## Migration Plan
 
-1. Run the migration, then the seed. The seed is needed for the eight new categories and the cities.
+1. Set `GEOAPIFY_API_KEY` for the API; without it suggestions are off. Run the migration, then the seed. The seed is needed for the eight new categories and the cities.
 2. Deploy the API, then the web app.
 3. Rollback: deploy the previous version and revert the migration. New categories stay; businesses that use them keep working. New cities stay without region, code and center, so equal names look the same until the migration runs again. Deleted businesses reappear to their owners as `HIDDEN`.

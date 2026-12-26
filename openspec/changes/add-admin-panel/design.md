@@ -12,7 +12,7 @@ See proposal.md for motivation and `specs/` for behavior. What exists today:
 - `common/crypto/hash.ts` has `createToken` and `hashToken`; `rules/employee.ts` has `resolveInviteStatus`. `Sidebar` exists and is unused.
 - `apps/api` already depends on `@salonhub/internationalization`, which holds the localized paths.
 
-This change builds on two planned changes. From `add-business-management`: `BusinessAccessService.actor`, `assertIsOwner`, `OwnedBusinessDetailsSchema`, `BusinessRecordSchema`, `businesses.deleted_at`, `PATCH /businesses/:id`, `RequireSignIn`, the business home, info and creation pages. From `add-procedure-employee-management`: `procedures.name`, `deleted_at`, `is_active`, `my_role`, the invite page and its handling of tokens. If their names change during implementation, this design follows them.
+This change builds on two planned changes. From `add-business-management`: `BusinessAccessService.actor`, `assertIsOwner`, `OwnedBusinessDetailsSchema`, `BusinessRecordSchema`, `businesses.deleted_at`, `PATCH /businesses/:id`, `RequireSignIn`, the business home, info and creation pages. From `add-procedure-employee-management`: `procedures.name`, `deleted_at`, `is_active`, `my_role`, the invite page and its handling of tokens, `catalog_suggestions` and the group `other`. If their names change during implementation, this design follows them.
 
 ## Goals / Non-Goals
 
@@ -65,6 +65,8 @@ Two admins may remove each other at the same moment and leave none. The command 
 | `GET /admin/businesses`              | admin                | `PaginationSchema` → page of `AdminBusinessItemSchema`    |
 | `GET /admin/businesses/:id`          | admin                | → `AdminBusinessDetailsSchema`                            |
 | `POST /admin/businesses/:id/decision`| admin                | `ReviewDecisionSchema` → `AdminBusinessDetailsSchema`     |
+| `GET /admin/catalog-suggestions`     | admin                | `PaginationSchema` → page of `AdminSuggestionSchema`      |
+| `POST /admin/catalog-suggestions/:id/decision` | admin      | `SuggestionDecisionSchema` → 204                          |
 | `GET /admin/admins`                  | admin                | → `AdminSchema[]`                                         |
 | `DELETE /admin/admins/:id`           | admin                | → 204                                                     |
 | `GET /admin/invites`                 | admin                | → `AdminInviteSchema[]`, only pending and not expired     |
@@ -123,19 +125,37 @@ Completeness is not checked here. A business that has lost its last procedure wo
 - `missing_for_review`: a list of `location`, `working_hours`, `active_procedure`. It uses the function behind `assertReadyForReview`, so the page and the check cannot disagree.
 - `latest_decision`: `action`, `reason` and `created_at` of the newest moderation event, or null. No admin id.
 
-### 9. Migration
+### 9. Suggestions for the catalog
+
+`SuggestionDecisionSchema` is a union by `action`:
+
+- `ADD`: `name` in every language and `slug`.
+- `USE_EXISTING`: `target_id`.
+- `REJECT`: `reason`.
+
+One transaction: lock the suggestion `FOR UPDATE`, answer `SUGGESTION_DECIDED` unless it is `PENDING`, do the action, then set the status, result, `decided_at` and `decided_by`.
+
+- **Adding** locks the parent category, or takes an advisory lock for a new category, so two additions do not get the same `sort`. A new group gets the highest `sort` below `other` plus one. A new category gets the highest plus one, and its group `other` is created with it, because no procedure can be saved in a category without groups. The unique constraints on slugs are mapped to `SLUG_TAKEN`.
+- **Names and slug are checked by the admin**, because a suggestion is one text in one language. The page puts a text with Cyrillic letters into the Ukrainian name, any other into the English one, and proposes the slug with `slugify`.
+- **Equal suggestions of several businesses are not merged.** Each business gets its own answer, and `USE_EXISTING` takes two clicks. Merging can come later if there are many.
+- `moderation_events` is not used: it belongs to decisions about a business. `decided_by` on the suggestion is enough here.
+- `AdminSuggestionSchema` contains `id`, `kind`, `name`, `comment`, `category`, `created_at` and `business` with only its name. The business can be a draft that was never sent, so there is no link to its page.
+- A web address with the slug appears on the public pages, so changing a slug afterwards is not offered.
+
+### 10. Migration
 
 One hand-reviewed migration:
 
 1. `users.is_admin` with its constraint.
 2. `businesses.submitted_at`; existing rows with another status than `DRAFT` get `updated_at`. Then the constraint and the partial index.
 3. Table `admin_invites` with its indexes.
+4. `catalog_suggestions.decided_by`, to `users` with `SET NULL`.
 
 `down` drops them. All admins then lose the right. Entity and contract tests cover the new columns; `AdminInviteRecordSchema` with `token_hash` goes to `schemas/records.ts`.
 
 `UserService.remove` clears `is_admin`, revokes pending invites created by the user, and deletes the invites that name their email or were accepted by them, because the email is personal data.
 
-### 10. Web
+### 11. Web
 
 **Routes** (all `noindex`):
 
@@ -143,16 +163,18 @@ One hand-reviewed migration:
 | --------------------------------- | ---- | ------------------------------- |
 | `/admin`                          | same | same                            |
 | `/admin/businesses/[business_id]` | same | `/admin/biznesy/[business_id]`  |
+| `/admin/suggestions`              | same | `/admin/propozytsii`            |
 | `/admin/admins`                   | same | `/admin/administratory`         |
 | `/admin/invite/[token]`           | same | `/admin/zaproshennia/[token]`   |
 
 - **Same application**, not a separate one: sign-in, components, translations and the API client are already here. The admin pages are split by route, so visitors do not load their code. The real protection is in the API.
 - `/admin` itself is the list of waiting businesses.
 - **Access**: `RequireAdmin` wraps `RequireSignIn`, reads `useMeQuery` and shows the "not found" page to anyone else before any admin query starts. The invite page lies outside the layout with `RequireAdmin`.
-- **Layout**: the existing `Sidebar` with two items, and a button that opens it below `lg`.
+- **Layout**: the existing `Sidebar` with three items, and a button that opens it below `lg`.
 - **List**: rows as links, in a simple list that works at 375 px. `DataTable` from the visits change is not used, because this change must not depend on it.
 - **Review page**: sections in the order of the spec. Procedures are grouped by category and group. The location has a link to a map service with the coordinates instead of an embedded map.
 - **Decision**: approval with `ConfirmModal`; rejection with `Modal`, `Textarea` and react-hook-form. After `BUSINESS_CHANGED` the details are loaded again, and a typed reason stays in the form.
+- **Suggestions**: one list with three buttons per row, each opening a `Modal`. Existing entries are chosen with `Select` and its search. An answer invalidates the list and the catalog.
 - **Social links** get `rel="noopener noreferrer nofollow"`, so the address of an admin page does not reach a foreign site.
 - **Queries**: `queries/admin.ts` with all admin queries and mutations; `useSubmitBusinessMutation` in `queries/business.ts`. A decision invalidates the list. Accepting an invite invalidates the user, so the header link appears at once.
 - **Business home page**: the status `Stepper` becomes an approval block with the missing parts as links, the reason and the button. The texts say "approval", not "review", because reviews are what clients write.
@@ -165,6 +187,7 @@ One hand-reviewed migration:
 - [Owners get no message about a decision] → the status is on the home page and in the list, and the texts tell them to look there.
 - [Phones, web address, procedures and location of an approved business change without a new approval] → this is the chosen trade-off. Hiding a public business from the panel should be the next admin feature; until then `moderate` with `HIDE` needs a developer.
 - [Somebody with the link and the invited email registers it before the real person] → the link lives 48 hours, is sent by the admin directly, and the list of admins shows who joined. Verified emails close this gap later.
+- [An entry added by mistake cannot be removed in the panel] → the dialog shows both names and the slug before adding; editing the catalog is a separate task.
 - [Admin accounts have only a password or provider sign-in] → a second factor is a separate task and worth doing before the team grows.
 - [The invite token is part of the address and can appear in logs of the web server] → single use, short life, `no-referrer`, as for employee invites.
 

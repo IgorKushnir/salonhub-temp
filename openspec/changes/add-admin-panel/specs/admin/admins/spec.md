@@ -15,6 +15,7 @@ Related parts:
 - [Admin invites](../admin-invites/spec.md)
 - [Businesses waiting for approval](../business-queue/spec.md)
 - [Reviewing a business](../business-review/spec.md)
+- [Answering suggestions](../suggestion-review/spec.md)
 - [User preview](../../user/user-preview/spec.md)
 - [User deletion](../../user/user-deletion/spec.md)
 
@@ -22,7 +23,7 @@ Related parts:
 
 - `is_admin`: whether the account has the right. It can be changed only by accepting an invite, by removal and by account deletion.
 - `List of admins`: first name, last name, and the email the invite was sent to. Nothing else from the account.
-- `Pages`: waiting businesses, one business, admins, and the page that accepts an invite.
+- `Pages`: waiting businesses, one business, suggestions, admins, and the page that accepts an invite.
 
 ## ADDED Requirements
 
@@ -71,7 +72,7 @@ The system SHALL let an admin remove another admin after a confirmation. The acc
 - **THEN** the response is 409 with code `OWN_RECORD`, and the page does not offer it
 
 ### Requirement: Admin panel
-The web app SHALL provide the panel in both languages with navigation between waiting businesses and admins. Its pages MUST NOT be indexed by search engines.
+The web app SHALL provide the panel in both languages with navigation between waiting businesses, suggestions and admins. Its pages MUST NOT be indexed by search engines.
 
 #### Scenario: Header link
 - **WHEN** an admin opens any page

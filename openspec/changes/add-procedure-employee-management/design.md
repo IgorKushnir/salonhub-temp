@@ -40,6 +40,8 @@ All paths except invites and the last row start with `/businesses/:business_id`.
 | `DELETE /employees/:id/invite`| owner, manager                 | → 204, or 404 without a pending invite             |
 | `POST /invites/preview`       | public, rate limited           | `{ token }` → `InvitePreviewSchema`                |
 | `POST /invites/accept`        | bearer, rate limited           | `{ token }` → `{ business_id }`                    |
+| `GET /catalog-suggestions`    | owner, manager                 | → `CatalogSuggestionSchema[]`                      |
+| `POST /catalog-suggestions`   | owner, manager                 | `CreateCatalogSuggestionSchema` → 201 `CatalogSuggestionSchema` |
 | `GET /businesses/working`     | bearer                         | → `WorkingBusinessSchema[]`                        |
 
 - `business_id` comes from the path, so it leaves the create contracts. Each query filters by both ids, which gives 404 for a record of another business.
@@ -151,15 +153,30 @@ One hand-reviewed migration:
 1. `procedures`: add `name`; fill it from `custom_name`, else from the template in the language of the business owner; make it required; drop `template_id`, `custom_name` and `ck_procedures_name`.
 2. `procedures.status`: `PENDING` becomes `ACTIVE`; recreate `ck_procedures_status`; default `ACTIVE`.
 3. Drop `procedure_templates`.
-4. `procedures`: add `deleted_at` and its check. `employees`: add `is_active`, `deleted_at`, their checks and `uq_employees_user`. `employee_invites`: revoke all pending invites of an employee except the newest, then add `uq_employee_invites_pending`.
+4. Create `catalog_suggestions`.
+5. `procedures`: add `deleted_at` and its check. `employees`: add `is_active`, `deleted_at`, their checks and `uq_employees_user`. `employee_invites`: revoke all pending invites of an employee except the newest, then add `uq_employee_invites_pending`.
 
-If one user is linked twice in a business, step 4 stops with an error instead of guessing which record is right. No endpoint could have created such data.
+If one user is linked twice in a business, step 5 stops with an error instead of guessing which record is right. No endpoint could have created such data.
 
 The seed adds the missing groups. Existing groups keep `sort` 0 and 1, which fits the order in the spec, so they need no update.
 
 `down` recreates the table and columns and moves `name` to `custom_name`. The templates themselves come back with the old seed. Which procedures used a template, or were `PENDING`, is lost. Deleted procedures reappear as `INACTIVE`, and deleted employees reappear in the lists, because the old schema has no flag for them.
 
-### 11. Web
+### 11. Suggestions
+
+New table `catalog_suggestions`: `id`, `business_id` (`CASCADE`), `kind`, `category_id`, `name`, `comment`, `status`, `reason`, `result_category_id`, `result_group_id`, `created_at`, `decided_at`.
+
+- **Why a separate table** and not inactive rows in `categories` and `procedure_groups`: those need a name in every language and a unique slug, which a suggestion does not have. A forgotten filter would also show unchecked names to everyone.
+- **All columns of the answer are created here**, although only `add-admin-panel` fills them. The contract for the business is then complete, and that change adds only `decided_by`.
+- Constraints: `ck_catalog_suggestions_parent` (a group has a category, a category has none) and `ck_catalog_suggestions_answer` (`APPROVED` has exactly one result, of its own kind; `REJECTED` has a reason; `PENDING` has neither).
+- `uq_catalog_suggestions_pending` on `(business_id, kind, category_id, lower(name))` with `NULLS NOT DISTINCT`, `WHERE status = 'PENDING'`, is mapped to `ALREADY_SUGGESTED`.
+- The limit of 10 is counted with the business row locked, so parallel requests cannot pass it.
+- The comparison with the catalog ignores letter case and spaces around the name, in both languages. Similar names are left to the admin.
+- `other` gets `sort` 1000, so groups added later fit before it.
+- The dialog is rendered outside the procedure `<form>`. In React a submit event also bubbles out of a portal, and would otherwise save the procedure.
+- The page for creating a business does not offer suggestions: a suggestion belongs to a business, which does not exist there yet.
+
+### 12. Web
 
 **Routes** (all `noindex`), below `/businesses/[business_id]` or `/biznesy/[business_id]`:
 
@@ -174,7 +191,7 @@ The seed adds the missing groups. Existing groups keep `sort` 0 and 1, which fit
 
 The invite page is `/invite/[token]`, in Ukrainian `/zaproshennia/[token]`.
 
-- **Queries**: `queries/procedure.ts`, `queries/employee.ts` and `queries/invite.ts`. Saving a procedure also invalidates the employees of the business and the other way round, because both show the assignments. Accepting an invite invalidates the lists of businesses.
+- **Queries**: `queries/procedure.ts`, `queries/employee.ts`, `queries/invite.ts` and `queries/catalog-suggestion.ts`. Saving a procedure also invalidates the employees of the business and the other way round, because both show the assignments. Accepting an invite invalidates the lists of businesses.
 - **Forms**: create and edit share one form component per entity. Selects, checkboxes and hours use `watch` and `setValue`, as in the profile form. All tabs belong to one form and stay mounted, so no value is lost.
 - **Money**: `toMinorUnits` and `fromMinorUnits` in `utils/money.ts`. The first rounds, because `1000.1 * 100` is not an integer in floating point.
 - **Procedure picker**: the existing `TreeSelect` with categories as branches, plus the list of chosen procedures.
@@ -189,6 +206,8 @@ The invite page is `/invite/[token]`, in Ukrainian `/zaproshennia/[token]`.
 - [A forwarded invite link gives access to the wrong person, possibly as a manager] → single use, 7 days, revocable; the manager sees that the invite was used and can switch the person off.
 - [Weekly hours do not make anyone bookable until shifts are generated] → the tab says that the hours are the usual week and that the calendar comes later.
 - [A published business can switch off all its procedures] → it then offers nothing to book. This is the same as a business without free time.
+- [Nobody can answer suggestions until `add-admin-panel` is released] → they wait and are not lost; "Other" works without an answer.
+- [Many procedures may end up in "Other"] → their names show which groups are missing.
 - [Deleting cannot be undone by the business] → the confirmation says so, and switching off is there for a temporary break. The data of records with history is still in the database.
 - [Removing templates cannot be fully undone] → only seeded templates exist, and names are kept.
 
