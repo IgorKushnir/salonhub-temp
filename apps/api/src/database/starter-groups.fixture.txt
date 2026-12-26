@@ -1,0 +1,65 @@
+nails/manicure: Manicure / Манікюр
+nails/pedicure: Pedicure / Педикюр
+nails/nail-extensions: Nail extensions / Нарощування нігтів
+nails/nail-coating-and-design: Nail coating and design / Покриття та дизайн нігтів
+nails/podology: Podology / Подологія
+nails/other: Other / Інше
+makeup/day-makeup: Day makeup / Денний макіяж
+makeup/evening-makeup: Evening makeup / Вечірній макіяж
+makeup/wedding-makeup: Wedding makeup / Весільний макіяж
+makeup/express-makeup: Express makeup / Експрес-макіяж
+makeup/body-art: Body art / Бодіарт
+makeup/other: Other / Інше
+cosmetology/facial-care: Facial care / Догляд за шкірою обличчя
+cosmetology/facial-cleansing: Facial cleansing / Чистка обличчя
+cosmetology/facial-peeling: Facial peeling / Пілінг обличчя
+cosmetology/injections-and-fillers: Injections and fillers / Ін'єкції та філери
+cosmetology/other: Other / Інше
+brows-and-lashes/brows: Brows / Брови
+brows-and-lashes/lashes: Lashes / Вії
+brows-and-lashes/other: Other / Інше
+barbering/mens-haircuts: Men's haircuts / Чоловічі стрижки
+barbering/beard-and-moustache: Beard and moustache / Борода і вуса
+barbering/other: Other / Інше
+hair-removal/waxing: Waxing / Воскова епіляція
+hair-removal/sugaring: Sugaring / Шугаринг
+hair-removal/laser-hair-removal: Laser hair removal / Лазерна епіляція
+hair-removal/electrolysis: Electrolysis / Електроепіляція
+hair-removal/other: Other / Інше
+tattoo-and-piercing/tattooing: Tattooing / Татуювання
+tattoo-and-piercing/piercing: Piercing / Пірсинг
+tattoo-and-piercing/tattoo-removal: Tattoo removal / Видалення тату
+tattoo-and-piercing/other: Other / Інше
+massage/classic-massage: Classic massage / Класичний масаж
+massage/relaxing-massage: Relaxing massage / Релакс-масаж
+massage/sports-massage: Sports massage / Спортивний масаж
+massage/lymphatic-drainage-massage: Lymphatic drainage massage / Лімфодренажний масаж
+massage/anti-cellulite-massage: Anti-cellulite massage / Антицелюлітний масаж
+massage/facial-massage: Facial massage / Масаж обличчя
+massage/thai-massage: Thai massage / Тайський масаж
+massage/childrens-massage: Children's massage / Дитячий масаж
+massage/specialized-massage: Specialized massage / Спеціальний масаж
+massage/other: Other / Інше
+hair/haircuts: Haircuts / Стрижки
+hair/coloring: Coloring / Фарбування
+hair/styling: Styling / Укладка
+hair/hair-straightening: Hair straightening / Вирівнювання волосся
+hair/hair-perming: Hair perming / Завивка волосся
+hair/hair-extensions: Hair extensions / Нарощування волосся
+hair/braids: Braids / Коси
+hair/hair-restoration: Hair restoration / Реконструкція волосся
+hair/hair-ozone-therapy: Hair ozone therapy / Озонотерапія волосся
+hair/other: Other / Інше
+body-care/body-skin-care: Body skin care / Догляд за шкірою тіла
+body-care/body-wraps: Body wraps / Обгортання
+body-care/body-contouring: Body contouring / Корекція фігури
+body-care/device-massage: Device massage / Апаратний масаж
+body-care/thermal-treatments: Thermal treatments / Термальні процедури
+body-care/other: Other / Інше
+permanent-makeup/permanent-brows: Permanent brow makeup / Перманентний макіяж брів
+permanent-makeup/permanent-lips: Permanent lip makeup / Перманентний макіяж губ
+permanent-makeup/permanent-eyes: Permanent eye makeup / Перманентний макіяж очей
+permanent-makeup/permanent-makeup-correction: Permanent makeup correction / Корекція перманентного макіяжу
+permanent-makeup/permanent-makeup-removal: Permanent makeup removal / Видалення перманентного макіяжу
+permanent-makeup/scalp-micropigmentation: Scalp micropigmentation / Тріхопігментація
+permanent-makeup/other: Other / Інше

@@ -10,6 +10,7 @@ import {
   PublicBusinessSchema,
   SetWorkingHoursSchema,
   UpdateBusinessSchema,
+  WorkingBusinessSchema,
   WorkingHourSchema,
 } from '@salonhub/shared';
 import { createZodDto } from '../../common/zod';
@@ -27,5 +28,6 @@ export class BusinessDto extends createZodDto(BusinessSchema) {}
 export class OwnedBusinessDetailsDto extends createZodDto(OwnedBusinessDetailsSchema) {}
 export class PublicBusinessDto extends createZodDto(PublicBusinessSchema) {}
 export class PublicBusinessDetailsDto extends createZodDto(PublicBusinessDetailsSchema) {}
+export class WorkingBusinessDto extends createZodDto(WorkingBusinessSchema) {}
 export class WorkingHourDto extends createZodDto(WorkingHourSchema) {}
 export class ModerationEventDto extends createZodDto(ModerationEventSchema) {}

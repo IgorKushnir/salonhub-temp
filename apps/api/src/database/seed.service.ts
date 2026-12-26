@@ -5,9 +5,9 @@ import type {
   EntityTarget,
   FindOptionsWhere,
 } from 'typeorm';
-import { Category, City, District, ProcedureGroup, ProcedureTemplate } from './entities';
+import { Category, City, District, ProcedureGroup } from './entities';
 import cities from './data/cities.json';
-import { seedCatalog, seedDistricts } from './seed-data';
+import { otherGroup, seedCatalog, seedDistricts } from './seed-data';
 
 /** Inserts a row unless one with the same key exists, which is left as admins edited it. */
 async function ensure<T extends { id: string }>(
@@ -71,22 +71,9 @@ export function seed(dataSource: DataSource): Promise<void> {
     for (const [sort, category] of seedCatalog.entries()) {
       const { slug, name } = category;
       const category_id = await ensure(manager, Category, { slug }, { name, sort });
-      for (const [groupSort, group] of category.groups.entries()) {
-        const group_id = await ensure(
-          manager,
-          ProcedureGroup,
-          { category_id, slug: group.slug },
-          { name: group.name, sort: groupSort },
-        );
-        for (const [templateSort, template] of group.templates.entries()) {
-          const { slug: templateSlug, ...values } = template;
-          await ensure(
-            manager,
-            ProcedureTemplate,
-            { group_id, slug: templateSlug },
-            { ...values, sort: templateSort },
-          );
-        }
+      const groups = category.groups.map((group, index) => ({ ...group, sort: index }));
+      for (const { slug, ...values } of [...groups, otherGroup]) {
+        await ensure(manager, ProcedureGroup, { category_id, slug }, values);
       }
     }
   });

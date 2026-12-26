@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 import { BusinessAccessService } from './business/business-access.service';
 import { BusinessService } from './business/business.service';
+import { CatalogSuggestionService } from './catalog-suggestion/catalog-suggestion.service';
 import { ClientService } from './client/client.service';
 import { DatabaseModule } from './database/database.module';
 import { EmployeeService } from './employee/employee.service';
+import { InviteService } from './employee/invite.service';
 import { FavoriteService } from './favorite/favorite.service';
 import { MediaService } from './media/media.service';
 import { NotificationService } from './notification/notification.service';
@@ -14,9 +16,11 @@ import { ScheduleService } from './schedule/schedule.service';
 const services = [
   BusinessAccessService,
   BusinessService,
+  CatalogSuggestionService,
   ClientService,
   EmployeeService,
   FavoriteService,
+  InviteService,
   MediaService,
   NotificationService,
   ProcedureService,

@@ -6,9 +6,13 @@ import {
   MoneySchema,
   PhoneSchema,
   textSchema,
+  uniqueIdsSchema,
   UuidSchema,
 } from './common';
+import { WorkingHourInputSchema } from './business';
+import { FormPhoneSchema } from './identity';
 import { DurationSchema } from './procedure';
+import { SetWeeklyHoursSchema, WeeklyHourSchema } from './schedule';
 
 export const EMPLOYEE_ROLES = ['OWNER', 'MANAGER', 'EMPLOYEE'] as const;
 export const EmployeeRoleSchema = z.enum(EMPLOYEE_ROLES);
@@ -32,32 +36,80 @@ const nullable = {
   email: optional.email.nullable(),
   start_date: optional.start_date.nullable(),
 };
+/** The owner role comes only with the business itself. */
+const AssignableRoleSchema = EmployeeRoleSchema.exclude(['OWNER']);
 
 export const EmployeeSchema = z.object({
   id: UuidSchema,
   business_id: UuidSchema,
   /** Set when an invite is accepted. */
   user_id: UuidSchema.nullable(),
+  /** An inactive employee has no access and cannot be booked. */
+  is_active: z.boolean(),
   ...required,
   ...nullable,
 });
 export type Employee = z.infer<typeof EmployeeSchema>;
 
-/** The `OWNER` record is created together with the business, never added later. */
+/** The business comes from the address. The `OWNER` record is created with it, never added later. */
 export const CreateEmployeeSchema = z.strictObject({
-  business_id: UuidSchema,
   ...required,
-  role: EmployeeRoleSchema.exclude(['OWNER']).default('EMPLOYEE'),
+  role: AssignableRoleSchema.default('EMPLOYEE'),
   bookable: required.bookable.default(true),
   position: optional.position.optional(),
   phone: optional.phone.optional(),
   email: optional.email.optional(),
   start_date: optional.start_date.optional(),
+  procedure_ids: uniqueIdsSchema.optional(),
+  weekly_hours: SetWeeklyHoursSchema.optional(),
 });
 export type CreateEmployeeInput = z.input<typeof CreateEmployeeSchema>;
+export type CreateEmployeeOutput = z.output<typeof CreateEmployeeSchema>;
 
-export const UpdateEmployeeSchema = z.strictObject({ ...required, ...nullable }).partial();
+/** The two sets replace the previous ones as a whole. */
+export const UpdateEmployeeSchema = z
+  .strictObject({
+    ...required,
+    ...nullable,
+    role: AssignableRoleSchema,
+    is_active: z.boolean(),
+    procedure_ids: uniqueIdsSchema,
+    weekly_hours: SetWeeklyHoursSchema,
+  })
+  .partial();
 export type UpdateEmployeeInput = z.input<typeof UpdateEmployeeSchema>;
+export type UpdateEmployeeOutput = z.output<typeof UpdateEmployeeSchema>;
+
+const emptyAsNull = <T extends z.ZodType<string, string>>(schema: T) =>
+  z.union([
+    z
+      .string()
+      .trim()
+      .length(0)
+      .transform(() => null),
+    schema,
+  ]);
+
+/** The employee pages: empty texts mean "not set", and a closed day is simply not sent. */
+export const EmployeeFormSchema = z
+  .strictObject({
+    ...required,
+    position: emptyAsNull(optional.position),
+    phone: emptyAsNull(FormPhoneSchema),
+    email: emptyAsNull(optional.email),
+    start_date: nullable.start_date,
+    is_active: z.boolean(),
+    procedure_ids: uniqueIdsSchema,
+    days: z.array(WorkingHourInputSchema),
+  })
+  .transform(({ days, ...form }) => ({
+    ...form,
+    weekly_hours: days.flatMap(({ weekday, opens_at, closes_at, is_closed }) =>
+      is_closed || !opens_at || !closes_at ? [] : [{ weekday, start: opens_at, end: closes_at }],
+    ),
+  }));
+export type EmployeeFormInput = z.input<typeof EmployeeFormSchema>;
+export type EmployeeFormOutput = z.output<typeof EmployeeFormSchema>;
 
 /** What clients see of a bookable employee. */
 export const PublicEmployeeSchema = EmployeeSchema.pick({
@@ -82,14 +134,33 @@ export const EmployeeInviteSchema = z.object({
 });
 export type EmployeeInvite = z.infer<typeof EmployeeInviteSchema>;
 
-export const CreateEmployeeInviteSchema = z.strictObject({
-  employee_id: UuidSchema,
-  email: EmailSchema,
-});
-export type CreateEmployeeInviteInput = z.input<typeof CreateEmployeeInviteSchema>;
+const InviteTokenSchema = z.string().min(32).max(512);
 
-export const AcceptEmployeeInviteSchema = z.strictObject({ token: z.string().min(32).max(512) });
-export type AcceptEmployeeInviteInput = z.input<typeof AcceptEmployeeInviteSchema>;
+/** The only answer that contains the token: it cannot be shown again. */
+export const CreatedInviteSchema = EmployeeInviteSchema.extend({ token: InviteTokenSchema });
+export type CreatedInvite = z.infer<typeof CreatedInviteSchema>;
+
+/** Sent to look at an invite and to accept it. */
+export const InviteTokenInputSchema = z.strictObject({ token: InviteTokenSchema });
+export type InviteTokenInput = z.input<typeof InviteTokenInputSchema>;
+
+/** What a person with the link sees before joining. */
+export const InvitePreviewSchema = z.object({
+  business_name: textSchema(120),
+  role: EmployeeRoleSchema,
+});
+export type InvitePreview = z.infer<typeof InvitePreviewSchema>;
+
+export const AcceptedInviteSchema = z.object({ business_id: UuidSchema });
+export type AcceptedInvite = z.infer<typeof AcceptedInviteSchema>;
+
+/** What the staff of a business see. `invite` is the newest one, only for owners and managers. */
+export const StaffEmployeeSchema = EmployeeSchema.extend({
+  procedure_ids: z.array(UuidSchema),
+  weekly_hours: z.array(WeeklyHourSchema),
+  invite: EmployeeInviteSchema.nullable(),
+});
+export type StaffEmployee = z.infer<typeof StaffEmployeeSchema>;
 
 /** `null` means "use the procedure's own value". */
 export const EmployeeProcedureSchema = z.object({

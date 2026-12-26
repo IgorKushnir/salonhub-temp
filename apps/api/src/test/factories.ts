@@ -61,7 +61,7 @@ export function factories(getDataSource: () => DataSource) {
       save(Procedure, {
         business_id,
         group_id: values.group_id ?? (await make.group()).id,
-        custom_name: 'Manicure',
+        name: 'Manicure',
         duration_min: 60,
         buffer_after_min: 10,
         price: 80000,

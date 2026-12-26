@@ -2,6 +2,7 @@ export * from './appointment';
 export * from './business';
 export * from './business-details';
 export * from './catalog';
+export * from './catalog-suggestion';
 export * from './client';
 export * from './common';
 export * from './employee';
@@ -20,12 +21,14 @@ export {
   CreateTimeOffSchema,
   GenerateShiftsSchema,
   MAX_GENERATE_DAYS,
+  SetWeeklyHoursSchema,
   ShiftSchema,
   ShiftTemplateSchema,
   TIME_OFF_TYPES,
   TimeOffSchema,
   TimeOffTypeSchema,
   UpdateShiftSchema,
+  WeeklyHourSchema,
 } from './schedule';
 export type {
   CreateShiftInput,
@@ -37,4 +40,5 @@ export type {
   TimeOff,
   TimeOffType,
   UpdateShiftInput,
+  WeeklyHour,
 } from './schedule';

@@ -1,20 +1,51 @@
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@salonhub/internationalization/messages/en.json';
 import { LocaleSwitcher } from './LocaleSwitcher';
 
-vi.mock('next/navigation', () => ({ useParams: () => ({}), usePathname: () => '/en' }));
+const search = vi.hoisted(() => ({ value: '' }));
+vi.mock('next/navigation', () => ({
+  useParams: () => ({}),
+  usePathname: () => '/en',
+  useSearchParams: () => new URLSearchParams(search.value),
+}));
 vi.mock('@/i18n/navigation', () => ({
   usePathname: () => '/',
-  Link: ({ children, locale, ...rest }: { children: React.ReactNode; locale: string }) => (
-    <a data-locale={locale} href={`/${locale}`} {...rest}>
+  Link: ({
+    children,
+    locale,
+    href,
+    ...rest
+  }: {
+    children: React.ReactNode;
+    locale: string;
+    href: { query?: Record<string, string> };
+  }) => (
+    <a {...rest} data-locale={locale} href={`/${locale}?${new URLSearchParams(href.query)}`}>
       {children}
     </a>
   ),
 }));
 
+beforeEach(() => {
+  search.value = '';
+});
+
 describe('LocaleSwitcher', () => {
+  it('keeps the page to return to after sign-in', () => {
+    search.value = 'redirect=%2Fen%2Finvite%2Ftoken';
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <LocaleSwitcher />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute(
+      'href',
+      '/ua?redirect=%2Fen%2Finvite%2Ftoken',
+    );
+  });
+
   it('renders a link per locale and marks the current one', () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>

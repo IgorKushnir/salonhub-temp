@@ -59,6 +59,35 @@ describe('BusinessList', () => {
     expect(screen.getByRole('link', { name: 'Create the first business' })).toBeVisible();
   });
 
+  it('shows the businesses where the user works, with the role', async () => {
+    const { id, name, type, category_id, status } = other;
+    render({
+      '/businesses/mine': listOf(),
+      '/businesses/working': [{ id, name, type, category_id, status, role: 'MANAGER' }],
+    });
+    expect(await screen.findByRole('heading', { name: 'Where I work' })).toBeVisible();
+    const link = screen.getByRole('link', { name: /Second salon/ });
+    expect(link).toHaveTextContent('Manager · Salon');
+    expect(link).toHaveAttribute('href', `/businesses/${id}`);
+    expect(await screen.findByRole('link', { name: 'Create the first business' })).toBeVisible();
+  });
+
+  it('has no such section otherwise', async () => {
+    const { api } = render();
+    await screen.findByRole('link', { name: /Nails by Anna/ });
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/businesses/working'));
+    expect(screen.queryByText('Where I work')).not.toBeInTheDocument();
+  });
+
+  it('offers to load them again', async () => {
+    const { api } = render({ '/businesses/working': new ApiError('Network Error') });
+    expect(await screen.findByRole('alert')).toHaveTextContent('where you work');
+    expect(await screen.findByRole('link', { name: /Nails by Anna/ })).toBeVisible();
+    answer(api.get, answers());
+    await press('Try again');
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
   it('loads the next page', async () => {
     const { api } = render({ '/businesses/mine': { ...listOf(business), total: 21 } });
     await screen.findByText('Nails by Anna');

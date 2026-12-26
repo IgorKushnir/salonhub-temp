@@ -6,7 +6,7 @@ Defines which business fields the owner can change and the booking rules they co
 
 ### Story
 
-The owner (or a manager) updates the type, public profile, contact details and booking rules. Type, profile and contacts are on one page; booking rules have no page yet. Employees can read a business but not change it, and to everyone else it looks as if it does not exist.
+The owner (or a manager) updates the type, public profile, contact details and booking rules. Type, profile and contacts are on one page; booking rules have no page yet. Employees can read a business but not change it, and to everyone else it looks as if it does not exist. The pages offer only what the role of the user allows.
 
 A salon can become a solo master and back. A solo master provides the services personally, so the owner becomes bookable.
 
@@ -146,3 +146,22 @@ The web app SHALL let the user edit type, name, description, web address, main c
 #### Scenario: Failed save
 - **WHEN** the request fails
 - **THEN** an error is shown and the entered values stay in the form
+
+### Requirement: Pages follow the role
+The web app SHALL offer only actions that the role of the user allows. Deleting the business MUST be offered only to the `OWNER`; editing the business, procedures and employees only to the `OWNER` and `MANAGER`.
+
+#### Scenario: Employee on the home page
+- **WHEN** an `EMPLOYEE` opens the home page of the business
+- **THEN** it shows the cards of procedures and employees, without the info, location and working hours cards and without deletion
+
+#### Scenario: Employee on the procedures page
+- **WHEN** an `EMPLOYEE` opens the procedures
+- **THEN** the list is shown without buttons to create, edit or delete
+
+#### Scenario: Manager on the home page
+- **WHEN** a `MANAGER` opens the home page
+- **THEN** all cards are shown and deleting the business is not offered
+
+#### Scenario: Address typed by hand
+- **WHEN** an `EMPLOYEE` opens the address of a page for creating a procedure
+- **THEN** the page says that they have no access and links to the home page of the business

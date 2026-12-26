@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Between, DataSource, type EntityManager, LessThan, MoreThan } from 'typeorm';
-import { conflict, notFound } from '../common/errors';
+import { Between, DataSource, type EntityManager, IsNull, LessThan, MoreThan } from 'typeorm';
+import { notFound } from '../common/errors';
 import {
   Appointment,
   Business,
@@ -9,16 +9,9 @@ import {
   EmployeeShiftTemplate,
   TimeOff,
 } from '../database/entities';
+import { refuseConflicts } from './conflicts';
 import type { CreateTimeOffDto, GenerateShiftsDto, UpdateShiftDto } from './dto/schedule.dto';
 import { appointmentsLosingShift, planShifts } from './shift-planner';
-
-function refuseConflicts(appointments: Appointment[]): void {
-  if (appointments.length) {
-    throw conflict('APPOINTMENTS_IN_THE_WAY', 'Reschedule or cancel these appointments first', {
-      appointments,
-    });
-  }
-}
 
 @Injectable()
 export class ScheduleService {
@@ -102,7 +95,7 @@ export class ScheduleService {
   /** Serializes schedule changes of one employee. */
   private async lockEmployee(manager: EntityManager, id: string): Promise<void> {
     const employee = await manager.findOne(Employee, {
-      where: { id },
+      where: { id, deleted_at: IsNull() },
       lock: { mode: 'pessimistic_write' },
     });
     if (!employee) throw notFound('Employee');

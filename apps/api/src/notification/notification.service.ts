@@ -149,7 +149,11 @@ export class NotificationService {
     const { settings } = context;
     if (!settings.copy_to_roles.length) return;
     const staff = await manager.find(Employee, {
-      where: { business_id: settings.business_id, role: In(settings.copy_to_roles) },
+      where: {
+        business_id: settings.business_id,
+        role: In(settings.copy_to_roles),
+        is_active: true,
+      },
       relations: { user: true },
     });
     const rows = staff.flatMap(({ user = null, phone, email }) =>

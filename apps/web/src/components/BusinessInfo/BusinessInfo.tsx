@@ -36,7 +36,7 @@ import { keepNewer } from '@/lib/keep-newer';
 
 export function BusinessInfo({ business_id }: { business_id: string }) {
   return (
-    <BusinessSection business_id={business_id} back="business">
+    <BusinessSection business_id={business_id} back="business" managersOnly>
       {(business) => <InfoForm key={business.id} business={business} />}
     </BusinessSection>
   );

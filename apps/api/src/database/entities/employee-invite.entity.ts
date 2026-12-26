@@ -5,6 +5,10 @@ import { Employee } from './employee.entity';
 
 @Entity('employee_invites')
 @Unique(['token_hash'])
+@Index('uq_employee_invites_pending', ['employee_id'], {
+  unique: true,
+  where: `"status" = 'PENDING'`,
+})
 @CheckIn('employee_invites', 'status', INVITE_STATUSES)
 export class EmployeeInvite {
   @PrimaryGeneratedColumn('uuid') id!: string;

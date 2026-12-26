@@ -13,7 +13,7 @@ import type {
   UpdateBusinessInput,
   WorkingHour,
 } from '../schemas/business';
-import type { OwnedBusinessDetails } from '../schemas/business-details';
+import type { OwnedBusinessDetails, WorkingBusiness } from '../schemas/business-details';
 import type { Location, SetLocationInput } from '../schemas/location';
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
@@ -29,6 +29,15 @@ export function useMyBusinessesQuery() {
     initialPageParam: 1,
     getNextPageParam: ({ page, page_size, total }) =>
       page * page_size < total ? page + 1 : undefined,
+  });
+}
+
+/** Businesses of others where the user is an active manager or employee. */
+export function useWorkingBusinessesQuery() {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.workingBusinesses,
+    queryFn: () => api.get<WorkingBusiness[]>('/businesses/working'),
   });
 }
 
@@ -58,6 +67,7 @@ export function useCreateBusinessMutation() {
     onSuccess: (business) => {
       queryClient.setQueryData<OwnedBusinessDetails>(queryKeys.business(business.id), {
         ...business,
+        my_role: 'OWNER',
         location: null,
         working_hours: [],
       });

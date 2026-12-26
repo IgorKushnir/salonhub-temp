@@ -8,10 +8,16 @@ export const useRouter = () => router;
 type Href =
   string | { pathname: string; params?: Record<string, string>; query?: Record<string, string> };
 
-export function Link({ href, children }: { href: Href; children: ReactNode }) {
+function toPath(href: Href) {
   const { pathname, params, query }: Exclude<Href, string> =
     typeof href === 'string' ? { pathname: href } : href;
   const search = query ? `?${new URLSearchParams(query).toString()}` : '';
-  const path = pathname.replace(/\[(\w+)\]/g, (_, name: string) => params?.[name] ?? '');
-  return <a href={path + search}>{children}</a>;
+  return pathname.replace(/\[(\w+)\]/g, (_, name: string) => params?.[name] ?? '') + search;
+}
+
+export const getPathname = ({ locale, href }: { locale: string; href: Href }) =>
+  `/${locale}${toPath(href)}`;
+
+export function Link({ href, children }: { href: Href; children: ReactNode }) {
+  return <a href={toPath(href)}>{children}</a>;
 }
