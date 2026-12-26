@@ -1,0 +1,23 @@
+.git
+.agents
+.claude
+.turbo
+.DS_Store
+**/.DS_Store
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# Secrets come from the platform, never from the build context.
+**/.env
+**/.env.*
+!.env.example
+
+docs
+openspec
+docker
+**/Dockerfile
