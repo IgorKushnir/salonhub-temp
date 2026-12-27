@@ -1,7 +1,7 @@
 import { BusinessQuerySchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { connect, recreateDatabase, testDatabaseUrl } from '../test/database';
+import { connect, recreateMigratedDatabase, testDatabaseUrl } from '../test/database';
 import { markets } from '../test/market';
 import { PublicBusinessService } from './public-business.service';
 import { BusinessAccessService } from './business-access.service';
@@ -11,9 +11,8 @@ import { ProcedureService } from '../procedure/procedure.service';
 const url = testDatabaseUrl('_test_search');
 let db: DataSource;
 beforeAll(async () => {
-  await recreateDatabase(url);
+  await recreateMigratedDatabase(url);
   db = await connect(url);
-  await db.runMigrations();
 });
 afterAll(() => db?.destroy());
 

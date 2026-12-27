@@ -6,8 +6,10 @@ import {
   type SuggestionDecision,
 } from '@salonhub/shared';
 import { DataSource, type EntityManager, IsNull, LessThan } from 'typeorm';
+import { BusinessAccessService } from '../business/business-access.service';
+import { findOtherGroup } from '../catalog-suggestion/other-group';
 import { conflict, notFound, unprocessable } from '../common/errors';
-import { CatalogSuggestion, Category, ProcedureGroup } from '../database/entities';
+import { CatalogSuggestion, Category, Procedure, ProcedureGroup } from '../database/entities';
 import { otherGroup } from '../database/seed-data';
 import { violatedUnique } from '../database/unique-violation';
 import type { PaginationDto } from './dto/admin.dto';
@@ -29,14 +31,17 @@ function slugTaken(error: unknown): never {
 /** The only place where the running application changes the catalog. */
 @Injectable()
 export class AdminSuggestionService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly access: BusinessAccessService,
+  ) {}
 
   /** The oldest first. Of the business only the name: it may be a draft nobody else has seen. */
   async listPending({ page, page_size }: PaginationDto): Promise<Paginated<AdminSuggestion>> {
     const node = { id: true, name: true } as const;
     const [suggestions, total] = await this.dataSource.manager.findAndCount(CatalogSuggestion, {
       where: { status: 'PENDING', business: { deleted_at: IsNull() } },
-      relations: { business: true, category: true },
+      relations: { business: true, category: true, nearest_category: true },
       select: {
         id: true,
         kind: true,
@@ -45,6 +50,7 @@ export class AdminSuggestionService {
         created_at: true,
         business: node,
         category: node,
+        nearest_category: node,
       },
       order: { created_at: 'ASC', id: 'ASC' },
       take: page_size,
@@ -59,7 +65,11 @@ export class AdminSuggestionService {
     return { items, total, page, page_size };
   }
 
-  /** Answers a suggestion once. A refusal changes neither the suggestion nor the catalog. */
+  /**
+   * Answers a suggestion once and moves the procedures that wait for it. A refusal changes nothing.
+   * The business is locked before the suggestion, as when a procedure is saved: a procedure saved at
+   * the same moment is either moved here or already sees the answer.
+   */
   decide(
     admin_id: string,
     id: string,
@@ -68,14 +78,15 @@ export class AdminSuggestionService {
   ): Promise<void> {
     return this.dataSource
       .transaction(async (manager) => {
+        const live = { id, business: { deleted_at: IsNull() } };
+        const found = await manager.findOneBy(CatalogSuggestion, live);
+        if (!found) throw notFound('Suggestion');
+        await this.access.lock(manager, found.business_id);
         const suggestion = await manager.findOne(CatalogSuggestion, {
           where: { id },
           lock: { mode: 'pessimistic_write' },
         });
-        const live = { id, business: { deleted_at: IsNull() } };
-        if (!suggestion || !(await manager.existsBy(CatalogSuggestion, live))) {
-          throw notFound('Suggestion');
-        }
+        if (!suggestion) throw notFound('Suggestion');
         if (suggestion.status !== 'PENDING') {
           throw conflict('SUGGESTION_DECIDED', 'The suggestion was already answered');
         }
@@ -90,8 +101,24 @@ export class AdminSuggestionService {
             ? await this.add(manager, suggestion, decision)
             : await this.findExisting(manager, suggestion, decision.target_id);
         await manager.update(CatalogSuggestion, id, { ...answer, status: 'APPROVED', ...result });
+        await this.moveProcedures(manager, id, result);
       })
       .catch(slugTaken);
+  }
+
+  /** Also inactive and deleted ones, so that no link to an approved suggestion is left. */
+  private async moveProcedures(
+    manager: EntityManager,
+    suggestion_id: string,
+    { result_category_id, result_group_id }: Result,
+  ): Promise<void> {
+    let group_id = result_group_id;
+    if (result_category_id) {
+      const other = await findOtherGroup(manager, result_category_id);
+      if (other?.is_active) group_id = other.id;
+    }
+    if (!group_id) throw unprocessable('RESULT_NOT_AVAILABLE', 'This entry cannot be used');
+    await manager.update(Procedure, { suggestion_id }, { group_id, suggestion_id: null });
   }
 
   private add(

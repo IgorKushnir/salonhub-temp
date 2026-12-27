@@ -1,13 +1,25 @@
 import type { StaffProcedure } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
-import { anna, french, groups, haircut, ira, olha, staffAnswers } from '@/test/staff';
+import {
+  anna,
+  french,
+  groups,
+  hair_id,
+  haircut,
+  ira,
+  laser,
+  linked,
+  olha,
+  staffAnswers,
+  tattoo,
+} from '@/test/staff';
 import { EditProcedure, NewProcedure } from './ProcedurePage';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -201,16 +213,16 @@ describe('NewProcedure', () => {
 describe('suggesting a category or group', () => {
   const dialog = () => within(screen.getByRole('dialog'));
 
-  it('sends only the suggestion and keeps the procedure as it was typed', async () => {
+  it('sends only the suggestion, chooses it and keeps the rest as it was typed', async () => {
     const { api } = await openNew();
     await fill();
     await press('Suggest a group');
     expect(dialog().getByRole('button', { name: 'Category of the group' })).toHaveTextContent(
       'Nail services',
     );
-    api.post.mockResolvedValue({ id: 's' });
+    api.post.mockResolvedValue(laser);
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'Японський манікюр{Enter}');
-    expect(await screen.findByText(/use the group “Other”/)).toBeVisible();
+    expect(await screen.findByText(/the procedure moves there by itself/)).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(api.post).toHaveBeenCalledExactlyOnceWith(`${url}/catalog-suggestions`, {
       kind: 'GROUP',
@@ -220,26 +232,81 @@ describe('suggesting a category or group', () => {
     });
     expect(router.replace).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Name')).toHaveValue(' Classic ');
-    expect(screen.getByRole('button', { name: 'Group' })).toHaveTextContent('Manicure');
+    expect(screen.getByRole('button', { name: 'Group' })).toHaveTextContent(
+      'Японський манікюр (waiting for approval)',
+    );
+    expect(screen.getByText(/under “Other” until SalonHub answers/)).toBeVisible();
     expect(screen.getByLabelText('Price, UAH')).toHaveValue('800');
+
+    api.post.mockClear();
+    api.post.mockResolvedValue(french);
+    await press('Create');
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const [address, body] = api.post.mock.calls[0]!;
+    expect(address).toBe(`${url}/procedures`);
+    expect(body).toEqual({
+      suggestion_id: laser.id,
+      name: 'Classic',
+      duration_min: 90,
+      buffer_after_min: 0,
+      price_type: 'FIXED',
+      price: 80000,
+      online_booking: true,
+      employee_ids: [anna.id, olha.id],
+    });
+  });
+
+  it('chooses a suggested category, whose group is "Other" of the closest one', async () => {
+    const { api } = await openNew();
+    await fill();
+    await choose('Category', 'Hair');
+    await press('Suggest a category');
+    // The chosen category is offered as the closest one, and can be changed.
+    expect(dialog().getByRole('button', { name: 'Closest existing category' })).toHaveTextContent(
+      'Hair',
+    );
+    api.post.mockResolvedValue(tattoo);
+    await userEvent.type(dialog().getByLabelText('Suggested name'), 'Tattoo{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.post.mock.calls[0]![1]).toEqual({
+      kind: 'CATEGORY',
+      nearest_category_id: hair_id,
+      name: 'Tattoo',
+    });
+    expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent(
+      'Tattoo (waiting for approval)',
+    );
+    expect(screen.getByRole('button', { name: 'Group' })).toBeDisabled();
+    expect(screen.getByText(/in “Hair” under “Other”/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Suggest a group' })).not.toBeInTheDocument();
+
+    api.post.mockClear();
+    api.post.mockResolvedValue(french);
+    await press('Create');
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const body = api.post.mock.calls[0]![1] as { group_id?: string };
+    expect(body).toMatchObject({ suggestion_id: tattoo.id });
+    expect(body.group_id).toBeUndefined();
   });
 
   it('asks for a name and sends nothing', async () => {
     const { api } = await openNew();
     await press('Suggest a category');
-    expect(dialog().queryByRole('button', { name: /Category/ })).not.toBeInTheDocument();
+    await userEvent.click(dialog().getByRole('button', { name: 'Closest existing category' }));
+    await userEvent.click(dialog().getByRole('option', { name: 'Hair' }));
     await userEvent.click(dialog().getByRole('button', { name: 'Send' }));
     expect(await dialog().findByRole('alert')).toHaveTextContent('Enter a name');
     expect(dialog().getByLabelText('Suggested name')).toHaveFocus();
     expect(api.post).not.toHaveBeenCalled();
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'Zoo');
     await userEvent.type(dialog().getByLabelText(/Comment/), 'For pets');
-    api.post.mockResolvedValue({ id: 's' });
+    api.post.mockResolvedValue(tattoo);
     await userEvent.click(dialog().getByRole('button', { name: 'Send' }));
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(`${url}/catalog-suggestions`, {
         kind: 'CATEGORY',
         category_id: undefined,
+        nearest_category_id: hair_id,
         name: 'Zoo',
         comment: 'For pets',
       }),
@@ -251,6 +318,14 @@ describe('suggesting a category or group', () => {
     await press('Suggest a group');
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'Zoo{Enter}');
     expect(await dialog().findByRole('alert')).toHaveTextContent('Choose a category');
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it('asks for the closest category of a category', async () => {
+    const { api } = await openNew();
+    await press('Suggest a category');
+    await userEvent.type(dialog().getByLabelText('Suggested name'), 'Zoo{Enter}');
+    expect(await dialog().findByRole('alert')).toHaveTextContent('Choose the closest category');
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -272,9 +347,135 @@ describe('suggesting a category or group', () => {
   ])('explains %s', async (code, text) => {
     const { api } = await openNew();
     api.post.mockRejectedValue(new ApiError('x', { status: 409, code }));
+    await choose('Category', 'Hair');
     await press('Suggest a category');
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'Zoo{Enter}');
     expect(await dialog().findByRole('alert')).toHaveTextContent(text);
+  });
+});
+
+describe('waiting suggestions', () => {
+  const suggestions = `${url}/catalog-suggestions`;
+  const group = () => screen.getByRole('button', { name: 'Group' });
+  const waitingGroup = 'Японський манікюр (waiting for approval)';
+
+  it('are offered after the catalog, each where it belongs', async () => {
+    await openNew({
+      [suggestions]: [
+        laser,
+        tattoo,
+        { ...laser, id: 'a', name: 'Approved', status: 'APPROVED' },
+        { ...laser, id: 'r', name: 'Rejected', status: 'REJECTED' },
+        { ...tattoo, id: 'o', name: 'Sent before', nearest_category: null },
+        { ...tattoo, id: 'c', name: 'Closed', nearest_category: { ...french.category, id: 'x' } },
+      ],
+    });
+    expect(await offered('Category')).toEqual([
+      'Nail services',
+      'Hair',
+      'Tattoo (waiting for approval)',
+    ]);
+    await choose('Category', 'Nail services');
+    expect(await offered('Group')).toEqual(['Manicure', 'Other', waitingGroup]);
+    await choose('Category', 'Hair');
+    expect(await offered('Group')).toEqual(['Haircuts']);
+  });
+
+  it('are left when a group or a category of the catalog is chosen', async () => {
+    const { api } = await openNew({ [suggestions]: [laser, tattoo] });
+    api.post.mockResolvedValue(french);
+    await fill();
+    await choose('Group', waitingGroup);
+    expect(group()).toHaveTextContent(waitingGroup);
+    await choose('Category', 'Tattoo (waiting for approval)');
+    expect(group()).toBeDisabled();
+    // The closest category itself is another choice.
+    await choose('Category', 'Hair');
+    expect(group()).toHaveTextContent('Choose');
+    await choose('Group', 'Haircuts');
+    await press('Create');
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const body = api.post.mock.calls[0]![1] as { suggestion_id?: string };
+    expect(body).toMatchObject({ group_id: groups.haircuts });
+    expect(body.suggestion_id).toBeUndefined();
+  });
+
+  it('are not needed to save a procedure', async () => {
+    const { api } = await openNew({ [suggestions]: new ApiError('Network Error') });
+    api.post.mockResolvedValue(french);
+    await fill();
+    await press('Create');
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(api.post.mock.calls[0]![1]).toMatchObject({ group_id: groups.manicure });
+  });
+
+  it('show an error at the group when nothing is chosen, until one is', async () => {
+    await openNew({ [suggestions]: [laser] });
+    await choose('Category', 'Nail services');
+    await press('Create');
+    await screen.findByText('Choose a group');
+    await choose('Group', waitingGroup);
+    await waitFor(() => expect(screen.queryByText('Choose a group')).not.toBeInTheDocument());
+  });
+
+  it('explains a suggestion that cannot be used', async () => {
+    const { api } = await openNew({ [suggestions]: [laser] });
+    const code = 'SUGGESTION_NOT_AVAILABLE';
+    api.post.mockRejectedValue(new ApiError('x', { status: 422, code }));
+    await fill();
+    await choose('Group', waitingGroup);
+    await press('Create');
+    expect(await screen.findByRole('alert')).toHaveTextContent('can no longer be used');
+  });
+
+  it('are shown as the choice of a stored procedure, and stay when it is saved', async () => {
+    // The list of suggestions is empty here: the one of the procedure comes with it.
+    const { api } = await openEdit(linked());
+    expect(group()).toHaveTextContent(waitingGroup);
+    api.patch.mockResolvedValue(linked());
+    await press('Save');
+    await waitFor(() => expect(api.patch).toHaveBeenCalled());
+    const body = api.patch.mock.calls[0]![1] as { group_id?: string };
+    expect(body).toMatchObject({ suggestion_id: laser.id });
+    expect(body.group_id).toBeUndefined();
+  });
+
+  it('show the new group after a save that saw the answer', async () => {
+    const { api } = await openEdit(linked());
+    api.patch.mockResolvedValue(french);
+    await press('Save');
+    await waitFor(() => expect(group()).toHaveTextContent('Manicure'));
+    expect(screen.queryByText(/until SalonHub answers/)).not.toBeInTheDocument();
+  });
+
+  it('stay chosen in an open form after they were answered elsewhere', async () => {
+    const { api } = await openEdit(linked());
+    // Coming back to the tab loads the procedure again, now without the link.
+    answer(api.get, staffAnswers({ procedures: [french] }));
+    const loads = api.get.mock.calls.length;
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    act(() => void window.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(api.get.mock.calls.length).toBeGreaterThan(loads));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(group()).toHaveTextContent(waitingGroup);
+    api.patch.mockResolvedValue(french);
+    await press('Save');
+    await waitFor(() => expect(group()).toHaveTextContent('Manicure'));
+    expect(api.patch.mock.calls[0]![1]).toMatchObject({ suggestion_id: laser.id });
+    // It is not offered again.
+    expect(await offered('Group')).toEqual(['Manicure', 'Other']);
+  });
+
+  it('leave the reason after a rejection, until the procedure is saved', async () => {
+    const { api } = await openEdit(linked('REJECTED', 'Too rare'));
+    expect(screen.getByText(/Too rare/)).toHaveTextContent(
+      'SalonHub did not add “Японський манікюр”. Reason: Too rare',
+    );
+    expect(group()).toHaveTextContent('Other');
+    api.patch.mockResolvedValue({ ...linked(), suggestion: null });
+    await press('Save');
+    await waitFor(() => expect(screen.queryByText(/Too rare/)).not.toBeInTheDocument());
+    expect(api.patch.mock.calls[0]![1]).toMatchObject({ group_id: groups.nails_other });
   });
 });
 

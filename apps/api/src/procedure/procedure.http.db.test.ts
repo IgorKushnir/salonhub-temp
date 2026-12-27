@@ -2,11 +2,13 @@ import { type StaffProcedure, StaffProcedureSchema } from '@salonhub/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   Appointment,
+  CatalogSuggestion,
   Category,
   EmployeeProcedure,
   Procedure,
   ProcedureGroup,
 } from '../database/entities';
+import { otherGroup } from '../database/seed-data';
 import { uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
 import { type Api, startApi } from '../test/http';
@@ -220,6 +222,154 @@ describe('PATCH /businesses/:id/procedures/:id', () => {
 
     await user.patch(url, { price_type: 'FIXED', price: 1, duration_min: 5, name: 'Other' });
     expect(await row()).toEqual(before);
+  });
+});
+
+describe('a suggestion instead of a group', () => {
+  /** A business with a waiting suggestion for a category that has the group `other`. */
+  async function waiting(kind: 'GROUP' | 'CATEGORY' = 'GROUP') {
+    const open = await salon({ online_booking: true });
+    const { manager } = api.db;
+    const category_id = (await make.category()).id;
+    const other = await manager.save(
+      manager.create(ProcedureGroup, { ...otherGroup, category_id }),
+    );
+    const parent = kind === 'GROUP' ? { category_id } : { nearest_category_id: category_id };
+    const suggestion = await manager.save(
+      manager.create(CatalogSuggestion, {
+        business_id: open.business.id,
+        kind,
+        name: 'Японський манікюр',
+        ...parent,
+      }),
+    );
+    const decided_at = new Date();
+    const set = (changes: Partial<CatalogSuggestion>) =>
+      manager.update(CatalogSuggestion, suggestion.id, { decided_at, ...changes });
+    const create = async (values: object = {}) =>
+      open.user.post(
+        open.list,
+        await input({ group_id: undefined, suggestion_id: suggestion.id, ...values }),
+      );
+    return { ...open, category_id, other, suggestion, set, create };
+  }
+
+  it.each(['GROUP', 'CATEGORY'] as const)('stores it in "other" for a %s', async (kind) => {
+    const { create, other, category_id, suggestion, employee_ids, business } = await waiting(kind);
+    const response = await create({ employee_ids });
+    expect(response.status).toBe(201);
+    const created = response.body as StaffProcedure;
+    expect(StaffProcedureSchema.parse(created)).toEqual(created);
+    expect(created).toMatchObject({
+      status: 'ACTIVE',
+      group_id: other.id,
+      category: { id: category_id },
+      suggestion: {
+        id: suggestion.id,
+        kind,
+        name: suggestion.name,
+        status: 'PENDING',
+        reason: null,
+      },
+    });
+    const offered = await api.app.get(ProcedureService).listBookable(business.id);
+    expect(offered.map(({ id }) => id)).toContain(created.id);
+  });
+
+  it('needs exactly one of the two', async () => {
+    const { create, user, url, other, suggestion } = await waiting();
+    expect((await create({ group_id: other.id })).status).toBe(400);
+    expect((await create({ suggestion_id: undefined })).status).toBe(400);
+    const both = { group_id: other.id, suggestion_id: suggestion.id };
+    expect((await user.patch(url, both)).status).toBe(400);
+  });
+
+  it('refuses an unknown or foreign one, and a category without the closest one', async () => {
+    const { create, set, business, user, url } = await waiting('CATEGORY');
+    const foreign = await waiting();
+    const count = () => api.db.manager.countBy(Procedure, { business_id: business.id });
+    const before = await count();
+    const refused = [422, 'SUGGESTION_NOT_AVAILABLE'];
+    for (const suggestion_id of [foreign.suggestion.id, business.id]) {
+      expect(answer(await create({ suggestion_id }))).toEqual(refused);
+      expect(answer(await user.patch(url, { suggestion_id }))).toEqual(refused);
+    }
+    await set({ decided_at: null, nearest_category_id: null });
+    expect(answer(await create())).toEqual(refused);
+    expect(await count()).toBe(before);
+  });
+
+  it('refuses a category that was switched off, but keeps what is already there', async () => {
+    const { create, category_id, list, user, suggestion } = await waiting();
+    const { id } = (await create()).body as StaffProcedure;
+    await api.db.manager.update(Category, category_id, { is_active: false });
+    expect(answer(await create())).toEqual([422, 'GROUP_NOT_AVAILABLE']);
+    const same = { name: 'New name', suggestion_id: suggestion.id };
+    expect((await user.patch(`${list}/${id}`, same)).status).toBe(200);
+  });
+
+  it('keeps a procedure in "other" when that group was switched off', async () => {
+    const { create, other, list, user, suggestion } = await waiting();
+    const { id } = (await create()).body as StaffProcedure;
+    await api.db.manager.update(ProcedureGroup, other.id, { is_active: false });
+    expect(answer(await create())).toEqual([422, 'GROUP_NOT_AVAILABLE']);
+    const same = { name: 'New name', suggestion_id: suggestion.id };
+    expect(answer(await user.patch(`${list}/${id}`, same))).toEqual([200, undefined]);
+  });
+
+  it('uses the answer that was given in the meantime', async () => {
+    const group = await make.group();
+    const approved = await waiting();
+    await approved.set({ status: 'APPROVED', result_group_id: group.id });
+    const placed = { group_id: group.id, suggestion: null };
+    expect((await approved.create()).body).toMatchObject(placed);
+    const body = { suggestion_id: approved.suggestion.id };
+    expect((await approved.user.patch(approved.url, body)).body).toMatchObject(placed);
+
+    const category = await waiting('CATEGORY');
+    const { other } = await waiting();
+    await category.set({ status: 'APPROVED', result_category_id: other.category_id });
+    expect((await category.create()).body).toMatchObject({ group_id: other.id, suggestion: null });
+
+    const rejected = await waiting();
+    await rejected.set({ status: 'REJECTED', reason: 'Too rare' });
+    expect((await rejected.create()).body).toMatchObject({
+      group_id: rejected.other.id,
+      suggestion: { status: 'REJECTED', reason: 'Too rare' },
+    });
+  });
+
+  it('links an existing procedure and stays while other fields change', async () => {
+    const { user, url, other, suggestion } = await waiting();
+    const linked = { group_id: other.id, suggestion: { id: suggestion.id } };
+    const { body } = await user.patch(url, { suggestion_id: suggestion.id });
+    expect(body).toMatchObject(linked);
+    const changed = await user.patch(url, { price_type: 'FIXED', price: 1 });
+    expect(changed.body).toMatchObject({ ...linked, price: 1 });
+  });
+
+  it('is forgotten when a group is chosen, also the current one', async () => {
+    const { user, url, other, suggestion, procedure } = await waiting();
+    for (const group_id of [other.id, procedure.group_id]) {
+      await user.patch(url, { suggestion_id: suggestion.id });
+      expect((await user.patch(url, { group_id })).body).toMatchObject({
+        group_id,
+        suggestion: null,
+      });
+    }
+  });
+
+  it('is shown to managers, not to employees', async () => {
+    const { create, list, business } = await waiting();
+    const { id } = (await create()).body as StaffProcedure;
+    const seen = async (role: 'MANAGER' | 'EMPLOYEE') => {
+      const visitor = await staff(business.id, role);
+      const all = (await visitor.get(list)).body as StaffProcedure[];
+      const one = (await visitor.get(`${list}/${id}`)).body as StaffProcedure;
+      return [all.find((item) => item.id === id)!, one].map((item) => item.suggestion?.status);
+    };
+    expect(await seen('MANAGER')).toEqual(['PENDING', 'PENDING']);
+    expect(await seen('EMPLOYEE')).toEqual([undefined, undefined]);
   });
 });
 

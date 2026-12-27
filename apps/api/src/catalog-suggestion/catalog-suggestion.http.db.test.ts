@@ -21,7 +21,12 @@ async function salon() {
     business,
     category_id: business.category_id,
     list: async () => (await user.get(address)).body as View[],
-    suggest: (body: object) => user.post(address, body),
+    /** A category gets the closest one, unless the body has it. */
+    suggest: (body: { kind: string; [field: string]: unknown }) =>
+      user.post(address, {
+        ...(body.kind === 'CATEGORY' && { nearest_category_id: business.category_id }),
+        ...body,
+      }),
   };
 }
 /** Unique, because categories are shared by all test files. */
@@ -62,6 +67,31 @@ describe('POST /businesses/:id/catalog-suggestions', () => {
       expect(answer(response)).toEqual([422, 'CATEGORY_NOT_AVAILABLE']);
     }
     expect((await suggest({ kind: 'GROUP', name: title() })).status).toBe(400);
+  });
+
+  it('needs the closest category for a category, and only for it', async () => {
+    const { suggest, business, category_id } = await salon();
+    const response = await suggest({ kind: 'CATEGORY', name: title() });
+    expect(response.status).toBe(201);
+    expect(CatalogSuggestionSchema.parse(response.body)).toEqual(response.body);
+    expect(response.body).toMatchObject({
+      category: null,
+      nearest_category: { id: category_id, name: { en: 'Name', ua: 'Назва' } },
+    });
+
+    const inactive = await make.category();
+    await api.db.manager.update(Category, inactive.id, { is_active: false });
+    for (const nearest_category_id of [inactive.id, business.id]) {
+      const refused = await suggest({ kind: 'CATEGORY', name: title(), nearest_category_id });
+      expect(answer(refused)).toEqual([422, 'CATEGORY_NOT_AVAILABLE']);
+    }
+    for (const body of [
+      { kind: 'CATEGORY', nearest_category_id: undefined },
+      { kind: 'GROUP', category_id, nearest_category_id: category_id },
+    ]) {
+      const refused = await suggest({ ...body, name: title() });
+      expect(answer(refused)).toEqual([400, 'VALIDATION_FAILED']);
+    }
   });
 
   it('refuses what the catalog has in any language and letter case', async () => {
@@ -135,7 +165,10 @@ describe('GET /businesses/:id/catalog-suggestions', () => {
     const other = await salon();
     await other.suggest({ kind: 'CATEGORY', name: title() });
     const group = await make.group();
-    const add = async (body: object, changes: Partial<CatalogSuggestion> = {}) => {
+    const add = async (
+      body: { kind: string; [field: string]: unknown },
+      changes: Partial<CatalogSuggestion> = {},
+    ) => {
       const { id } = (await suggest(body)).body as View;
       if (changes.status) {
         await api.db.manager.update(CatalogSuggestion, id, { decided_at: new Date(), ...changes });
@@ -188,6 +221,7 @@ describe('constraints', () => {
     for (const wrong of [
       { category_id },
       { kind: 'GROUP' },
+      { kind: 'GROUP', category_id, nearest_category_id: category_id },
       { reason: 'Why' },
       { decided_at },
       { status: 'APPROVED', decided_at },

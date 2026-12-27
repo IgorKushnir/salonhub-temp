@@ -7,6 +7,7 @@ import {
 import { Check, Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 import { BelongsTo, CheckIn } from '../columns';
 import { Business } from './business.entity';
+import { CatalogSuggestion } from './catalog-suggestion.entity';
 import { ProcedureGroup } from './procedure-group.entity';
 
 @Entity('procedures')
@@ -26,6 +27,13 @@ export class Procedure {
   @Column({ type: 'text' }) name!: string;
   @Index() @Column({ type: 'uuid' }) group_id!: string;
   @BelongsTo(() => ProcedureGroup, 'group_id', 'RESTRICT') group?: ProcedureGroup;
+  /**
+   * The suggestion it waits for in the group `other`, or that was rejected. An approval moves the
+   * procedure and clears it. All who write it hold the lock of the business.
+   */
+  @Index() @Column({ type: 'uuid', nullable: true }) suggestion_id!: string | null;
+  @BelongsTo(() => CatalogSuggestion, 'suggestion_id', 'SET NULL')
+  suggestion?: CatalogSuggestion | null;
   @Column({ type: 'integer' }) duration_min!: number;
   @Column({ type: 'integer', default: 0 }) buffer_after_min!: number;
   /** Minor units of the business currency; `null` when free. */

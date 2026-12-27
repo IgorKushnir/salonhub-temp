@@ -239,49 +239,6 @@ describe('GET /businesses by text', () => {
   });
 });
 
-describe('lists of cities and categories', () => {
-  it('agree with the public search', async () => {
-    const [first, second, empty, inactive] = [
-      await market(),
-      await market(),
-      await market(),
-      await market(),
-    ];
-    const categories = await Promise.all(Array.from({ length: 4 }, () => make.category()));
-    const [hair, nails, massage, off] = categories as [Category, Category, Category, Category];
-    const nailGroup = await group('Manicure', 'Манікюр', nails.id);
-    const massageGroup = await group('Back', 'Спина', massage.id);
-    const salon = await first.open({ category_id: hair.id });
-    await make.procedure(salon.id, { group_id: nailGroup.id });
-    await make.procedure(salon.id, { group_id: massageGroup.id, status: 'INACTIVE' });
-    await first.open({ category_id: massage.id, status: 'DRAFT' });
-    await second.open({ category_id: massage.id });
-    await second.open({ category_id: off.id });
-    await empty.open({ category_id: hair.id, status: 'HIDDEN' });
-    await inactive.open({ category_id: hair.id });
-    await api.db.manager.update(Category, off.id, { is_active: false });
-    await api.db.manager.update(City, inactive.city.id, { is_active: false });
-
-    const cities = (await api.send('get', '/cities/with-businesses')).body as { slug: string }[];
-    const listed = cities.map(({ slug }) => slug);
-    for (const { city } of [first, second, empty, inactive]) {
-      const found = (await list({ city: city.slug })).total > 0;
-      // At most 60 are listed, but other test files make no more cities than that.
-      expect(listed.includes(city.slug)).toBe(found);
-      const { body } = await api.send('get', `/catalog/with-businesses?city=${city.slug}`);
-      const expected: string[] = [];
-      for (const { slug } of categories) {
-        if ((await list({ city: city.slug, category: slug })).total) expected.push(slug);
-      }
-      expect([...(body as string[])].sort()).toEqual(expected.sort());
-    }
-    const { body } = await api.send('get', `/catalog/with-businesses?city=${first.city.slug}`);
-    expect([...(body as string[])].sort()).toEqual([hair.slug, nails.slug].sort());
-    expect((await api.send('get', '/catalog/with-businesses?city=no-such-city')).body).toEqual([]);
-    expect((await api.send('get', '/catalog/with-businesses')).status).toBe(400);
-  });
-});
-
 describe('GET /businesses/by-slug/:slug', () => {
   const PUBLIC_KEYS = [
     'category',

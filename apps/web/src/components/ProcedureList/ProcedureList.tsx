@@ -160,6 +160,7 @@ function ProcedureCard({
 }) {
   const t = useTranslations('procedures');
   const text = useProcedureText(business.currency);
+  const { suggestion } = procedure;
   const href: Href = {
     pathname: '/businesses/[business_id]/procedures/[procedure_id]',
     params: { business_id: business.id, procedure_id: procedure.id },
@@ -178,6 +179,11 @@ function ProcedureCard({
       ]
         .filter(Boolean)
         .join(' · ')}
+      {suggestion && suggestion.status !== 'APPROVED' ? (
+        <span className="mt-1 block text-sm text-text-secondary">
+          {t(suggestion.status === 'PENDING' ? 'waiting' : 'rejected', { name: suggestion.name })}
+        </span>
+      ) : null}
     </InfoCard>
   );
 }

@@ -13,16 +13,35 @@ export function testDatabaseUrl(suffix = '_test'): string {
   return url.toString();
 }
 
-/** Drops and creates an empty test database. */
-export async function recreateDatabase(url: string): Promise<void> {
-  const name = new URL(url).pathname.slice(1);
+const TEMPLATE = '_test_template';
+const databaseName = (url: string) => new URL(url).pathname.slice(1);
+
+/** Migrates the database that the others are copied from. Nothing may connect to it later. */
+export async function createTemplate(): Promise<void> {
+  const url = testDatabaseUrl(TEMPLATE);
+  await recreateDatabase(url);
+  const db = await connect(url);
+  try {
+    await db.runMigrations();
+  } finally {
+    await db.destroy();
+  }
+}
+
+/** Drops a test database and creates it with all migrations, much faster than by running them. */
+export const recreateMigratedDatabase = (url: string) =>
+  recreateDatabase(url, databaseName(testDatabaseUrl(TEMPLATE)));
+
+/** Drops and creates a test database: empty, or as a copy of another one. */
+export async function recreateDatabase(url: string, template?: string): Promise<void> {
+  const name = databaseName(url);
   if (!name.includes('_test')) throw new Error(`Refusing to recreate "${name}"`);
   const admin = new URL(url);
   admin.pathname = '/postgres';
   const server = await new DataSource({ type: 'postgres', url: admin.toString() }).initialize();
   try {
     await server.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
-    await server.query(`CREATE DATABASE "${name}"`);
+    await server.query(`CREATE DATABASE "${name}"${template ? ` TEMPLATE "${template}"` : ''}`);
   } finally {
     await server.destroy();
   }

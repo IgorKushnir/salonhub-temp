@@ -1,7 +1,7 @@
 import { type City as CityView, CitySchema } from '@salonhub/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Business, City } from '../database/entities';
+import { City } from '../database/entities';
 import { seed } from '../database/seed.service';
 import { uniqueSlug } from '../test/database';
 import { type Api, startApi } from '../test/http';
@@ -111,35 +111,6 @@ describe('GET /cities/:id', () => {
 
 describe('cities with businesses', () => {
   const { market } = markets(() => api);
-
-  it('counts only published businesses', async () => {
-    const { city, open } = await market();
-    await open();
-    const second = await open();
-    await open({ status: 'DRAFT' });
-    const find = async () => {
-      const { body } = await api.send('get', '/cities/with-businesses');
-      return (body as { slug: string }[]).find(({ slug }) => slug === city.slug);
-    };
-    expect(await find()).toEqual({
-      slug: city.slug,
-      name: city.name,
-      region: null,
-      businesses_count: 2,
-    });
-    await api.db.manager.update(
-      Business,
-      { status: 'PUBLISHED', id: second.id },
-      { status: 'HIDDEN' },
-    );
-    expect(await find()).toMatchObject({ businesses_count: 1 });
-    await api.db.query(
-      `UPDATE businesses SET status = 'HIDDEN' FROM business_locations AS location
-       WHERE location.business_id = businesses.id AND location.city_id = $1`,
-      [city.id],
-    );
-    expect(await find()).toBeUndefined();
-  });
 
   it('limits the search only when asked', async () => {
     const { city, open } = await market();

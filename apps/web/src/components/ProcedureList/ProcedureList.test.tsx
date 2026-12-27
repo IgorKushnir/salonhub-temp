@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
-import { french, haircut, staffAnswers } from '@/test/staff';
+import { french, haircut, laser, linked, staffAnswers } from '@/test/staff';
 import { ProcedureList } from './ProcedureList';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -88,6 +88,21 @@ describe('ProcedureList', () => {
     expect(await screen.findByText('Haircut')).toBeVisible();
   });
 
+  it.each([
+    ['PENDING', '“Японський манікюр” is waiting for approval'],
+    ['REJECTED', '“Японський манікюр” was rejected. Choose a group'],
+  ] as const)(
+    'marks a procedure with a %s suggestion under its real group',
+    async (status, text) => {
+      render({ [`${url}/procedures`]: [linked(status, 'No'), haircut] });
+      const card = await screen.findByRole('link', { name: /Французький манікюр/ });
+      expect(card).toHaveTextContent(text);
+      expect(card).toHaveAttribute('href', `${url}/procedures/${french.id}`);
+      expect(headings()).toEqual(['Nail services', 'Other', 'Hair', 'Haircuts']);
+      expect(screen.getByRole('link', { name: /Haircut/ })).not.toHaveTextContent('“');
+    },
+  );
+
   it('is read-only for an employee', async () => {
     const { api } = render({ [url]: { ...business, my_role: 'EMPLOYEE' } });
     expect(await screen.findByText('Haircut')).toBeVisible();
@@ -98,17 +113,7 @@ describe('ProcedureList', () => {
 });
 
 describe('suggestions on the procedures page', () => {
-  const pending: CatalogSuggestion = {
-    id: french.id,
-    kind: 'GROUP',
-    category: french.category,
-    name: 'Японський манікюр',
-    comment: null,
-    status: 'PENDING',
-    reason: null,
-    result: null,
-    created_at: '2026-01-01T00:00:00.000Z',
-  };
+  const pending = laser;
   const show = (...suggestions: Partial<CatalogSuggestion>[]) =>
     render({
       [`${url}/catalog-suggestions`]: suggestions.map((changes, i) => ({
@@ -136,8 +141,8 @@ describe('suggestions on the procedures page', () => {
       .map((title) => title.closest('li')!.textContent);
     expect(items[0]).toContain('Group in “Nail services”');
     expect(items[0]).toContain('Waiting for an answer');
-    expect(items[1]).toContain('Use the group “Manicure” in “Nail services”');
-    expect(items[2]).toContain('Use the category “Hair”');
+    expect(items[1]).toContain('In the catalog: the group “Manicure” in “Nail services”');
+    expect(items[2]).toContain('In the catalog: the category “Hair”');
     expect(items[3]).toContain('Reason: Use Manicure');
   });
 

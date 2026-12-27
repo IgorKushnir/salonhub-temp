@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CatalogNodeSchema } from './catalog';
+import { CatalogSuggestionSchema } from './catalog-suggestion';
 import { MAX_INT, MoneySchema, textSchema, uniqueIdsSchema, UuidSchema } from './common';
 import { MAX_PROCEDURE_IMAGES, PublicImageSchema } from './media';
 import { toMinorUnits } from '../utils/money';
@@ -39,6 +40,9 @@ function refinePrice(
   }
 }
 
+/** Sent instead of the group, which the server then finds. */
+const placement = { group_id: UuidSchema.optional(), suggestion_id: UuidSchema.optional() };
+
 const procedure = z.object({
   id: UuidSchema,
   business_id: UuidSchema,
@@ -59,6 +63,17 @@ export const StaffProcedureSchema = procedure
     category: CatalogNodeSchema,
     group: CatalogNodeSchema,
     employee_ids: z.array(UuidSchema),
+    /**
+     * The suggestion the procedure waits for, or that was rejected. After an approval there is
+     * none. Always `null` for the role `EMPLOYEE`.
+     */
+    suggestion: CatalogSuggestionSchema.pick({
+      id: true,
+      kind: true,
+      name: true,
+      status: true,
+      reason: true,
+    }).nullable(),
   })
   .superRefine(refinePrice);
 export type StaffProcedure = z.infer<typeof StaffProcedureSchema>;
@@ -67,11 +82,18 @@ export type StaffProcedure = z.infer<typeof StaffProcedureSchema>;
 export const CreateProcedureSchema = z
   .strictObject({
     ...editable,
+    ...placement,
     buffer_after_min: editable.buffer_after_min.default(0),
     online_booking: editable.online_booking.default(true),
     price: MoneySchema.optional(),
     /** Everyone who performs it. */
     employee_ids: uniqueIdsSchema.optional(),
+  })
+  .superRefine(({ group_id, suggestion_id }, ctx) => {
+    if (Boolean(group_id) === Boolean(suggestion_id)) {
+      const message = 'Either a group or a suggestion is required';
+      ctx.addIssue({ code: 'custom', path: ['group_id'], message });
+    }
   })
   .superRefine(refinePrice);
 export type CreateProcedureInput = z.input<typeof CreateProcedureSchema>;
@@ -81,6 +103,7 @@ export type CreateProcedureOutput = z.output<typeof CreateProcedureSchema>;
 export const UpdateProcedureSchema = z
   .strictObject({
     ...editable,
+    ...placement,
     price: MoneySchema.nullable(),
     status: ProcedureStatusSchema,
     /** Replaces the whole set. */
@@ -90,6 +113,10 @@ export const UpdateProcedureSchema = z
   .superRefine((update, ctx) => {
     if (update.price !== undefined && !update.price_type) {
       ctx.addIssue({ code: 'custom', path: ['price_type'], message: 'Required with price' });
+    }
+    if (update.group_id && update.suggestion_id) {
+      const message = 'Send either a group or a suggestion';
+      ctx.addIssue({ code: 'custom', path: ['group_id'], message });
     }
   })
   .superRefine(refinePrice);
@@ -101,6 +128,10 @@ export const ProcedureFormSchema = z
   .strictObject({
     ...editable,
     category_id: UuidSchema,
+    /** Empty when a suggestion is chosen. */
+    group_id: z.union([UuidSchema, z.literal('')]),
+    /** Empty when a group is chosen. */
+    suggestion_id: z.union([UuidSchema, z.literal('')]),
     duration_min: z.int().nullable().pipe(DurationSchema) as z.ZodType<number, number | null>,
     price: z
       .number()
@@ -116,11 +147,20 @@ export const ProcedureFormSchema = z
     // Also when other fields have errors, so that the form shows all of them at once.
     when: () => true,
   })
+  .refine(({ group_id, suggestion_id }) => Boolean(group_id || suggestion_id), {
+    path: ['group_id'],
+    when: () => true,
+  })
   // The category follows from the group, so it is not sent. A price typed before "free" was chosen
   // is not an error, because its field is no longer shown.
-  .transform(({ category_id, ...input }) => {
+  .transform(({ category_id, group_id, suggestion_id, ...input }) => {
     void category_id;
-    return input.price_type === 'FREE' ? { ...input, price: null } : input;
+    return {
+      ...input,
+      group_id: suggestion_id ? undefined : group_id,
+      suggestion_id: suggestion_id || undefined,
+      price: input.price_type === 'FREE' ? null : input.price,
+    };
   });
 export type ProcedureFormInput = z.input<typeof ProcedureFormSchema>;
 export type ProcedureFormOutput = z.output<typeof ProcedureFormSchema>;

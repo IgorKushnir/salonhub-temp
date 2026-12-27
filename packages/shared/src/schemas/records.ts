@@ -43,6 +43,7 @@ export type BusinessSlugRedirectRecord = z.infer<typeof BusinessSlugRedirectReco
 
 /** `deleted_at` never leaves the API: a deleted record is reported as not found. */
 export const ProcedureRecordSchema = ProcedureSchema.safeExtend({
+  suggestion_id: UuidSchema.nullable(),
   deleted_at: DateTimeSchema.nullable(),
 });
 export type ProcedureRecord = z.infer<typeof ProcedureRecordSchema>;
@@ -61,10 +62,12 @@ export type ClientRecord = z.infer<typeof ClientRecordSchema>;
 /** The answer is stored as ids; the view for the business contains the names. */
 export const CatalogSuggestionRecordSchema = CatalogSuggestionSchema.omit({
   category: true,
+  nearest_category: true,
   result: true,
 }).extend({
   business_id: UuidSchema,
   category_id: UuidSchema.nullable(),
+  nearest_category_id: UuidSchema.nullable(),
   result_category_id: UuidSchema.nullable(),
   result_group_id: UuidSchema.nullable(),
   decided_at: DateTimeSchema.nullable(),

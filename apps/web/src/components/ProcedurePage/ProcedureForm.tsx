@@ -26,7 +26,11 @@ import {
   Select,
   Switch,
 } from '@salonhub/shared/components';
-import { useCreateProcedureMutation, useUpdateProcedureMutation } from '@salonhub/shared/queries';
+import {
+  useCatalogSuggestionsQuery,
+  useCreateProcedureMutation,
+  useUpdateProcedureMutation,
+} from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -35,6 +39,7 @@ import { useRouter } from '@/i18n/navigation';
 import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 import { PerformersField } from './PerformersField';
+import { type WaitingSuggestion, waitingSuggestions } from './waiting-suggestions';
 
 export interface ProcedureFormProps {
   business: OwnedBusinessDetails;
@@ -46,7 +51,10 @@ export interface ProcedureFormProps {
 
 const toForm = (procedure: StaffProcedure): ProcedureFormInput => ({
   category_id: procedure.category.id,
-  group_id: procedure.group_id,
+  // A suggestion that waits is shown as the choice; after a rejection the real group is.
+  ...(procedure.suggestion?.status === 'PENDING'
+    ? { group_id: '', suggestion_id: procedure.suggestion.id }
+    : { group_id: procedure.group_id, suggestion_id: '' }),
   name: procedure.name,
   duration_min: procedure.duration_min,
   buffer_after_min: procedure.buffer_after_min,
@@ -60,6 +68,7 @@ const toForm = (procedure: StaffProcedure): ProcedureFormInput => ({
 const emptyForm = (employees: StaffEmployee[]): ProcedureFormInput => ({
   category_id: '',
   group_id: '',
+  suggestion_id: '',
   name: '',
   duration_min: null,
   buffer_after_min: 0,
@@ -82,6 +91,14 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
   const errorMessage = useErrorMessage();
   const [suggesting, setSuggesting] = useState<CatalogSuggestionKind | null>(null);
   const [suggested, setSuggested] = useState(false);
+  /**
+   * What was chosen in this form. It stays an option while it is chosen, also when it was answered
+   * in the meantime or the list cannot be loaded: the server knows what to do with it.
+   */
+  const [picked, setPicked] = useState<WaitingSuggestion | undefined>(
+    () => waitingSuggestions([], catalog, procedure)[0],
+  );
+  const suggestions = useCatalogSuggestionsQuery(business.id);
 
   const form = useForm<ProcedureFormInput, unknown, ProcedureFormOutput>({
     resolver: zodResolver(ProcedureFormSchema),
@@ -93,9 +110,10 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
   const { errors, isSubmitted, isDirty } = formState;
   const fieldError = useFieldError(errors);
   const change = { shouldValidate: isSubmitted, shouldDirty: true };
-  const [category_id, group_id, price_type, online_booking, employee_ids] = watch([
+  const [category_id, group_id, suggestion_id, price_type, online_booking, employee_ids] = watch([
     'category_id',
     'group_id',
+    'suggestion_id',
     'price_type',
     'online_booking',
     'employee_ids',
@@ -110,9 +128,36 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
     }
     return found;
   };
-  const choose = (chosen: { category_id: string; group_id: string }) => {
-    setValue('category_id', chosen.category_id, change);
-    setValue('group_id', chosen.group_id, change);
+  const waiting = waitingSuggestions(suggestions.data ?? [], catalog, procedure);
+  if (picked && picked.id === suggestion_id && !waiting.some(({ id }) => id === picked.id)) {
+    waiting.push(picked);
+  }
+  const waitingOptions = (kind: CatalogSuggestionKind) =>
+    waiting
+      .filter(
+        (item) => item.kind === kind && (kind === 'CATEGORY' || item.parent_id === category_id),
+      )
+      .map(({ id, name }) => ({ value: id, label: t('waiting', { name }) }));
+  const chosen = waiting.find(({ id }) => id === suggestion_id);
+  const newCategory = chosen?.kind === 'CATEGORY' ? chosen : undefined;
+  const parent = catalog.find(({ id }) => id === category_id);
+  const parentName =
+    parent?.name ?? (procedure ? localizeName(procedure.category.name, locale) : '');
+
+  /** Either a group or a suggestion; `category_id` is always a category of the catalog. */
+  const choose = (choice: { category_id: string; group_id?: string }) => {
+    setSuggested(false);
+    setPicked(undefined);
+    setValue('suggestion_id', '', change);
+    setValue('category_id', choice.category_id, change);
+    setValue('group_id', choice.group_id ?? '', change);
+  };
+  const chooseSuggestion = (suggestion: WaitingSuggestion) => {
+    setSuggested(false);
+    setPicked(suggestion);
+    setValue('suggestion_id', suggestion.id, change);
+    setValue('category_id', suggestion.parent_id, change);
+    setValue('group_id', '', change);
   };
 
   const submit = handleSubmit((input) => {
@@ -121,10 +166,12 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
       update.mutate(input, { onSuccess: (saved) => show(toForm(saved)) });
       return;
     }
-    const { group_id, name, duration_min, buffer_after_min, price_type, price } = input;
+    const { group_id, suggestion_id, name, duration_min, buffer_after_min, price_type, price } =
+      input;
     create.mutate(
       {
         group_id,
+        suggestion_id,
         name,
         duration_min,
         buffer_after_min,
@@ -156,6 +203,12 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
       {tSuggestions(`suggest.${kind}`)}
     </Button>
   );
+  const groupHint = () => {
+    if (newCategory) return t('waiting_category_hint', { category: parentName });
+    if (chosen) return t('waiting_group_hint');
+    return category_id ? undefined : t('group_hint');
+  };
+  const rejected = procedure?.suggestion?.status === 'REJECTED' ? procedure.suggestion : null;
   const nobody = !employees.some(
     ({ id, is_active, bookable }) => is_active && bookable && employee_ids.includes(id),
   );
@@ -171,6 +224,12 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
             {t('active')}
           </Switch>
         ) : null}
+        {rejected ? (
+          <Notice>
+            {t('rejected', { name: rejected.name, reason: rejected.reason ?? '' })}
+            <span className="mt-1 block">{t('rejected_hint')}</span>
+          </Notice>
+        ) : null}
         <div className="flex flex-col gap-2">
           <Field
             htmlFor="procedure-category"
@@ -180,10 +239,13 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
             <Select
               aria-label={t('category')}
               placeholder={t('choose')}
-              options={options(catalog, procedure?.category)}
-              value={category_id || null}
+              options={[...options(catalog, procedure?.category), ...waitingOptions('CATEGORY')]}
+              value={(newCategory?.id ?? category_id) || null}
               onChange={(id) => {
-                if (id !== category_id) choose({ category_id: id, group_id: '' });
+                if (id === (newCategory?.id ?? category_id)) return;
+                const suggestion = waiting.find((item) => item.id === id);
+                if (suggestion) chooseSuggestion(suggestion);
+                else choose({ category_id: id });
               }}
             />
           </Field>
@@ -193,22 +255,33 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
           <Field
             htmlFor="procedure-group"
             label={t('group')}
-            hint={category_id ? undefined : t('group_hint')}
+            hint={groupHint()}
             error={fieldError('group_id')}
           >
             <Select
               aria-label={t('group')}
-              placeholder={t('choose')}
-              disabled={!category_id}
-              options={options(
-                catalog.find(({ id }) => id === category_id)?.groups ?? [],
-                procedure?.category.id === category_id ? procedure?.group : undefined,
-              )}
-              value={group_id || null}
-              onChange={(id) => setValue('group_id', id, change)}
+              placeholder={
+                (newCategory && parent?.groups.find(({ slug }) => slug === 'other')?.name) ||
+                t('choose')
+              }
+              disabled={!category_id || Boolean(newCategory)}
+              options={[
+                ...options(
+                  parent?.groups ?? [],
+                  procedure?.category.id === category_id ? procedure?.group : undefined,
+                ),
+                ...waitingOptions('GROUP'),
+              ]}
+              value={(newCategory ? '' : chosen?.id || group_id) || null}
+              onChange={(id) => {
+                const suggestion = waiting.find((item) => item.id === id);
+                if (suggestion) chooseSuggestion(suggestion);
+                else choose({ category_id, group_id: id });
+              }}
             />
           </Field>
-          {suggest('GROUP')}
+          {/* A group cannot be suggested for a category that does not exist yet. */}
+          {newCategory ? null : suggest('GROUP')}
         </div>
         {suggested ? <Notice tone="success">{tSuggestions('sent')}</Notice> : null}
         <Input
@@ -277,8 +350,10 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
           catalog={catalog}
           category_id={category_id}
           onClose={() => setSuggesting(null)}
-          onSent={() => {
+          onSent={(suggestion) => {
             setSuggesting(null);
+            const { id, kind, name, category, nearest_category } = suggestion;
+            chooseSuggestion({ id, kind, name, parent_id: (category ?? nearest_category)!.id });
             setSuggested(true);
           }}
           onChoose={(chosen) => {

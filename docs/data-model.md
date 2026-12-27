@@ -66,6 +66,13 @@ their nullability with the contracts, so the two cannot drift apart.
   (`sort` 1000), always the last one. A business types the names of its procedures and can only
   suggest a category or a group: `catalog_suggestions` never change the catalog by themselves. An
   admin answers them; `decided_by` is that admin, or empty after their account was deleted.
+- A procedure that waits for a suggestion is in a real group all the time: `other` of the category of
+  the suggested group, or of `nearest_category_id` for a suggested category. `suggestion_id` links it
+  to the suggestion. An approval moves it to the result (for a category, to its group `other`) and
+  clears the link; after a rejection the link stays to show the reason. Choosing a group clears it.
+  The database cannot check that an approved suggestion has no links, so everything that writes
+  `suggestion_id` or answers a suggestion locks first the business, then the suggestion, then the
+  procedures.
 - `employees.is_active` is separate from `bookable`. An inactive employee has no access to the
   business, gets no messages and cannot be booked. The owner is always active
   (`ck_employees_owner_active`).
@@ -222,6 +229,10 @@ Database tests use a separate `<database>_test` database, which they recreate on
 ```bash
 pnpm --filter @salonhub/api test:db
 ```
+
+All test files share that database, so a test must not depend on what the whole database contains. One
+that has to can get its own with `recreateMigratedDatabase()`. Tests that measure time are named
+`*-speed.db.test.ts` and run after all others.
 
 ### Changing the schema
 

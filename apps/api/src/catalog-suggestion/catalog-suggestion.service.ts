@@ -44,11 +44,10 @@ export class CatalogSuggestionService {
         // The lock also keeps parallel requests within the limit.
         const { actor } = await this.access.enter(manager, user_id, business_id);
         assertCanManage(actor);
-        const { category_id, name } = dto;
-        if (
-          category_id &&
-          !(await manager.existsBy(Category, { id: category_id, is_active: true }))
-        )
+        const { category_id, nearest_category_id, name } = dto;
+        // A suggestion has exactly one of them.
+        const id_in_catalog = category_id ?? nearest_category_id;
+        if (!(await manager.existsBy(Category, { id: id_in_catalog, is_active: true })))
           throw unprocessable('CATEGORY_NOT_AVAILABLE', 'The category is not available');
         if (await this.inCatalog(manager, name, category_id)) {
           throw conflict('ALREADY_IN_CATALOG', 'The catalog already has it');
@@ -91,7 +90,12 @@ export class CatalogSuggestionService {
   ): Promise<SuggestionView[]> {
     const suggestions = await manager.find(CatalogSuggestion, {
       where,
-      relations: { category: true, result_category: true, result_group: { category: true } },
+      relations: {
+        category: true,
+        nearest_category: true,
+        result_category: true,
+        result_group: { category: true },
+      },
       order: { created_at: 'DESC', id: 'ASC' },
     });
     return suggestions.map(({ result_category, result_group, ...suggestion }) => {

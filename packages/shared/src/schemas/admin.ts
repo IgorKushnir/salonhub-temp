@@ -148,6 +148,7 @@ export const AdminSuggestionSchema = CatalogSuggestionSchema.pick({
   name: true,
   comment: true,
   category: true,
+  nearest_category: true,
   created_at: true,
 }).extend({ business: BusinessSchema.pick({ name: true }) });
 export type AdminSuggestion = z.infer<typeof AdminSuggestionSchema>;

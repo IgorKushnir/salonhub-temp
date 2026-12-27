@@ -15,6 +15,7 @@ const laser: AdminSuggestion = {
   name: 'Лазер',
   comment: 'Many ask for it',
   category: { id: category_id, name: { en: 'Nail services', ua: 'Нігтьовий сервіс' } },
+  nearest_category: null,
   created_at: '2026-01-05T08:00:00.000Z',
   business: { name: 'Nails by Anna' },
 };
@@ -25,6 +26,7 @@ const tattoo: AdminSuggestion = {
   name: 'Tattoo Art',
   comment: null,
   category: null,
+  nearest_category: laser.category,
 };
 const group = { id: '9e5a7c91-3b4f-4a6c-8d85-0f1e2a3b4c0d', slug: 'laser', name: 'Laser removal' };
 const tree: CatalogTree = [{ ...catalog[0]!, groups: [group] }, catalog[1]!];
@@ -56,7 +58,9 @@ describe('AdminSuggestions', () => {
     expect(first).toHaveTextContent('Group in “Nail services”');
     expect(first).toHaveTextContent('Comment: Many ask for it');
     expect(first).toHaveTextContent('Nails by Anna, January 5, 2026');
+    expect(first).not.toHaveTextContent('Closest category');
     expect(second).toHaveTextContent('Category');
+    expect(second).toHaveTextContent('Closest category: Nail services');
   });
 
   it('prepares the form from a Ukrainian text and lets the slug follow the English name', async () => {

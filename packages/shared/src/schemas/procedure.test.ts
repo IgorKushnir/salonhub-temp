@@ -41,9 +41,20 @@ describe('procedures', () => {
     ['name', { name: 'a'.repeat(121) }],
     ['name', { name: undefined }],
     ['group_id', { group_id: undefined }],
+    ['group_id', { suggestion_id: ID }],
     ['employee_ids.1', { employee_ids: [ID, ID] }],
   ])('rejects an invalid %s: %o', (path, extra) => {
     expect(issues(CreateProcedureSchema, { ...procedure, ...extra })).toEqual([path]);
+  });
+
+  it('accepts a suggestion instead of the group', () => {
+    const waiting = { ...procedure, group_id: undefined, suggestion_id: ID };
+    expect(issues(CreateProcedureSchema, waiting)).toEqual([]);
+    expect(issues(UpdateProcedureSchema, { suggestion_id: ID })).toEqual([]);
+    expect(issues(UpdateProcedureSchema, { suggestion_id: ID, group_id: ID })).toEqual([
+      'group_id',
+    ]);
+    expect(issues(UpdateProcedureSchema, { suggestion_id: null })).toEqual(['suggestion_id']);
   });
 
   it('accepts a free procedure without a price', () => {
@@ -65,7 +76,16 @@ describe('procedures', () => {
     const stored = { ...procedure, id: ID, business_id: ID2, online_booking: true };
     expectValid(ProcedureSchema, { ...stored, status: 'INACTIVE' });
     const node = { id: ID, name: NAME };
-    const staff = { ...stored, status: 'ACTIVE', category: node, group: node, employee_ids: [ID] };
+    const staff = {
+      ...stored,
+      status: 'ACTIVE',
+      category: node,
+      group: node,
+      employee_ids: [ID],
+      suggestion: null,
+    };
+    const suggestion = { id: ID, kind: 'GROUP', name: 'Laser', status: 'PENDING', reason: null };
+    expectValid(StaffProcedureSchema, { ...staff, suggestion });
     expectValid(StaffProcedureSchema, staff);
     expect(issues(StaffProcedureSchema, { ...staff, price: null })).toEqual(['price']);
   });
@@ -82,7 +102,7 @@ describe('procedures', () => {
 
 describe('procedure form', () => {
   const sent = { ...procedure, online_booking: true, status: 'ACTIVE', employee_ids: [] };
-  const form = { ...sent, category_id: ID2 };
+  const form = { ...sent, category_id: ID2, suggestion_id: '' };
 
   it.each([
     [0.29, 29],
@@ -98,6 +118,7 @@ describe('procedure form', () => {
 
   it.each([
     ['category_id', { category_id: '' }],
+    ['group_id', { group_id: '' }],
     ['duration_min', { duration_min: null }],
     ['duration_min', { duration_min: 1441 }],
     ['price', { price: 0 }],
@@ -106,6 +127,17 @@ describe('procedure form', () => {
     ['name', { name: ' ' }],
   ])('reports %s for %o', (path, extra) => {
     expect(issues(ProcedureFormSchema, { ...form, ...extra })).toEqual([path]);
+  });
+
+  it('sends a chosen suggestion instead of the group', () => {
+    const { group_id, ...rest } = sent;
+    expect(group_id).toBe(ID);
+    expect(
+      ProcedureFormSchema.parse({ ...form, group_id: '', suggestion_id: ID2, price: 800 }),
+    ).toEqual({
+      ...rest,
+      suggestion_id: ID2,
+    });
   });
 
   it('reports a missing price together with the other fields', () => {

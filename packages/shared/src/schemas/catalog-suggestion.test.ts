@@ -11,7 +11,9 @@ describe('catalog suggestions', () => {
 
   it.each([
     ['category_id', { ...group, category_id: undefined }],
-    ['category_id', { ...group, kind: 'CATEGORY' }],
+    ['category_id', { ...group, kind: 'CATEGORY', nearest_category_id: ID }],
+    ['nearest_category_id', { ...group, nearest_category_id: ID }],
+    ['nearest_category_id', { kind: 'CATEGORY', name: 'Zoo' }],
     ['name', { ...group, name: '  ' }],
     ['name', { ...group, name: 'a'.repeat(121) }],
     ['comment', { ...group, comment: 'a'.repeat(501) }],
@@ -30,17 +32,26 @@ describe('catalog suggestions', () => {
       CatalogSuggestionFormSchema.parse({
         kind: 'CATEGORY',
         category_id: '',
+        nearest_category_id: ID,
         name: 'Zoo',
         comment: ' ',
       }),
-    ).toEqual({ kind: 'CATEGORY', name: 'Zoo' });
-    expect(issues(CatalogSuggestionFormSchema, { ...group, category_id: '', comment: '' })).toEqual(
-      ['category_id'],
-    );
+    ).toEqual({ kind: 'CATEGORY', nearest_category_id: ID, name: 'Zoo' });
+    const empty = { category_id: '', nearest_category_id: '', comment: '' };
+    expect(issues(CatalogSuggestionFormSchema, { ...group, ...empty })).toEqual(['category_id']);
+    expect(
+      issues(CatalogSuggestionFormSchema, { ...empty, kind: 'CATEGORY', name: 'Zoo' }),
+    ).toEqual(['nearest_category_id']);
   });
 
   it('reports a missing category together with the other fields', () => {
-    const empty = { kind: 'GROUP', category_id: '', name: '', comment: '' };
+    const empty = {
+      kind: 'GROUP',
+      category_id: '',
+      nearest_category_id: '',
+      name: '',
+      comment: '',
+    };
     expect(issues(CatalogSuggestionFormSchema, empty)).toEqual(['name', 'category_id']);
   });
 });

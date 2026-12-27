@@ -8,6 +8,8 @@ Defines which procedures are shown to staff and which are offered to clients for
 
 Everyone who works in a business sees all its procedures, grouped by category and group, and can search by name or filter by category. Owners and managers open a procedure from there to edit it.
 
+A procedure that waits for a suggested category or group is listed under its real group, "Other", with a mark. Owners and managers also see there that a suggestion was rejected.
+
 Clients see only what they can book: active procedures with online booking, performed by at least one active bookable employee.
 
 Related parts:
@@ -20,6 +22,7 @@ Related parts:
 ### Technical details
 
 - `staff list`: All statuses, ordered by category, group and name.
+- `suggestion`: Kind, name, status and reason of the linked suggestion; only for `OWNER` and `MANAGER`.
 - `client list`: `ACTIVE` with `online_booking` and at least one active bookable performer.
 - `deleted procedures`: In neither list.
 
@@ -73,3 +76,29 @@ The web app SHALL show the procedures under headings of their category and group
 #### Scenario: Loading fails
 - **WHEN** the list cannot be loaded
 - **THEN** an error with a way to try again is shown
+
+### Requirement: Suggestion in the staff list
+The system SHALL give the `OWNER` and `MANAGER` the linked suggestion of each procedure with its kind, name, status and reason. An `EMPLOYEE` and clients MUST NOT receive it.
+
+#### Scenario: Manager
+- **WHEN** a manager requests the procedures and one waits for a suggestion
+- **THEN** this procedure contains the suggestion with the status `PENDING`
+
+#### Scenario: Employee role
+- **WHEN** an `EMPLOYEE` requests the same list
+- **THEN** the procedure is there, without the suggestion
+
+### Requirement: Mark on the procedures page
+The procedures page SHALL mark a procedure that waits for a suggestion or whose suggestion was rejected. It MUST stay under the heading of its real category and group.
+
+#### Scenario: Waiting
+- **WHEN** a procedure waits for the group `Японський манікюр`
+- **THEN** its card is under "Other" and says that `Японський манікюр` waits for approval
+
+#### Scenario: Rejected
+- **WHEN** the suggestion was rejected
+- **THEN** the card says so and offers to choose a group, which opens the procedure
+
+#### Scenario: Approved
+- **WHEN** the suggestion was approved and the page is loaded again
+- **THEN** the procedure is under its new heading without a mark

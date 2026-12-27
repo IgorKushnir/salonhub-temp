@@ -139,6 +139,24 @@ describe('GET /businesses/:id/employees', () => {
     ]);
   });
 
+  it('gives the procedures and the employees of each other in a fixed order', async () => {
+    const { user, business, business_url, list } = await salon();
+    const make8 = <T>(one: () => Promise<T>) => Promise.all(Array.from({ length: 8 }, one));
+    const ids = (rows: { id: string }[]) => rows.map(({ id }) => id).sort();
+    const procedure_ids = ids(await make8(() => make.procedure(business.id)));
+    const employee_ids = ids(await make8(() => make.employee(business.id)));
+    const reversed = [...procedure_ids].reverse();
+    // Written against the order, so that the order of the rows is not the expected one.
+    for (const id of [...employee_ids].reverse()) {
+      const saved = await user.patch(`${list}/${id}`, { procedure_ids: reversed });
+      expect(saved.status).toBe(200);
+    }
+    const employee = (await user.get(`${list}/${employee_ids[0]}`)).body as StaffEmployee;
+    expect(employee.procedure_ids).toEqual(procedure_ids);
+    const { body } = await user.get(`${business_url}/procedures/${procedure_ids[0]}`);
+    expect(body.employee_ids).toEqual(employee_ids);
+  });
+
   it('shows invites only to owners and managers', async () => {
     const { user, business, list, url, employee } = await salon();
     await user.post(`${url}/invite`);
