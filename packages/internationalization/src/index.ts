@@ -116,6 +116,10 @@ export const routing = defineRouting({
       en: '/businesses/[business_id]/reviews',
       ua: '/biznesy/[business_id]/vidhuky',
     },
+    '/businesses/[business_id]/statistics': {
+      en: '/businesses/[business_id]/statistics',
+      ua: '/biznesy/[business_id]/statystyka',
+    },
     '/businesses/[business_id]/booking-settings': {
       en: '/businesses/[business_id]/booking-settings',
       ua: '/biznesy/[business_id]/nalashtuvannia-zapysu',

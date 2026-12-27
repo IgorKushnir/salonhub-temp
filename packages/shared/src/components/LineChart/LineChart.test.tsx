@@ -53,6 +53,20 @@ describe('LineChart', () => {
     expect(ys.size).toBe(1);
   });
 
+  it('keeps room for long amounts on the Y axis', () => {
+    const { container } = render(<LineChart data={data} aria-label="x" formatValue={(v) => `${v} UAH`} />);
+    const axis = container.querySelector('line[data-grid="h"]')!;
+    expect(Number(axis.getAttribute('x1'))).toBeGreaterThan(36);
+  });
+
+  it('labels only every n-th point when there is no room for all', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ label: `day ${i}`, value: i }));
+    const { container } = render(<LineChart data={many} aria-label="x" />);
+    expect(screen.getByText('day 0')).toBeInTheDocument();
+    expect(screen.queryByText('day 1')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('circle[data-point]')).toHaveLength(40);
+  });
+
   it('copes with a single point and with no data', () => {
     const { container, rerender } = render(<LineChart data={[{ label: 'a', value: 3 }]} aria-label="x" />);
     expect(container.querySelectorAll('circle[data-point]')).toHaveLength(1);

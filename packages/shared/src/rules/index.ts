@@ -12,3 +12,4 @@ export * from './procedure';
 export * from './reminder';
 export * from './review';
 export * from './schedule';
+export * from './statistics';

@@ -43,6 +43,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'calendar'
       | 'appointments'
       | 'clients'
+      | 'statistics'
       | 'procedures'
       | 'employees'
       | 'info'
@@ -51,7 +52,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'booking_settings'
       | 'discounts'
       | 'reviews',
-    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts' | 'appointment-reminders' | 'reviews'}`,
+    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'statistics' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts' | 'appointment-reminders' | 'reviews'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -82,6 +83,9 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
         {card('calendar', '/businesses/[business_id]/calendar', t('calendar_hint'))}
         {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
         {manages ? card('clients', '/businesses/[business_id]/clients', t('clients_hint')) : null}
+        {manages
+          ? card('statistics', '/businesses/[business_id]/statistics', t('statistics_hint'))
+          : null}
         {card(
           'procedures',
           '/businesses/[business_id]/procedures',
