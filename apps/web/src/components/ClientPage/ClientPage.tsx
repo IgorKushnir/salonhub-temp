@@ -9,7 +9,16 @@ import {
   ClientFormSchema,
   type OwnedBusinessDetails,
 } from '@salonhub/shared';
-import { Avatar, Button, Notice, Tabs, Textarea, Typography } from '@salonhub/shared/components';
+import {
+  Avatar,
+  Button,
+  Notice,
+  Tabs,
+  Textarea,
+  Typography,
+  Panel,
+  buttonClasses,
+} from '@salonhub/shared/components';
 import {
   useAppointmentsQuery,
   useClientQuery,
@@ -64,44 +73,50 @@ function Page({ business, client }: PageProps) {
 
   return (
     <>
-      <header className="flex flex-col items-center gap-4 text-center">
-        <Avatar name={name} />
-        <Typography variant="title-l" as="h1" className="max-w-full break-words">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <Typography variant="title-xl" as="h1" className="min-w-0 break-words">
           {name}
         </Typography>
-        <div className="flex max-w-full flex-wrap justify-center gap-x-6 gap-y-2 break-words">
-          {phone ? <a href={`tel:${phone}`}>{phone}</a> : null}
-          {email ? (
-            <a href={`mailto:${email}`} className="min-w-0 break-words">
-              {email}
-            </a>
-          ) : null}
-          {phone || email ? null : <span className="text-text-secondary">{t('no_contacts')}</span>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={{
+              pathname: '/businesses/[business_id]/clients/[client_id]/edit',
+              params: { business_id: business.id, client_id: id },
+            }}
+            className={buttonClasses({ variant: 'primary-outline', size: 'l' })}
+          >
+            {t('edit')}
+          </Link>
+          <Button size="l" onClick={() => visits.create({ id, name, phone })}>
+            {t('new_visit')}
+          </Button>
         </div>
-        <Link
-          href={{
-            pathname: '/businesses/[business_id]/clients/[client_id]/edit',
-            params: { business_id: business.id, client_id: id },
-          }}
-        >
-          {t('edit')}
-        </Link>
-        <Button size="l" onClick={() => visits.create({ id, name, phone })}>
-          {t('new_visit')}
-        </Button>
       </header>
       {visits.element}
-      <dl aria-label={t('numbers')} className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-5">
-        {NUMBERS.map((key) => (
-          <div
-            key={key}
-            className="flex flex-col-reverse items-center rounded-xl border border-border bg-white p-4"
-          >
-            <dt className="text-sm text-text-secondary">{t(`count.${key}`)}</dt>
-            <dd className="m-0 text-xl font-semibold text-text-primary">{client.visits[key]}</dd>
+      <Panel className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar name={name} />
+          <div className="flex min-w-0 flex-col break-words">
+            {phone ? <a href={`tel:${phone}`}>{phone}</a> : null}
+            {email ? (
+              <a href={`mailto:${email}`} className="min-w-0 break-words">
+                {email}
+              </a>
+            ) : null}
+            {phone || email ? null : (
+              <span className="text-text-secondary">{t('no_contacts')}</span>
+            )}
           </div>
-        ))}
-      </dl>
+        </div>
+        <dl aria-label={t('numbers')} className="m-0 grid flex-1 grid-cols-2 gap-4 sm:grid-cols-5">
+          {NUMBERS.map((key) => (
+            <div key={key} className="flex flex-col-reverse items-center text-center">
+              <dt className="text-sm text-text-secondary">{t(`count.${key}`)}</dt>
+              <dd className="m-0 text-xl font-semibold text-text-primary">{client.visits[key]}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
       <Tabs
         aria-label={t('sections')}
         value={tab}
@@ -190,7 +205,7 @@ function Notes({ business, client }: PageProps) {
         const show = keepNewer(form);
         save.mutate(input, { onSuccess: ({ notes }) => show({ notes: notes ?? '' }) });
       })}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-6 rounded-xl border border-border bg-white p-4 sm:p-6"
     >
       <Textarea
         {...register('notes')}

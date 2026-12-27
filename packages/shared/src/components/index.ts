@@ -61,3 +61,6 @@ export * from './Banner';
 export * from './Breadcrumbs';
 export * from './Icon';
 export * from './LinkGrid';
+export * from './PageHeader';
+export * from './SideMenu';
+export * from './EmptyState';

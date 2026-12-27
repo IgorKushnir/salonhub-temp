@@ -269,7 +269,8 @@
     "no_visits": "No visits in this period",
     "loading": "Loading…",
     "outdated": "The numbers could not be updated. They may be out of date.",
-    "load_failed": "The statistics could not be loaded."
+    "load_failed": "The statistics could not be loaded.",
+    "description": "Revenue, visits and the most popular services."
   },
   "business_home": {
     "statistics": "Statistics",
@@ -304,7 +305,10 @@
     "reminders_off": "Off",
     "reminders_first": "First one {time} before the visit",
     "reviews": "Reviews",
-    "reviews_waiting": "{count, plural, =0 {Nothing to answer} one {# review waits for a reply} other {# reviews wait for a reply}}"
+    "reviews_waiting": "{count, plural, =0 {Nothing to answer} one {# review waits for a reply} other {# reviews wait for a reply}}",
+    "group_general": "General",
+    "group_team": "Team and services",
+    "group_visits": "Visits"
   },
   "business_info": {
     "title": "Business info",
@@ -320,7 +324,8 @@
     "website": "Website",
     "approval_title": "Send the changes for approval?",
     "approval_text": "A new name, description or main category needs the approval of SalonHub. Until then clients will not find your business. Booked visits stay.",
-    "approval_confirm": "Save and send"
+    "approval_confirm": "Save and send",
+    "description": "Edit the name, description, contacts and category of your business."
   },
   "business_hours": {
     "title": "Working hours",
@@ -336,7 +341,8 @@
       "5": "Friday",
       "6": "Saturday",
       "7": "Sunday"
-    }
+    },
+    "description": "Set your working hours so that clients can book the right time."
   },
   "business_location": {
     "title": "Location",
@@ -358,7 +364,8 @@
     "marker": "Location of the business",
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out",
-    "place": "Place the point in the center"
+    "place": "Place the point in the center",
+    "description": "Enter the city and street so that clients know where you are."
   },
   "role": {
     "OWNER": "Owner",
@@ -381,7 +388,8 @@
     "hours": "{hours, plural, one {# hour} other {# hours}}",
     "minutes": "{minutes} min",
     "from": "from {amount}",
-    "free": "Free"
+    "free": "Free",
+    "description": "Add new services or change the existing ones."
   },
   "procedure_new": {
     "title": "New procedure"
@@ -472,7 +480,8 @@
     "booking_of": "Online booking: {name}",
     "nothing_found": "No such employees",
     "clear_filters": "Clear the filters",
-    "visits_in_the_way": "The employee has upcoming visits. Move or cancel them first. Visits: {count}. The nearest one: {date}"
+    "visits_in_the_way": "The employee has upcoming visits. Move or cancel them first. Visits: {count}. The nearest one: {date}",
+    "description": "The people of your business, their roles and online booking."
   },
   "employee_new": {
     "title": "New employee"
@@ -621,7 +630,8 @@
     "cancel_title": "Cancel this visit?",
     "cancel_text": "{client}, {date}. The time will be free again. The client will not be told automatically, so contact them.",
     "keep": "Keep the visit",
-    "already_changed": "Somebody has already changed this visit. Now you see its current status."
+    "already_changed": "Somebody has already changed this visit. Now you see its current status.",
+    "description": "All visits of your business."
   },
   "visit": {
     "new_title": "New visit",
@@ -681,7 +691,8 @@
     "no_visits": "No visits",
     "empty": "There are no clients yet. They appear with their first visit, or you can add them by hand.",
     "nothing_found": "No client matches the search",
-    "visits_in_the_way": "The client has upcoming visits. Finish or cancel them first. Visits: {count}. The nearest one: {date}"
+    "visits_in_the_way": "The client has upcoming visits. Finish or cancel them first. Visits: {count}. The nearest one: {date}",
+    "description": "Everybody who books with you. You can also add a client yourself."
   },
   "client_new": {
     "title": "New client"
@@ -745,7 +756,8 @@
       "180": "Up to half a year",
       "365": "Up to a year"
     },
-    "up_to_days": "{days, plural, one {Up to # day} other {Up to # days}}"
+    "up_to_days": "{days, plural, one {Up to # day} other {Up to # days}}",
+    "description": "Decide how early and how far ahead clients can book."
   },
   "discounts": {
     "title": "Discounts",
@@ -1228,6 +1240,17 @@
     "required": "Write the reply",
     "delete_title": "Delete this reply?",
     "delete_text": "It will disappear from your public page.",
-    "delete_confirm": "Delete"
+    "delete_confirm": "Delete",
+    "description": "Read what clients say and reply to them."
+  },
+  "business_menu": {
+    "label": "Business sections",
+    "open": "Menu",
+    "business": "Profile",
+    "calendar": "Calendar",
+    "appointments": "Visits",
+    "clients": "Clients",
+    "reviews": "Reviews",
+    "statistics": "Statistics"
   }
 }

@@ -9,9 +9,11 @@ import {
   OTHER_LEAD,
   type OwnedBusinessDetails,
 } from '@salonhub/shared';
-import { Button, Field, Notice, RadioGroup, Select } from '@salonhub/shared/components';
+import { Button, Field, Notice, RadioGroup, Select, Panel } from '@salonhub/shared/components';
 import { useUpdateBusinessMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { HORIZONS, useBookingText } from '@/lib/booking-text';
@@ -52,6 +54,7 @@ function SettingsForm({ business }: { business: OwnedBusinessDetails }) {
   const t = useTranslations('booking_settings');
   const tBusiness = useTranslations('business');
   const text = useBookingText(business);
+  const formId = useId();
   const save = useUpdateBusinessMutation(business.id, { success: 'saved' });
   const stored = toForm(business);
   const form = useForm<BookingSettingsFormInput, unknown, BookingSettingsFormOutput>({
@@ -67,58 +70,63 @@ function SettingsForm({ business }: { business: OwnedBusinessDetails }) {
 
   return (
     <form
+      id={formId}
       ref={formRef}
       noValidate
       onSubmit={handleSubmit((input) => {
         const show = keepNewer(form);
         save.mutate(input, { onSuccess: (saved) => show(toForm(saved)) });
       })}
-      className="flex flex-col gap-6"
+      className="flex flex-col"
     >
-      <Notice>{t('staff')}</Notice>
-      <RadioGroup
-        label={t('lead')}
-        options={[
-          ...LEADS.map((value) => ({
-            value,
-            label: text.lead(Number(value)),
-            description: t(`lead_hint.${value}`),
-          })),
-          { value: OTHER_LEAD, label: t('other') },
-        ]}
-        value={lead}
-        onChange={(value) => setValue('lead', value, change)}
-      />
-      {lead === OTHER_LEAD ? (
-        <Field
-          htmlFor="booking-other-lead"
-          label={t('other_lead')}
-          error={errors.other_lead ? t('other_required') : undefined}
-        >
-          <Select
-            aria-label={t('other_lead')}
-            placeholder={t('choose')}
-            options={withStored(OTHER_LEADS, stored.other_lead).map((value) => ({
+      <Panel className="flex flex-col gap-6">
+        <Notice>{t('staff')}</Notice>
+        <RadioGroup
+          label={t('lead')}
+          options={[
+            ...LEADS.map((value) => ({
               value,
               label: text.lead(Number(value)),
-            }))}
-            value={other_lead || null}
-            onChange={(value) => setValue('other_lead', value, change)}
-          />
-        </Field>
-      ) : null}
-      <RadioGroup
-        label={t('horizon')}
-        options={withStored(HORIZONS, stored.horizon).map((value) => ({
-          value,
-          label: text.horizon(Number(value)),
-        }))}
-        value={horizon}
-        onChange={(value) => setValue('horizon', value, change)}
-      />
-      <Button type="submit" size="l" full disabled={save.isPending}>
-        {tBusiness('save')}
-      </Button>
+              description: t(`lead_hint.${value}`),
+            })),
+            { value: OTHER_LEAD, label: t('other') },
+          ]}
+          value={lead}
+          onChange={(value) => setValue('lead', value, change)}
+        />
+        {lead === OTHER_LEAD ? (
+          <Field
+            htmlFor="booking-other-lead"
+            label={t('other_lead')}
+            error={errors.other_lead ? t('other_required') : undefined}
+          >
+            <Select
+              aria-label={t('other_lead')}
+              placeholder={t('choose')}
+              options={withStored(OTHER_LEADS, stored.other_lead).map((value) => ({
+                value,
+                label: text.lead(Number(value)),
+              }))}
+              value={other_lead || null}
+              onChange={(value) => setValue('other_lead', value, change)}
+            />
+          </Field>
+        ) : null}
+        <RadioGroup
+          label={t('horizon')}
+          options={withStored(HORIZONS, stored.horizon).map((value) => ({
+            value,
+            label: text.horizon(Number(value)),
+          }))}
+          value={horizon}
+          onChange={(value) => setValue('horizon', value, change)}
+        />
+      </Panel>
+      <PageActions>
+        <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+          {tBusiness('save')}
+        </Button>
+      </PageActions>
     </form>
   );
 }

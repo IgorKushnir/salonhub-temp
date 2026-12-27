@@ -8,7 +8,7 @@ import {
   type CreateBusinessInput,
   type CreateBusinessOutput,
 } from '@salonhub/shared';
-import { Button, Input, Notice, RadioGroup } from '@salonhub/shared/components';
+import { Button, Input, Notice, RadioGroup, Panel } from '@salonhub/shared/components';
 import { useCreateBusinessMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -16,12 +16,7 @@ import { useForm } from 'react-hook-form';
 import { CategoryField } from '@/components/CategoryField';
 import { RequireSignIn } from '@/components/RequireSignIn';
 import { useRouter } from '@/i18n/navigation';
-import {
-  isSlugTaken,
-  TAKEN,
-  useFieldError,
-  useFocusFirstError,
-} from '@/lib/form-errors';
+import { isSlugTaken, TAKEN, useFieldError, useFocusFirstError } from '@/lib/form-errors';
 
 export function NewBusinessForm() {
   return (
@@ -63,47 +58,49 @@ function Form() {
   );
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-6">
-      <Notice>{t('approval')}</Notice>
-      <RadioGroup
-        label={tFields('business_type')}
-        options={BUSINESS_TYPES.map((value) => ({
-          value,
-          label: tBusiness(`type.${value}`),
-          description: tBusiness(`type_hint.${value}`),
-        }))}
-        value={watch('type')}
-        onChange={(type) => setValue('type', type, update)}
-        error={fieldError('type')}
-        className="sm:grid-cols-2"
-      />
-      <Input
-        {...register('name', {
-          onChange: (event: { target: { value: string } }) => {
-            if (!ownSlug) setValue('slug', slugify(event.target.value), update);
-          },
-        })}
-        autoComplete="organization"
-        label={tFields('business_name')}
-        error={fieldError('name')}
-      />
-      <Input
-        {...register('slug', { onChange: () => setOwnSlug(true) })}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        label={tFields('slug')}
-        hint={tBusiness('slug_hint')}
-        error={fieldError('slug')}
-      />
-      <CategoryField
-        value={watch('category_id')}
-        onChange={(id) => setValue('category_id', id, update)}
-        error={fieldError('category_id')}
-      />
-      <Button type="submit" size="l" full disabled={create.isPending}>
-        {t('submit')}
-      </Button>
+    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col">
+      <Panel className="flex flex-col gap-6">
+        <Notice>{t('approval')}</Notice>
+        <RadioGroup
+          label={tFields('business_type')}
+          options={BUSINESS_TYPES.map((value) => ({
+            value,
+            label: tBusiness(`type.${value}`),
+            description: tBusiness(`type_hint.${value}`),
+          }))}
+          value={watch('type')}
+          onChange={(type) => setValue('type', type, update)}
+          error={fieldError('type')}
+          className="sm:grid-cols-2"
+        />
+        <Input
+          {...register('name', {
+            onChange: (event: { target: { value: string } }) => {
+              if (!ownSlug) setValue('slug', slugify(event.target.value), update);
+            },
+          })}
+          autoComplete="organization"
+          label={tFields('business_name')}
+          error={fieldError('name')}
+        />
+        <Input
+          {...register('slug', { onChange: () => setOwnSlug(true) })}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          label={tFields('slug')}
+          hint={tBusiness('slug_hint')}
+          error={fieldError('slug')}
+        />
+        <CategoryField
+          value={watch('category_id')}
+          onChange={(id) => setValue('category_id', id, update)}
+          error={fieldError('category_id')}
+        />
+        <Button type="submit" size="l" full disabled={create.isPending}>
+          {t('submit')}
+        </Button>
+      </Panel>
     </form>
   );
 }

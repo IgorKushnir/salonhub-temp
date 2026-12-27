@@ -1,9 +1,17 @@
 'use client';
 
 import type { ClientListItem, OwnedBusinessDetails } from '@salonhub/shared';
-import { Avatar, DataTable, Input, Notice } from '@salonhub/shared/components';
+import {
+  Avatar,
+  DataTable,
+  Input,
+  buttonClasses,
+  Icon,
+  EmptyState,
+} from '@salonhub/shared/components';
 import { useClientsQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
 import { useState } from 'react';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
@@ -36,17 +44,20 @@ function List({ business }: { business: OwnedBusinessDetails }) {
 
   return (
     <>
-      <p className="m-0 text-center">
+      <PageActions>
         <Link
           href={{
             pathname: '/businesses/[business_id]/clients/new',
             params: { business_id: business.id },
           }}
+          className={`${buttonClasses({ size: 'l' })} self-start hover:text-white`}
         >
+          <Icon name="plus" />
           {t('create')}
         </Link>
-      </p>
+      </PageActions>
       <Input
+        className="sm:max-w-md"
         type="search"
         aria-label={t('search')}
         placeholder={t('search')}
@@ -56,7 +67,9 @@ function List({ business }: { business: OwnedBusinessDetails }) {
         onChange={(event) => setSearch(event.target.value)}
       />
       {!items && list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : null}
-      {items && !items.length ? <Notice>{t(settled ? 'nothing_found' : 'empty')}</Notice> : null}
+      {items && !items.length ? (
+        <EmptyState>{t(settled ? 'nothing_found' : 'empty')}</EmptyState>
+      ) : null}
       {items?.length ? (
         <DataTable
           aria-label={t('list')}

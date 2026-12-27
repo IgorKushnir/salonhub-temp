@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { AdminBusiness } from '@/components/AdminBusiness';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { privateMetadata } from '@/lib/seo';
 
 type Props = PageProps<'/[locale]/admin/businesses/[business_id]'>;
@@ -18,8 +18,8 @@ export default async function Page({ params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <FormPage>
+    <PrivatePage>
       <AdminBusiness business_id={business_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }

@@ -1,7 +1,14 @@
 'use client';
 
 import { type OwnedBusinessDetails, minutesToOffset } from '@salonhub/shared';
-import { InfoCard, ReminderHomeCard, Select, Typography } from '@salonhub/shared/components';
+import {
+  InfoCard,
+  ReminderHomeCard,
+  Select,
+  Typography,
+  Icon,
+  type IconName,
+} from '@salonhub/shared/components';
 import {
   useDeleteBusinessMutation,
   useDiscountsQuery,
@@ -20,6 +27,21 @@ import { Link, useRouter } from '@/i18n/navigation';
 import { useBookingText } from '@/lib/booking-text';
 
 type Href = ComponentProps<typeof Link>['href'];
+
+const ICONS = {
+  calendar: 'calendar',
+  appointments: 'check',
+  clients: 'users',
+  statistics: 'chart',
+  procedures: 'tag',
+  employees: 'users',
+  info: 'briefcase',
+  location: 'pin',
+  working_hours: 'clock',
+  booking_settings: 'calendar',
+  discounts: 'percent',
+  reviews: 'chat',
+} as const satisfies Record<string, IconName>;
 
 export function BusinessHome({ business_id }: { business_id: string }) {
   return (
@@ -57,6 +79,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
   ) => (
     <InfoCard<Href>
       title={t(section)}
+      icon={<Icon name={ICONS[section]} />}
       href={{ pathname, params: { business_id: id } }}
       linkComponent={Link}
     >
@@ -74,23 +97,29 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
 
   return (
     <>
-      <Typography variant="title-l" as="h1" className="text-center break-words">
-        {name}
-      </Typography>
-      <Switcher business={business} />
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <Typography variant="title-xl" as="h1" className="min-w-0 break-words">
+          {name}
+        </Typography>
+        <Switcher business={business} />
+      </header>
       <BusinessApproval business={business} />
-      <div className="flex flex-col gap-4">
-        {card('calendar', '/businesses/[business_id]/calendar', t('calendar_hint'))}
-        {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
-        {manages ? card('clients', '/businesses/[business_id]/clients', t('clients_hint')) : null}
-        {manages
-          ? card('statistics', '/businesses/[business_id]/statistics', t('statistics_hint'))
-          : null}
-        {card(
-          'procedures',
-          '/businesses/[business_id]/procedures',
-          procedures.data && t('procedures_count', { count: procedures.data.length }),
-        )}
+      {manages ? (
+        <Group title={t('group_general')}>
+          {card('info', '/businesses/[business_id]/info', state(description !== null))}
+          {card(
+            'location',
+            '/businesses/[business_id]/location',
+            state(location !== null, location?.address),
+          )}
+          {card(
+            'working_hours',
+            '/businesses/[business_id]/working-hours',
+            state(working_hours.length > 0),
+          )}
+        </Group>
+      ) : null}
+      <Group title={t('group_team')}>
         {card(
           'employees',
           '/businesses/[business_id]/employees',
@@ -99,19 +128,26 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
               count: employees.data.filter((employee) => employee.is_active).length,
             }),
         )}
+        {card(
+          'procedures',
+          '/businesses/[business_id]/procedures',
+          procedures.data && t('procedures_count', { count: procedures.data.length }),
+        )}
+        {manages
+          ? card(
+              'discounts',
+              '/businesses/[business_id]/discounts',
+              <DiscountsCount business_id={id} />,
+            )
+          : null}
+      </Group>
+      <Group title={t('group_visits')}>
+        {card('calendar', '/businesses/[business_id]/calendar', t('calendar_hint'))}
+        {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
         {manages ? (
           <>
-            {card('info', '/businesses/[business_id]/info', state(description !== null))}
-            {card(
-              'location',
-              '/businesses/[business_id]/location',
-              state(location !== null, location?.address),
-            )}
-            {card(
-              'working_hours',
-              '/businesses/[business_id]/working-hours',
-              state(working_hours.length > 0),
-            )}
+            {card('clients', '/businesses/[business_id]/clients', t('clients_hint'))}
+            {card('statistics', '/businesses/[business_id]/statistics', t('statistics_hint'))}
             {card(
               'booking_settings',
               '/businesses/[business_id]/booking-settings',
@@ -119,18 +155,24 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
                 ? t('booking_limits', { lead: text.lead(lead), horizon })
                 : t('booking_no_lead', { horizon }),
             )}
-            {card(
-              'discounts',
-              '/businesses/[business_id]/discounts',
-              <DiscountsCount business_id={id} />,
-            )}
             <RemindersCard business_id={id} />
             {card('reviews', '/businesses/[business_id]/reviews', <Waiting business_id={id} />)}
           </>
         ) : null}
-      </div>
+      </Group>
       {my_role === 'OWNER' ? <DeleteBusiness business={business} /> : null}
     </>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <Typography variant="title-s" as="h2">
+        {title}
+      </Typography>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+    </section>
   );
 }
 

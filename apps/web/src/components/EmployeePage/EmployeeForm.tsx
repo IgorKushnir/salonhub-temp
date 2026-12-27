@@ -20,10 +20,12 @@ import {
   Switch,
   Tabs,
   type WorkingDay,
+  Panel,
 } from '@salonhub/shared/components';
 import { useCreateEmployeeMutation, useUpdateEmployeeMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { PageActions } from '@/components/PageSlots';
+import { type ReactNode, useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { OptionalDateInput } from '@/components/OptionalDateInput';
 import { WeekField } from '@/components/WeekField';
@@ -94,6 +96,7 @@ export function EmployeeForm({ business, procedures, employee, rights }: Employe
   const errorMessage = useEmployeeErrorMessage(business.timezone);
   const create = useCreateEmployeeMutation(business.id, { errorMessage });
   const update = useUpdateEmployeeMutation(business.id, employee?.id ?? '', { errorMessage });
+  const formId = useId();
   const save = employee ? update : create;
 
   const form = useForm<EmployeeFormInput, unknown, EmployeeFormOutput>({
@@ -276,23 +279,27 @@ export function EmployeeForm({ business, procedures, employee, rights }: Employe
   const wrongTabs = Object.keys(errors).map(tabOf);
 
   return (
-    <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-6">
-      <Tabs
-        aria-label={t('tabs')}
-        tabs={TABS.map((key) => ({
-          key,
-          label: t(`tab.${key}`),
-          invalid: wrongTabs.includes(key),
-          content: contents[key],
-        }))}
-        value={tab}
-        onChange={openTab}
-        invalidLabel={t('has_errors')}
-      />
+    <form id={formId} ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <Panel className="flex flex-col gap-6">
+        <Tabs
+          aria-label={t('tabs')}
+          tabs={TABS.map((key) => ({
+            key,
+            label: t(`tab.${key}`),
+            invalid: wrongTabs.includes(key),
+            content: contents[key],
+          }))}
+          value={tab}
+          onChange={openTab}
+          invalidLabel={t('has_errors')}
+        />
+      </Panel>
       {rights.details || rights.hours ? (
-        <Button type="submit" size="l" full disabled={save.isPending}>
-          {employee ? tBusiness('save') : t('create')}
-        </Button>
+        <PageActions>
+          <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+            {employee ? tBusiness('save') : t('create')}
+          </Button>
+        </PageActions>
       ) : null}
     </form>
   );

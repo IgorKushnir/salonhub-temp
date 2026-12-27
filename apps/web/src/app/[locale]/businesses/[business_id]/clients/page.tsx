@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { ClientList } from '@/components/ClientList';
 import { privateMetadata } from '@/lib/seo';
 
@@ -19,8 +19,8 @@ export default async function ClientsPage({ params }: Props) {
   const t = await getTranslations('clients');
 
   return (
-    <FormPage title={t('title')} wide>
+    <PrivatePage title={t('title')} description={t('description')}>
       <ClientList business_id={business_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }

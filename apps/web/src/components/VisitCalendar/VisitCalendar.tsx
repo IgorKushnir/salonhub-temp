@@ -9,10 +9,18 @@ import {
   type StaffEmployee,
   weekDays,
 } from '@salonhub/shared';
-import { Button, CalendarToolbar, Notice, Select } from '@salonhub/shared/components';
+import {
+  Button,
+  CalendarToolbar,
+  Notice,
+  Select,
+  Panel,
+  Calendar as MonthCalendar,
+} from '@salonhub/shared/components';
 import { useCalendarQuery, useEmployeesQuery, useMeQuery } from '@salonhub/shared/queries';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { PageAside } from '@/components/PageSlots';
 import { useEffect } from 'react';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
@@ -133,50 +141,64 @@ function Calendar({ business, employees, user_id, onUnknownEmployee }: CalendarP
 
   return (
     <>
-      <CalendarToolbar
-        title={week ? dateText.range(dates[0]!, dates[6]!) : dateText.day(date)}
-        prevLabel={t(week ? 'previous_week' : 'previous_day')}
-        nextLabel={t(week ? 'next_week' : 'next_day')}
-        todayLabel={t('today')}
-        onPrev={() => move(-1)}
-        onNext={() => move(1)}
-        onToday={() => go({ date: today })}
-        views={CALENDAR_VIEWS.map((value) => ({ value, label: t(value) }))}
-        view={view}
-        viewsLabel={t('view')}
-        onViewChange={(next) => go({ view: next })}
-        datePicker={{
-          value: date,
-          onChange: (next) => go({ date: next }),
-          today,
-          locale: htmlLang[locale],
-          prevLabel: tFields('previous_month'),
-          nextLabel: tFields('next_month'),
-        }}
-      >
-        {scope.employees.length ? (
-          <Select
-            searchable
-            aria-label={t('employee')}
-            className="w-60 max-w-full"
-            options={[
-              ...(week ? [] : [{ value: ALL, label: t('all_employees') }]),
-              ...employees.map((employee) => ({
-                value: employee.id,
-                label: fullName(employee),
-                description: employee.is_active
-                  ? (employee.position ?? undefined)
-                  : tEmployees('inactive'),
-              })),
-            ]}
-            value={person?.id ?? ALL}
-            onChange={(id) => go({ employee_id: id === ALL ? null : id })}
-            searchPlaceholder={tAppointments('search_employee')}
-            emptyLabel={tProcedures('nothing_found')}
+      <PageAside>
+        <div className="border-b border-border pt-2 pb-4 max-lg:hidden">
+          <MonthCalendar
+            value={date}
+            onChange={(next) => go({ date: next })}
+            today={today}
+            locale={htmlLang[locale]}
+            prevLabel={tFields('previous_month')}
+            nextLabel={tFields('next_month')}
           />
-        ) : null}
-        <Button onClick={create}>{t('create')}</Button>
-      </CalendarToolbar>
+        </div>
+      </PageAside>
+      <Panel>
+        <CalendarToolbar
+          title={week ? dateText.range(dates[0]!, dates[6]!) : dateText.day(date)}
+          prevLabel={t(week ? 'previous_week' : 'previous_day')}
+          nextLabel={t(week ? 'next_week' : 'next_day')}
+          todayLabel={t('today')}
+          onPrev={() => move(-1)}
+          onNext={() => move(1)}
+          onToday={() => go({ date: today })}
+          views={CALENDAR_VIEWS.map((value) => ({ value, label: t(value) }))}
+          view={view}
+          viewsLabel={t('view')}
+          onViewChange={(next) => go({ view: next })}
+          datePicker={{
+            value: date,
+            onChange: (next) => go({ date: next }),
+            today,
+            locale: htmlLang[locale],
+            prevLabel: tFields('previous_month'),
+            nextLabel: tFields('next_month'),
+          }}
+        >
+          {scope.employees.length ? (
+            <Select
+              searchable
+              aria-label={t('employee')}
+              className="w-60 max-w-full"
+              options={[
+                ...(week ? [] : [{ value: ALL, label: t('all_employees') }]),
+                ...employees.map((employee) => ({
+                  value: employee.id,
+                  label: fullName(employee),
+                  description: employee.is_active
+                    ? (employee.position ?? undefined)
+                    : tEmployees('inactive'),
+                })),
+              ]}
+              value={person?.id ?? ALL}
+              onChange={(id) => go({ employee_id: id === ALL ? null : id })}
+              searchPlaceholder={tAppointments('search_employee')}
+              emptyLabel={tProcedures('nothing_found')}
+            />
+          ) : null}
+          <Button onClick={create}>{t('create')}</Button>
+        </CalendarToolbar>
+      </Panel>
       {visits.element}
       {parts && (query.isError || query.isPaused) ? (
         <Notice tone="error">{t('outdated')}</Notice>

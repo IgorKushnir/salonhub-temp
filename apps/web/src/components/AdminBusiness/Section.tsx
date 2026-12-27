@@ -7,7 +7,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   return (
     <section
       aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-4 border-t border-border pt-8"
+      className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-white p-4 sm:p-6"
     >
       <Typography id={id} variant="title-m" as="h2">
         {title}

@@ -117,47 +117,49 @@ function Numbers({ business, employees, onRetryStaff }: NumbersProps) {
 
   return (
     <>
-      <CalendarToolbar
-        title={week ? dateText.range(period.from, period.to) : dateText.month(period.from)}
-        prevLabel={t(week ? 'previous_week' : 'previous_month')}
-        nextLabel={t(week ? 'next_week' : 'next_month')}
-        todayLabel={t('today')}
-        onPrev={() => move(-1)}
-        onNext={() => move(1)}
-        onToday={() => go({ date: today })}
-        views={STATISTICS_VIEWS.map((value) => ({ value, label: t(value) }))}
-        view={view}
-        viewsLabel={t('view')}
-        onViewChange={(next) => go({ view: next })}
-        datePicker={{
-          value: date,
-          onChange: (next) => go({ date: next }),
-          today,
-          locale: htmlLang[locale],
-          prevLabel: tFields('previous_month'),
-          nextLabel: tFields('next_month'),
-        }}
-      >
-        {scope.employees.length ? (
-          <Select
-            searchable
-            aria-label={t('employee')}
-            className="w-60 max-w-full"
-            options={[
-              { value: ALL, label: t('all_employees') },
-              ...employees.map((employee) => ({
-                value: employee.id,
-                label: fullName(employee),
-                description: employee.position ?? undefined,
-              })),
-            ]}
-            value={employee_id ?? ALL}
-            onChange={(id) => go({ employee_id: id === ALL ? null : id })}
-            searchPlaceholder={tAppointments('search_employee')}
-            emptyLabel={tProcedures('nothing_found')}
-          />
-        ) : null}
-      </CalendarToolbar>
+      <Panel>
+        <CalendarToolbar
+          title={week ? dateText.range(period.from, period.to) : dateText.month(period.from)}
+          prevLabel={t(week ? 'previous_week' : 'previous_month')}
+          nextLabel={t(week ? 'next_week' : 'next_month')}
+          todayLabel={t('today')}
+          onPrev={() => move(-1)}
+          onNext={() => move(1)}
+          onToday={() => go({ date: today })}
+          views={STATISTICS_VIEWS.map((value) => ({ value, label: t(value) }))}
+          view={view}
+          viewsLabel={t('view')}
+          onViewChange={(next) => go({ view: next })}
+          datePicker={{
+            value: date,
+            onChange: (next) => go({ date: next }),
+            today,
+            locale: htmlLang[locale],
+            prevLabel: tFields('previous_month'),
+            nextLabel: tFields('next_month'),
+          }}
+        >
+          {scope.employees.length ? (
+            <Select
+              searchable
+              aria-label={t('employee')}
+              className="w-60 max-w-full"
+              options={[
+                { value: ALL, label: t('all_employees') },
+                ...employees.map((employee) => ({
+                  value: employee.id,
+                  label: fullName(employee),
+                  description: employee.position ?? undefined,
+                })),
+              ]}
+              value={employee_id ?? ALL}
+              onChange={(id) => go({ employee_id: id === ALL ? null : id })}
+              searchPlaceholder={tAppointments('search_employee')}
+              emptyLabel={tProcedures('nothing_found')}
+            />
+          ) : null}
+        </CalendarToolbar>
+      </Panel>
 
       {data && (query.isError || query.isPaused) ? (
         <Notice tone="error">{t('outdated')}</Notice>

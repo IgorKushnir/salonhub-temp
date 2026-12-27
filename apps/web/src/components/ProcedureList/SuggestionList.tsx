@@ -18,7 +18,7 @@ export function SuggestionList({ business_id }: { business_id: string }) {
   }
   if (!suggestions.data.length) return null;
   return (
-    <section className="flex flex-col gap-4 border-t border-border pt-8">
+    <section className="flex flex-col gap-4 rounded-xl border border-border bg-white p-4 sm:p-6">
       <Typography variant="title-l" as="h2">
         {t('title')}
       </Typography>

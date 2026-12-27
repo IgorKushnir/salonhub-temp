@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { ReminderSettings } from '@/components/ReminderSettings';
 import { privateMetadata } from '@/lib/seo';
 
@@ -19,8 +19,8 @@ export default async function AppointmentRemindersPage({ params }: Props) {
   const t = await getTranslations('appointment_reminders');
 
   return (
-    <FormPage title={t('title')}>
+    <PrivatePage title={t('title')}>
       <ReminderSettings business_id={business_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }

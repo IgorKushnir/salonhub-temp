@@ -1,8 +1,8 @@
 'use client';
 
-import { Button, Sidebar, type SidebarLinkProps } from '@salonhub/shared/components';
+import { SideMenu, type SidebarLinkProps } from '@salonhub/shared/components';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import { RequireAdmin } from '@/components/RequireAdmin';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -30,18 +30,13 @@ export function AdminPanel({ children }: { children: ReactNode }) {
   const t = useTranslations('admin');
   const tBusiness = useTranslations('business');
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
 
   return (
     <RequireAdmin>
-      <div className="lg:pl-58">
-        <div className="px-4 lg:hidden">
-          <Button variant="primary-outline" aria-expanded={open} onClick={() => setOpen(true)}>
-            {t('open_menu')}
-          </Button>
-        </div>
-        <Sidebar
+      <div className="bg-surface-page lg:flex lg:min-h-screen">
+        <SideMenu
           label={t('menu')}
+          openLabel={t('open_menu')}
           closeLabel={tBusiness('close')}
           items={PAGES.map(({ key, href }) => ({
             key,
@@ -49,11 +44,9 @@ export function AdminPanel({ children }: { children: ReactNode }) {
             label: t(key),
             active: isActive(href, pathname),
           }))}
-          open={open}
-          onClose={() => setOpen(false)}
           linkComponent={PanelLink}
         />
-        {children}
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </RequireAdmin>
   );

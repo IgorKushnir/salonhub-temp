@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { BusinessHours } from '@/components/BusinessHours';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { privateMetadata } from '@/lib/seo';
 
 type Props = PageProps<'/[locale]/businesses/[business_id]/working-hours'>;
@@ -19,8 +19,8 @@ export default async function BusinessHoursPage({ params }: Props) {
   const t = await getTranslations('business_hours');
 
   return (
-    <FormPage title={t('title')}>
+    <PrivatePage title={t('title')} description={t('description')}>
       <BusinessHours business_id={business_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }
