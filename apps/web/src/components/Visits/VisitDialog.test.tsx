@@ -334,6 +334,16 @@ describe('the time of a visit', () => {
 });
 
 describe('an opened visit', () => {
+  it('says that a guest booked it, who has no account', async () => {
+    renderApp(<VisitList business_id={business.id} />, ({ get }) =>
+      answer(get, visitAnswers({ visits: [{ ...visit, creator: null, created_by: null }] })),
+    );
+    const table = await screen.findByRole('table');
+    await userEvent.click(within(table).getByRole('button', { name: 'Olena Marchuk' }));
+    expect(await screen.findByText(/^Booked online without an account, /)).toBeVisible();
+    expect(screen.queryByText(/^Recorded by/)).not.toBeInTheDocument();
+  });
+
   it('shows its status, data and who recorded it', async () => {
     await edit();
     const dialog = screen.getByRole('dialog', { name: 'Visit' });

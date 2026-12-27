@@ -65,11 +65,13 @@ export const AdminBusinessItemSchema = BusinessSchema.pick({
 });
 export type AdminBusinessItem = z.infer<typeof AdminBusinessItemSchema>;
 
-const AdminProcedureSchema = PublicProcedureSchema.omit({ images: true }).extend({
-  status: ProcedureStatusSchema,
-  online_booking: z.boolean(),
-  employee_ids: z.array(UuidSchema),
-});
+const AdminProcedureSchema = PublicProcedureSchema.omit({ images: true, is_bookable: true }).extend(
+  {
+    status: ProcedureStatusSchema,
+    online_booking: z.boolean(),
+    employee_ids: z.array(UuidSchema),
+  },
+);
 export type AdminProcedure = z.infer<typeof AdminProcedureSchema>;
 
 /** Everything needed to judge a business. Private contacts are left out, not hidden on the page. */

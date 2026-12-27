@@ -8,12 +8,13 @@ Defines the page where a business decides how soon before the start and how far 
 
 A master who needs time to prepare does not want a booking for the next half hour. A salon that plans one month ahead does not want bookings for the next year. On this page an owner or manager sets both limits.
 
-The limits are for clients who book online. Staff can always record a visit at any free time. Clients cannot book online yet, so the page says that the limits will apply once they can.
+The limits are for clients who book online. Staff can always record a visit at any free time.
 
 Related parts:
 
 - [Business editing](../business-editing/spec.md), which defines the allowed values
 - [Appointment creation](../../appointment/appointments/spec.md)
+- [Booking page](../../appointment/online-booking/spec.md)
 
 ### Technical details
 

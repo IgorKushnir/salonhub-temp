@@ -4,7 +4,7 @@ Order: 1.1 → 1.2 → 2.1 → 3.1. The changes `add-business-management`, `add-
 
 ## 1. Backend
 
-- [ ] 1.1 Shared and backend: free times and booking with an account
+- [x] 1.1 Shared and backend: free times and booking with an account
   - **Description:** Contracts, public endpoints for booking options and free times, and online booking by a signed-in user. See design sections 1 to 4 and 7.
   - **Required changes:**
     - `schemas/appointment.ts`: `CreateOnlineAppointmentSchema` without `comment`, `BookingOptionsSchema`, `FreeTimesQuerySchema`, `FreeDaySchema`, nullable `created_by`. `PublicProcedureSchema.is_bookable`.
@@ -21,7 +21,7 @@ Order: 1.1 → 1.2 → 2.1 → 3.1. The changes `add-business-management`, `add-
     - The migration test runs `up`, `down` and `up` with a guest visit in the table.
     - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm --filter @salonhub/api test:db` pass.
 
-- [ ] 1.2 Shared and backend: codes and guest booking
+- [x] 1.2 Shared and backend: codes and guest booking
   - **Description:** Issue, send and check codes, and book with a confirmed phone. See design sections 1, 2, 5 and 6.
   - **Required changes:**
     - `CreateGuestAppointmentSchema`, `RequestBookingCodeSchema` and the schemas of the two forms.
@@ -40,7 +40,7 @@ Order: 1.1 → 1.2 → 2.1 → 3.1. The changes `add-business-management`, `add-
 
 ## 2. Frontend
 
-- [ ] 2.1 Frontend: booking page
+- [x] 2.1 Frontend: booking page
   - **Description:** The page with employee, day, time, contact step, guest form and confirmation, laid out like the reference with SalonHub tokens, and the "Book" button that leads to it. See design section 8.
   - **Required changes:**
     - `queries/booking.ts`, the options query in `queries/public.ts`, and keys in `queryKeys`.

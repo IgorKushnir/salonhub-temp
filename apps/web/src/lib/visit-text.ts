@@ -25,7 +25,7 @@ export function useVisitText({ timezone }: Pick<OwnedBusinessDetails, 'timezone'
   return {
     client: (client: StaffAppointment['client']) =>
       client.is_deleted ? t('deleted_client') : fullName(client),
-    creator: (creator: StaffAppointment['creator']) =>
+    creator: (creator: NonNullable<StaffAppointment['creator']>) =>
       creator.is_deleted ? t('deleted_user') : fullName(creator),
     date: (instant: string) => format.format(Date.parse(instant)),
     range: ({ starts_at, ends_at }: Pick<StaffAppointment, 'starts_at' | 'ends_at'>) =>

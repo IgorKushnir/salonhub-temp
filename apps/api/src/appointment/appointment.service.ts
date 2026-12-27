@@ -5,7 +5,12 @@ import {
   type AppointmentStatus,
   type BusyTime,
   canTransitionAppointmentStatus,
+  type ClientAppointment,
+  ClientAppointmentSchema,
+  instantToLocal,
+  isWithinBookingWindow,
   localTimeToInstant,
+  MAX_UPCOMING_ONLINE_VISITS,
   type NewVisitClient,
   type Paginated,
   snapshotAppointment,
@@ -23,8 +28,9 @@ import {
   Not,
 } from 'typeorm';
 import { BusinessAccessService } from '../business/business-access.service';
-import { CLIENT_NAME_ORDER } from '../client/client.service';
-import { conflict, notFound, unprocessable } from '../common/errors';
+import type { CreateOnlineAppointmentDto } from '../booking/dto/booking.dto';
+import { CLIENT_NAME_ORDER, ClientService } from '../client/client.service';
+import { conflict, notFound, unauthorized, unprocessable } from '../common/errors';
 import {
   Appointment,
   Business,
@@ -32,9 +38,13 @@ import {
   Employee,
   EmployeeProcedure,
   Procedure,
+  User,
 } from '../database/entities';
+import { violatedUnique } from '../database/unique-violation';
 import { type Actor, assertCanManage, assertCanManageSchedule } from '../employee/permissions';
 import { NotificationService } from '../notification/notification.service';
+import { OtpService } from '../otp/otp.service';
+import { AvailabilityService } from '../schedule/availability.service';
 import type {
   AppointmentQueryDto,
   CalendarQueryDto,
@@ -53,6 +63,15 @@ const SORTS: Record<AppointmentSort, [column: string, direction: 'ASC' | 'DESC']
 };
 /** A visit takes at most 24 hours, and so does the pause after it. */
 const LONGEST_VISIT_MS = 48 * 60 * 60_000;
+/** Who books online: a signed-in user, or a guest with the code sent to their phone. */
+export type Booker =
+  | { user_id: string }
+  | { guest: Required<Pick<NewVisitClient, 'phone'>> & NewVisitClient & { code: string } };
+
+/** Somebody changed the record of the client while it was looked up. */
+class ClientChanged extends Error {}
+const ONLINE_ATTEMPTS = 3;
+
 const UPCOMING = `appointment.status = 'SCHEDULED' AND appointment.starts_at > :now`;
 
 /**
@@ -65,6 +84,9 @@ export class AppointmentService {
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
     private readonly notifications: NotificationService,
+    private readonly clients: ClientService,
+    private readonly availability: AvailabilityService,
+    private readonly otp: OtpService,
   ) {}
 
   async list(
@@ -162,6 +184,146 @@ export class AppointmentService {
       await this.notifications.onBooked(manager, id, now);
       return this.view(manager, business_id, actor, id);
     });
+  }
+
+  /**
+   * Books a free time for a client. A repeated request answers with the visit that exists already.
+   * Two first bookings of one person can both create their record: the later one is then repeated
+   * and finds it.
+   */
+  async bookOnline(
+    dto: CreateOnlineAppointmentDto,
+    booker: Booker,
+    now = new Date(),
+  ): Promise<ClientAppointment> {
+    const otp_id =
+      'guest' in booker
+        ? await this.otp.verify(booker.guest.phone, 'BOOKING', booker.guest.code, now)
+        : null;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.dataSource.transaction((manager) =>
+          this.insertOnline(manager, dto, booker, otp_id, now),
+        );
+      } catch (error) {
+        const raced =
+          error instanceof ClientChanged || violatedUnique(error)?.startsWith('uq_clients_');
+        if (!raced) throw error;
+        if (attempt === ONLINE_ATTEMPTS) throw clientNotAvailable();
+      }
+    }
+  }
+
+  private async insertOnline(
+    manager: EntityManager,
+    { business_id, employee_id, procedure_id, ...dto }: CreateOnlineAppointmentDto,
+    booker: Booker,
+    otp_id: string | null,
+    now: Date,
+  ): Promise<ClientAppointment> {
+    if (otp_id) await this.otp.consume(manager, otp_id, now);
+    // The account cannot be deleted meanwhile.
+    const user =
+      'user_id' in booker
+        ? await manager.findOne(User, {
+            where: { id: booker.user_id, deleted_at: IsNull() },
+            lock: { mode: 'for_key_share' },
+          })
+        : null;
+    if ('user_id' in booker && !user) throw unauthorized();
+    const business = await this.access.lock(manager, business_id, 'for_key_share');
+    if (business.status !== 'PUBLISHED') throw notFound('Business');
+    const employees = await this.lockEmployees(manager, business_id, [employee_id]);
+    const employee = employees.get(employee_id);
+    assertActive(employee);
+    if (!employee?.bookable) throw employeeNotAvailable();
+    const starts_at = new Date(dto.starts_at);
+    const snapshot = await this.snapshot(
+      manager,
+      business,
+      employee_id,
+      procedure_id,
+      starts_at,
+      true,
+    );
+    const client = await this.onlineClient(manager, business_id, user, booker);
+
+    const own = { business_id, client_id: client.id, status: 'SCHEDULED' as const };
+    const existing = await manager.findOneBy(Appointment, {
+      ...own,
+      employee_id,
+      procedure_id,
+      starts_at,
+    });
+    if (existing) return toClientView(existing);
+    const upcoming = await manager.countBy(Appointment, {
+      ...own,
+      source: 'ONLINE',
+      starts_at: MoreThan(now),
+    });
+    if (upcoming >= MAX_UPCOMING_ONLINE_VISITS) {
+      throw conflict('BOOKING_LIMIT_REACHED', 'Too many upcoming visits in this business');
+    }
+    if (!(await this.isFree(manager, business, employee_id, snapshot, now))) {
+      throw conflict('TIME_NOT_AVAILABLE', 'This time cannot be booked');
+    }
+
+    const { id } = await manager.save(
+      manager.create(Appointment, {
+        ...snapshot,
+        business_id,
+        employee_id,
+        procedure_id,
+        client_id: client.id,
+        source: 'ONLINE',
+        created_by: user?.id ?? null,
+      }),
+    );
+    await this.notifications.onBooked(manager, id, now);
+    return toClientView(await manager.findOneByOrFail(Appointment, { id }));
+  }
+
+  /** The record of the person in this business, locked, so that their bookings are counted. */
+  private async onlineClient(
+    manager: EntityManager,
+    business_id: string,
+    user: User | null,
+    booker: Booker,
+  ): Promise<Client> {
+    // A guest is never told whose phone it is.
+    const found =
+      'guest' in booker
+        ? await this.findOrCreateClient(manager, business_id, booker.guest)
+        : await this.clients.findOrCreateForUser(manager, business_id, user!);
+    const client =
+      found &&
+      (await manager.findOne(Client, {
+        where: { id: found.id, deleted_at: IsNull() },
+        lock: { mode: 'pessimistic_write' },
+      }));
+    if (!client) throw new ClientChanged();
+    return client;
+  }
+
+  /** Uses the rule that filled the booking page, so that the two cannot disagree. */
+  private async isFree(
+    manager: EntityManager,
+    business: Business,
+    employee_id: string,
+    visit: { starts_at: Date; duration_min: number; buffer_after_min: number },
+    now: Date,
+  ): Promise<boolean> {
+    if (!isWithinBookingWindow(visit.starts_at, business, now)) return false;
+    const { date } = instantToLocal(visit.starts_at, business.timezone);
+    const days = await this.availability.freeTimes(manager, {
+      business,
+      employee_id,
+      procedure: visit,
+      from: date,
+      to: date,
+      now,
+    });
+    return days.some((day) => day.starts_at.includes(visit.starts_at.toISOString()));
   }
 
   /** Changes a scheduled visit. Values equal to the stored ones count as unchanged. */
@@ -273,13 +435,16 @@ export class AppointmentService {
   }
 
   private withNames(manager: EntityManager, business_id: string, actor: Actor) {
-    return manager
-      .createQueryBuilder(Appointment, 'appointment')
-      .innerJoinAndSelect('appointment.client', 'client')
-      .innerJoinAndSelect('appointment.employee', 'employee')
-      .innerJoinAndSelect('appointment.procedure', 'procedure')
-      .innerJoinAndSelect('appointment.creator', 'creator')
-      .where(visible(business_id, actor));
+    return (
+      manager
+        .createQueryBuilder(Appointment, 'appointment')
+        .innerJoinAndSelect('appointment.client', 'client')
+        .innerJoinAndSelect('appointment.employee', 'employee')
+        .innerJoinAndSelect('appointment.procedure', 'procedure')
+        // A guest who booked online has no account.
+        .leftJoinAndSelect('appointment.creator', 'creator')
+        .where(visible(business_id, actor))
+    );
   }
 
   private async view(
@@ -328,9 +493,16 @@ export class AppointmentService {
     employee_id: string,
     procedure_id: string,
     starts_at: Date,
+    /** Booked by a client, so it must also be offered online. */
+    online = false,
   ) {
     const procedure = await manager.findOne(Procedure, {
-      where: { id: procedure_id, business_id: business.id, status: 'ACTIVE' },
+      where: {
+        id: procedure_id,
+        business_id: business.id,
+        status: 'ACTIVE',
+        ...(online && { online_booking: true }),
+      },
       lock: { mode: 'for_key_share' },
     });
     if (!procedure) {
@@ -394,13 +566,18 @@ const visible = (business_id: string, actor: Actor): FindOptionsWhere<Appointmen
 });
 
 function assertActive(employee: Employee | undefined): void {
-  if (!employee?.is_active) {
-    throw unprocessable('EMPLOYEE_NOT_AVAILABLE', 'The employee is not available');
-  }
+  if (!employee?.is_active) throw employeeNotAvailable();
 }
+
+const employeeNotAvailable = () =>
+  unprocessable('EMPLOYEE_NOT_AVAILABLE', 'The employee is not available');
 
 const clientNotAvailable = () =>
   unprocessable('CLIENT_NOT_AVAILABLE', 'The client is not available');
+
+/** Contains nothing about the client, because a guest may have used a known phone. */
+const toClientView = (appointment: Appointment): ClientAppointment =>
+  ClientAppointmentSchema.parse(JSON.parse(JSON.stringify(appointment)));
 
 /** Parsing leaves out everything that staff must not see here, such as the note of the client. */
 function toView({
@@ -415,6 +592,6 @@ function toView({
     client: { ...client, is_deleted: client!.deleted_at !== null },
     employee,
     procedure,
-    creator: { ...creator, is_deleted: creator!.deleted_at !== null },
+    creator: creator ? { ...creator, is_deleted: creator.deleted_at !== null } : null,
   });
 }

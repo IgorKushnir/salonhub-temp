@@ -29,7 +29,7 @@ export function BusinessPage({ business, reviews, url }: BusinessPageProps) {
   const tBusiness = useTranslations('business');
   const locale = useLocale();
   const rating = useRatingText()(business);
-  const { name, images, procedures, employees, phones, description } = business;
+  const { name, images, procedures, employees, description } = business;
   const { city, district, address } = business.location;
   const place = [address, district && localizeName(district.name, locale)]
     .concat(localizeName(city.name, locale))
@@ -71,9 +71,9 @@ export function BusinessPage({ business, reviews, url }: BusinessPageProps) {
         <div className="flex min-w-0 flex-col gap-10 lg:col-span-2">
           {procedures.length ? (
             <BusinessServices
+              slug={business.slug}
               procedures={procedures}
               currency={business.currency}
-              has_phones={phones.length > 0}
             />
           ) : null}
           {description ? (

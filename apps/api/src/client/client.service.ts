@@ -176,14 +176,19 @@ export class ClientService {
 
   /**
    * The client record for an online booking: the one linked to the user, otherwise an unlinked
-   * one with the same phone or email (which gets linked), otherwise a new one.
+   * one with the same phone or email (which gets linked), otherwise a new one. It is locked until
+   * the end of the transaction. `null` when somebody else changed the record at this moment, or
+   * created it (a unique violation): the caller then repeats the transaction.
    */
   async findOrCreateForUser(
     manager: EntityManager,
     business_id: string,
     user: User,
-  ): Promise<Client> {
-    const linked = await manager.findOneBy(Client, { business_id, user_id: user.id });
+  ): Promise<Client | null> {
+    const linked = await manager.findOne(Client, {
+      where: { business_id, user_id: user.id },
+      lock: { mode: 'pessimistic_write' },
+    });
     if (linked) return linked;
 
     const byPhone =
@@ -197,8 +202,12 @@ export class ClientService {
         .getOne());
     for (const match of [byPhone, byEmail]) {
       if (match && !match.user_id) {
-        await manager.update(Client, { id: match.id, user_id: IsNull() }, { user_id: user.id });
-        return { ...match, user_id: user.id };
+        const { affected } = await manager.update(
+          Client,
+          { id: match.id, user_id: IsNull(), deleted_at: IsNull() },
+          { user_id: user.id },
+        );
+        return affected ? { ...match, user_id: user.id } : null;
       }
     }
     // A contact already used by somebody else's record stays there: it is unique per business.

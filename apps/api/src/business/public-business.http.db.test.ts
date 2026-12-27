@@ -349,6 +349,7 @@ describe('GET /businesses/by-slug/:slug', () => {
       'group',
       'id',
       'images',
+      'is_bookable',
       'name',
       'price',
       'price_type',

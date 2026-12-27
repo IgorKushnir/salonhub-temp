@@ -14,3 +14,4 @@ export * from './1798297200000-ProcedureAndStaffManagement';
 export * from './1798300800000-ClientManagement';
 export * from './1798304400000-AdminPanel';
 export * from './1798308000000-PublicMarketplace';
+export * from './1798311600000-OnlineBooking';

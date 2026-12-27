@@ -18,6 +18,21 @@ export function otpExpiresAt(issued_at: Date): Date {
   return new Date(issued_at.getTime() + OTP_TTL_MINUTES * 60_000);
 }
 
+export const OTP_RESEND_SECONDS = 60;
+export const OTP_MAX_PER_HOUR = 5;
+
+/** Seconds until one more code can be sent, given when the earlier ones were; 0 when at once. */
+export function otpRetryAfterSeconds(sent_at: Date[], now: Date): number {
+  const newest = sent_at.map((date) => date.getTime()).sort((a, b) => b - a);
+  const latest = newest[0];
+  const fifth = newest[OTP_MAX_PER_HOUR - 1];
+  const free_at = Math.max(
+    latest === undefined ? 0 : latest + OTP_RESEND_SECONDS * 1000,
+    fifth === undefined ? 0 : fifth + 3_600_000,
+  );
+  return Math.max(0, Math.ceil((free_at - now.getTime()) / 1000));
+}
+
 export type OtpRejection = 'CONSUMED' | 'EXPIRED' | 'ATTEMPT_LIMIT' | 'WRONG_CODE';
 
 /** Decides whether a submitted code is accepted. Returns `null` when it is. */

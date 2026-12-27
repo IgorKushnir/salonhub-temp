@@ -45,6 +45,13 @@ export const queryKeys = {
   publicBusinesses: (query: object) => ['public', 'businesses', query] as const,
   publicBusiness: (slug: string) => ['public', 'business', slug] as const,
   publicReviews: (slug: string) => ['public', 'business', slug, 'reviews'] as const,
+  bookingOptions: (slug: string, procedure_id: string) =>
+    ['public', 'business', slug, 'booking', procedure_id] as const,
+  /** Free times of every employee and period. */
+  freeTimes: (slug: string, procedure_id: string) =>
+    ['public', 'business', slug, 'free-times', procedure_id] as const,
+  freeTimesOf: (slug: string, procedure_id: string, query: object) =>
+    ['public', 'business', slug, 'free-times', procedure_id, query] as const,
   /** Cities with published businesses. */
   publicCities: ['public', 'cities'] as const,
   publicCitySearch: (search: string) => ['public', 'cities', 'search', search] as const,

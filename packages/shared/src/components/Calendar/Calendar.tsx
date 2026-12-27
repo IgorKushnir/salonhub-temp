@@ -14,8 +14,15 @@ export interface CalendarProps {
   today?: string;
   prevLabel: string;
   nextLabel: string;
+  /** First day of the shown month. Without it the calendar keeps the month itself. */
+  month?: string;
   /** Called with the first day of the newly shown month. */
   onMonthChange?: (month: string) => void;
+  /** Dates that cannot be chosen. They stay focusable, so that screen readers can explain them. */
+  isDisabled?: (date: string) => boolean;
+  /** Any date of the first and the last month that can be shown. */
+  minMonth?: string;
+  maxMonth?: string;
   className?: string;
 }
 
@@ -38,18 +45,26 @@ export function Calendar({
   today,
   prevLabel,
   nextLabel,
+  month: controlledMonth,
   onMonthChange,
+  isDisabled,
+  minMonth,
+  maxMonth,
   className = '',
 }: CalendarProps) {
   const todayDate = today ?? todayISO();
-  const [month, setMonth] = useState(() => startOfMonth(value ?? todayDate));
+  const [ownMonth, setMonth] = useState(() => startOfMonth(value ?? todayDate));
   const [syncedValue, setSyncedValue] = useState(value);
 
   // Follow the selected date when it moves to another month (e.g. picked from outside).
   if (value !== syncedValue) {
     setSyncedValue(value);
-    if (value && !isSameMonth(value, month)) setMonth(startOfMonth(value));
+    if (value && !isSameMonth(value, ownMonth)) setMonth(startOfMonth(value));
   }
+
+  const month = controlledMonth ?? ownMonth;
+  const isFirst = Boolean(minMonth && month <= startOfMonth(minMonth));
+  const isLast = Boolean(maxMonth && month >= startOfMonth(maxMonth));
 
   const days = useMemo(() => monthGrid(month, weekStartsOn), [month, weekStartsOn]);
 
@@ -75,19 +90,23 @@ export function Calendar({
     onMonthChange?.(next);
   };
 
-  const navButton =
-    'flex size-6 cursor-pointer items-center justify-center rounded-full text-text-primary transition-colors duration-200 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary';
+  const navButton = (disabled: boolean) =>
+    `flex size-6 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-primary ${
+      disabled
+        ? 'cursor-default text-disabled-text'
+        : 'cursor-pointer text-text-primary hover:bg-primary-50'
+    }`;
 
   return (
     <div className={`w-full select-none px-4 ${className}`}>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" aria-label={prevLabel} onClick={() => go(-1)} className={navButton}>
+        <button type="button" aria-label={prevLabel} disabled={isFirst} onClick={() => go(-1)} className={navButton(isFirst)}>
           <Chevron direction="left" />
         </button>
         <div aria-live="polite" className="text-sm font-semibold text-text-primary">
           {title}
         </div>
-        <button type="button" aria-label={nextLabel} onClick={() => go(1)} className={navButton}>
+        <button type="button" aria-label={nextLabel} disabled={isLast} onClick={() => go(1)} className={navButton(isLast)}>
           <Chevron direction="right" />
         </button>
       </div>
@@ -102,6 +121,7 @@ export function Calendar({
         {days.map((iso) => {
           const selected = iso === value;
           const isToday = iso === todayDate;
+          const disabled = isDisabled?.(iso) ?? false;
           return (
             <button
               key={iso}
@@ -109,11 +129,16 @@ export function Calendar({
               aria-label={dayLabel(iso)}
               aria-pressed={selected}
               aria-current={isToday ? 'date' : undefined}
-              onClick={() => onChange(iso)}
-              className={`mx-auto flex size-7 cursor-pointer items-center justify-center rounded-full text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+              aria-disabled={disabled || undefined}
+              onClick={() => {
+                if (!disabled) onChange(iso);
+              }}
+              className={`mx-auto flex size-7 ${disabled ? 'cursor-default' : 'cursor-pointer'} items-center justify-center rounded-full text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                 selected
                   ? 'bg-primary text-white'
-                  : `hover:bg-primary-50 ${isToday ? 'font-semibold text-primary' : 'text-text-primary'}`
+                  : disabled
+                    ? `text-disabled-text ${isToday ? 'font-semibold' : ''}`
+                    : `hover:bg-primary-50 ${isToday ? 'font-semibold text-primary' : 'text-text-primary'}`
               }`}
             >
               {Number(iso.slice(8))}

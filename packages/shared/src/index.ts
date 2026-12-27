@@ -3,7 +3,15 @@ export * from './locales';
 export * from './types';
 export * from './schemas';
 export * from './rules';
-export { addDays, todayISO, weekDays } from './utils/date';
+export {
+  addDays,
+  addMonths,
+  isSameMonth,
+  monthGrid,
+  startOfMonth,
+  todayISO,
+  weekDays,
+} from './utils/date';
 export { isCompletePhone, nationalPhoneDigits } from './utils/mask';
 export { mediaUrl } from './utils/media';
 export { fromMinorUnits, toMinorUnits } from './utils/money';

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AdminModule } from './admin/admin.module';
 import { AppointmentModule } from './appointment/appointment.module';
 import { AuthModule } from './auth/auth.module';
+import { BookingModule } from './booking/booking.module';
 import { BusinessModule } from './business/business.module';
 import { CatalogSuggestionModule } from './catalog-suggestion/catalog-suggestion.module';
 import { CatalogModule } from './catalog/catalog.module';
@@ -22,6 +23,7 @@ import { UserModule } from './user/user.module';
     AdminModule,
     AppointmentModule,
     AuthModule,
+    BookingModule,
     BusinessModule,
     CatalogModule,
     CatalogSuggestionModule,

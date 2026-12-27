@@ -44,7 +44,8 @@ const appointment = z.object({
   status: AppointmentStatusSchema,
   source: AppointmentSourceSchema,
   comment: CommentSchema.nullable(),
-  created_by: UuidSchema,
+  /** `null` only for a visit that a guest booked online. */
+  created_by: UuidSchema.nullable(),
   created_at: DateTimeSchema,
 });
 
@@ -84,8 +85,8 @@ export const StaffAppointmentSchema = appointment
     }),
     employee: PersonSchema.extend({ id: UuidSchema }),
     procedure: z.object({ id: UuidSchema, name: z.string() }),
-    /** Who created the visit. */
-    creator: PersonSchema.extend({ is_deleted: z.boolean() }),
+    /** Who created the visit; `null` when a guest booked it. */
+    creator: PersonSchema.extend({ is_deleted: z.boolean() }).nullable(),
   })
   .superRefine(refineTimes);
 export type StaffAppointment = z.infer<typeof StaffAppointmentSchema>;
@@ -131,7 +132,6 @@ const booking = {
 export const CreateOnlineAppointmentSchema = z.strictObject({
   business_id: UuidSchema,
   ...booking,
-  comment: CommentSchema.optional(),
 });
 export type CreateOnlineAppointmentInput = z.input<typeof CreateOnlineAppointmentSchema>;
 

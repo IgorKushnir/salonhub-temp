@@ -1,7 +1,7 @@
 import { defaultLocale, isLocale, type Locale, type NotificationTemplate } from '@salonhub/shared';
 import { createRequire } from 'node:module';
 
-type Messages = { Notifications: Record<NotificationTemplate, string> };
+type Messages = { Notifications: Record<NotificationTemplate, string>; Sms: { code: string } };
 
 // The texts live with all other translations. That package is not built, so TypeScript cannot
 // include its files here; its JSON is loaded at runtime instead.
@@ -16,6 +16,10 @@ const intlLocale: Record<Locale, string> = { en: 'en-GB', ua: 'uk-UA' };
 export function resolveLocale(locale: string | null | undefined): Locale {
   return locale && isLocale(locale) ? locale : defaultLocale;
 }
+
+/** Text of the message with a one-time code. It is sent at once and never stored. */
+export const renderCode = (locale: Locale, code: string): string =>
+  messages[locale].Sms.code.replace('{code}', code);
 
 /** Text of a notification in the recipient's language, with the time local to the business. */
 export function renderNotification(notification: {

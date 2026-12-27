@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AdminBusinessService } from './admin/admin-business.service';
 import { AdminInviteService } from './admin/admin-invite.service';
 import { AdminSuggestionService } from './admin/admin-suggestion.service';
 import { AdminService } from './admin/admin.service';
 import { AppointmentService } from './appointment/appointment.service';
+import { BookingService } from './booking/booking.service';
 import { BusinessAccessService } from './business/business-access.service';
 import { BusinessService } from './business/business.service';
 import { PublicBusinessService } from './business/public-business.service';
@@ -15,9 +17,12 @@ import { InviteService } from './employee/invite.service';
 import { FavoriteService } from './favorite/favorite.service';
 import { MediaService } from './media/media.service';
 import { NotificationService } from './notification/notification.service';
+import { OtpService } from './otp/otp.service';
 import { ProcedureService } from './procedure/procedure.service';
 import { ReviewService } from './review/review.service';
+import { AvailabilityService } from './schedule/availability.service';
 import { ScheduleService } from './schedule/schedule.service';
+import { createSmsSender, SmsSender } from './sms/sms-sender';
 
 const services = [
   AdminBusinessService,
@@ -25,6 +30,8 @@ const services = [
   AdminService,
   AdminSuggestionService,
   AppointmentService,
+  AvailabilityService,
+  BookingService,
   BusinessAccessService,
   BusinessService,
   CatalogSuggestionService,
@@ -34,6 +41,7 @@ const services = [
   InviteService,
   MediaService,
   NotificationService,
+  OtpService,
   ProcedureService,
   PublicBusinessService,
   ReviewService,
@@ -41,5 +49,17 @@ const services = [
 ];
 
 /** Persistence rules of the domain. Feature modules with endpoints build on these services. */
-@Module({ imports: [DatabaseModule], providers: services, exports: services })
+@Module({
+  imports: [DatabaseModule],
+  providers: [
+    ...services,
+    {
+      provide: SmsSender,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        createSmsSender(config.get('SMS_SENDER'), config.get('NODE_ENV')),
+    },
+  ],
+  exports: services,
+})
 export class DomainModule {}

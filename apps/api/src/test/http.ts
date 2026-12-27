@@ -48,6 +48,7 @@ export async function startApi(env: Record<string, string> = {}) {
     APPLE_CLIENT_ID,
     // Never the real key of the developer.
     GEOAPIFY_API_KEY: '',
+    SMS_SENDER: '',
     ...env,
   });
   const restore = () => {

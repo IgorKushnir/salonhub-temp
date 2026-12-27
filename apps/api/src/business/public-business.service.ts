@@ -21,6 +21,7 @@ import {
   Media,
   Procedure,
 } from '../database/entities';
+import { ProcedureService } from '../procedure/procedure.service';
 import { inCategory } from './category-match';
 
 const KIND_ORDER = ['LOGO', 'COVER', 'GALLERY'];
@@ -30,7 +31,10 @@ type CardRow = Omit<BusinessCard, 'image' | 'procedures'>;
 /** What anybody may read, without an account. The answers never depend on who asks. */
 @Injectable()
 export class PublicBusinessService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly procedures: ProcedureService,
+  ) {}
 
   /**
    * Published businesses by place, category and text, nearest first with `near`. Three queries
@@ -162,7 +166,7 @@ export class PublicBusinessService {
   async details(slug: string): Promise<PublicBusinessDetails> {
     const { manager } = this.dataSource;
     const id = await this.idOf(slug);
-    const [business, location, working_hours, procedures, employees] = await Promise.all([
+    const [business, location, working_hours, procedures, employees, bookable] = await Promise.all([
       manager.findOne(Business, {
         where: { id, status: 'PUBLISHED' },
         relations: { category: true },
@@ -188,6 +192,7 @@ export class PublicBusinessService {
         where: { business_id: id, bookable: true, is_active: true, deleted_at: IsNull() },
         order: { first_name: 'ASC', last_name: 'ASC', id: 'ASC' },
       }),
+      this.procedures.listBookable(id),
     ]);
     // It may have been hidden since the address was looked up.
     if (!business || !location) throw notFound('Business');
@@ -209,6 +214,7 @@ export class PublicBusinessService {
         ...procedure,
         category: procedure.group!.category,
         images: imagesOf(procedure.id),
+        is_bookable: bookable.some(({ id }) => id === procedure.id),
       })),
       employees: employees.map((employee) => ({
         ...employee,

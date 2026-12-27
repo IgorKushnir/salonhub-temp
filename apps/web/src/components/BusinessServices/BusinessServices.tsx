@@ -12,6 +12,7 @@ import {
 } from '@salonhub/shared/components';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Link } from '@/i18n/navigation';
 import { useImageViewer } from '@/lib/image-viewer';
 import { useProcedureText } from '@/lib/procedure-text';
 
@@ -33,17 +34,17 @@ function groupBy(procedures: PublicProcedure[], key: 'category' | 'group') {
 }
 
 export interface BusinessServicesProps {
+  /** The current address of the business. */
+  slug: string;
   procedures: PublicProcedure[];
   currency: Currency;
-  /** Whether the note can send clients to the phone. */
-  has_phones: boolean;
 }
 
 /**
  * Services by category and group. All of them are in the HTML; what does not match or waits for
  * "Show more" is only hidden, so that search engines read everything.
  */
-export function BusinessServices({ procedures, currency, has_phones }: BusinessServicesProps) {
+export function BusinessServices({ slug, procedures, currency }: BusinessServicesProps) {
   const t = useTranslations('public_business');
   const locale = useLocale();
   const id = useId();
@@ -77,7 +78,7 @@ export function BusinessServices({ procedures, currency, has_phones }: BusinessS
         {t('services')}
       </Typography>
       <Notice>
-        <span id={`${id}-note`}>{t(has_phones ? 'booking_by_phone' : 'booking_soon')}</span>
+        {procedures.every(({ is_bookable }) => is_bookable) ? undefined : t('booked_directly')}
       </Notice>
       <div className="flex flex-col gap-4 sm:flex-row">
         <Input
@@ -119,7 +120,7 @@ export function BusinessServices({ procedures, currency, has_phones }: BusinessS
                     hidden={!shown.has(procedure)}
                     className="border-b border-border py-4 last:border-b-0"
                   >
-                    <Service procedure={procedure} currency={currency} note_id={`${id}-note`} />
+                    <Service slug={slug} procedure={procedure} currency={currency} />
                   </li>
                 ))}
               </ul>
@@ -155,13 +156,13 @@ export function BusinessServices({ procedures, currency, has_phones }: BusinessS
 const PREVIEW = 'size-16 rounded-lg';
 
 function Service({
+  slug,
   procedure,
   currency,
-  note_id,
 }: {
+  slug: string;
   procedure: PublicProcedure;
   currency: Currency;
-  note_id: string;
 }) {
   const t = useTranslations('public_business');
   const { duration, price } = useProcedureText(currency);
@@ -194,9 +195,18 @@ function Service({
       </div>
       <div className="flex shrink-0 items-center justify-between gap-4">
         <span className="font-semibold">{price(procedure)}</span>
-        <Button disabled aria-label={t('book_service', { name })} aria-describedby={note_id}>
-          {t('book')}
-        </Button>
+        {procedure.is_bookable ? (
+          <Link
+            href={{
+              pathname: '/business/[slug]/book/[procedure_id]',
+              params: { slug, procedure_id: procedure.id },
+            }}
+            aria-label={t('book_service', { name })}
+            className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm text-white transition-colors duration-200 hover:bg-primary-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {t('book')}
+          </Link>
+        ) : null}
       </div>
       <ImageViewer {...viewer} />
     </div>

@@ -60,6 +60,7 @@ import { join } from 'node:path';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, expectSqlState, recreateDatabase, testDatabaseUrl } from '../test/database';
+import { factories } from '../test/factories';
 import * as entities from './entities';
 import * as migrations from './migrations';
 import { otherGroup } from './seed-data';
@@ -319,6 +320,33 @@ describe('migrations', () => {
     await db.runMigrations();
     expect(await read('name, status')).toEqual(after);
     await db.query('TRUNCATE businesses, users, categories CASCADE');
+  });
+
+  it('gives visits of guests to the owner when it is reverted', async () => {
+    const { business, employee, procedure, client } = await factories(() => db).salon();
+    const { id } = await factories(() => db).appointment(
+      { business, employee, procedure, client },
+      '2026-03-02T10:00:00Z',
+      { source: 'ONLINE', created_by: null },
+    );
+    const code = (purpose: string) =>
+      db.query(
+        `INSERT INTO otp_codes (destination, purpose, code_hash, expires_at)
+         VALUES ('+380501234567', $1, 'x', now())`,
+        [purpose],
+      );
+    await code('BOOKING');
+    await code('LOGIN');
+    const names = Object.keys(migrations);
+    const last = names.length - names.indexOf('OnlineBooking1798311600000');
+    for (let i = 0; i < last; i++) await db.undoLastMigration();
+    expect(await db.query('SELECT id, created_by FROM appointments')).toEqual([
+      { id, created_by: business.owner_id },
+    ]);
+    expect(await db.query('SELECT purpose FROM otp_codes')).toEqual([{ purpose: 'LOGIN' }]);
+    await db.runMigrations();
+    expect(await db.query('SELECT id FROM appointments')).toEqual([{ id }]);
+    await db.query('TRUNCATE businesses, users, categories, otp_codes CASCADE');
   });
 
   it('splits client names and marks the ones that were anonymized', async () => {
