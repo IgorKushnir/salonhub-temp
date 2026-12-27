@@ -262,7 +262,9 @@
     "booking_limits": "Not later than {lead} before a visit. {horizon}",
     "booking_no_lead": "At any time before a visit. {horizon}",
     "calendar": "Calendar",
-    "calendar_hint": "Visits by day and week"
+    "calendar_hint": "Visits by day and week",
+    "discounts": "Discounts",
+    "discounts_count": "{count, plural, =0 {Not set up yet} one {# discount} other {# discounts}}"
   },
   "business_info": {
     "title": "Business info",
@@ -713,6 +715,25 @@
       "365": "Up to a year"
     },
     "up_to_days": "{days, plural, one {Up to # day} other {Up to # days}}"
+  },
+  "discounts": {
+    "title": "Discounts",
+    "intro": "Ready discounts. You choose one when a visit is completed: for a service or for the whole check.",
+    "hint": "Percent (%) or amount (₴). Discounts for visits are being set up.",
+    "name": "Name",
+    "size": "Size",
+    "type": "Type",
+    "percent": "%",
+    "fixed": "₴",
+    "remove": "Remove",
+    "add": "Add discount",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "empty": "No discounts yet",
+    "name_invalid": "Enter a name",
+    "size_invalid": "Enter a size: a percent from 1 to 100, or an amount above 0",
+    "duplicate": "A discount with this name already exists"
   },
   "business_approval": {
     "title": "Approval",

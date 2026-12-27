@@ -97,6 +97,7 @@ describe('BusinessHome', () => {
       /^Location/,
       /^Working hours/,
       /^Booking settings/,
+      /^Discounts/,
     ]) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
@@ -121,7 +122,28 @@ describe('BusinessHome', () => {
       'href',
       `/businesses/${business.id}/booking-settings`,
     );
+    expect(card(/^Discounts/)).toHaveAttribute('href', `/businesses/${business.id}/discounts`);
+    await waitFor(() => expect(card(/^Discounts/)).toHaveTextContent('Not set up yet'));
     expect(screen.queryByRole('button', { name: 'Delete business' })).not.toBeInTheDocument();
+  });
+
+  it('counts the ready discounts on the card', async () => {
+    const discount = {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'New clients',
+      type: 'PERCENT',
+      size: 20,
+      currency: null,
+      position: 0,
+    };
+    renderApp(<BusinessHome business_id={business.id} />, (api) => {
+      answer(api.get, {
+        ...answers(),
+        [`/businesses/${business.id}/discounts`]: [discount],
+      });
+    });
+    await screen.findByRole('heading', { name: business.name });
+    await waitFor(() => expect(card(/^Discounts/)).toHaveTextContent('1 discount'));
   });
 
   it.each([
@@ -135,6 +157,12 @@ describe('BusinessHome', () => {
       booking_max_horizon_days: horizon,
     });
     expect(card(/^Booking settings/)).toHaveTextContent(text);
+  });
+
+  it('does not ask an employee for the discounts, which they cannot see', async () => {
+    const app = await open({ ...business, my_role: 'EMPLOYEE' });
+    await waitFor(() => expect(card(/^Procedures/)).toBeVisible());
+    expect(app.api.get).not.toHaveBeenCalledWith(`/businesses/${business.id}/discounts`);
   });
 
   it('switches to another business', async () => {

@@ -8,6 +8,7 @@ import { BusinessSchema } from './business';
 import { CatalogSuggestionSchema } from './catalog-suggestion';
 import { ClientSchema } from './client';
 import { DateTimeSchema, SlugSchema, UuidSchema } from './common';
+import { DiscountSchema } from './discount';
 import { EmployeeInviteSchema, EmployeeSchema } from './employee';
 import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
 import { ProcedureSchema } from './procedure';
@@ -101,3 +102,10 @@ export const AdminInviteRecordSchema = AdminInviteSchema.extend({
   accepted_by: UuidSchema.nullable(),
 });
 export type AdminInviteRecord = z.infer<typeof AdminInviteRecordSchema>;
+
+/** A ready discount as stored: the client shape plus the business and the creation time. */
+export const DiscountRecordSchema = DiscountSchema.safeExtend({
+  business_id: UuidSchema,
+  created_at: DateTimeSchema,
+});
+export type DiscountRecord = z.infer<typeof DiscountRecordSchema>;

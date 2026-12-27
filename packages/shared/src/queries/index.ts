@@ -9,6 +9,7 @@ export * from './catalog';
 export * from './catalog-suggestion';
 export * from './city';
 export * from './client';
+export * from './discounts';
 export * from './employee';
 export * from './favorite';
 export * from './health';

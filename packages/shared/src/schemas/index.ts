@@ -7,6 +7,7 @@ export * from './catalog';
 export * from './catalog-suggestion';
 export * from './client';
 export * from './common';
+export * from './discount';
 export * from './employee';
 export * from './favorite';
 export * from './identity';

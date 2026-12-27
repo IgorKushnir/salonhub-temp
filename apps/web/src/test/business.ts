@@ -82,5 +82,6 @@ export const answers = (current = business, ...others: OwnedBusinessDetails[]) =
   [`/businesses/${current.id}`]: current,
   [`/businesses/${current.id}/procedures`]: [],
   [`/businesses/${current.id}/employees`]: [],
+  [`/businesses/${current.id}/discounts`]: [],
   [`/businesses/${current.id}/catalog-suggestions`]: [],
 });

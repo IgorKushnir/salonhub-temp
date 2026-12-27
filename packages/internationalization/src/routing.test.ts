@@ -139,6 +139,13 @@ describe('internationalization', () => {
         },
       ],
       [
+        '/businesses/[business_id]/discounts',
+        {
+          en: '/businesses/[business_id]/discounts',
+          ua: '/biznesy/[business_id]/znyzhky',
+        },
+      ],
+      [
         '/businesses/[business_id]/booking-settings',
         {
           en: '/businesses/[business_id]/booking-settings',

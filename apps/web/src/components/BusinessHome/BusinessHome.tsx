@@ -4,6 +4,7 @@ import type { OwnedBusinessDetails } from '@salonhub/shared';
 import { InfoCard, Select, Typography } from '@salonhub/shared/components';
 import {
   useDeleteBusinessMutation,
+  useDiscountsQuery,
   useEmployeesQuery,
   useMyBusinessesQuery,
   useProceduresQuery,
@@ -46,8 +47,9 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'info'
       | 'location'
       | 'working_hours'
-      | 'booking_settings',
-    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings'}`,
+      | 'booking_settings'
+      | 'discounts',
+    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -111,12 +113,24 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
                 ? t('booking_limits', { lead: text.lead(lead), horizon })
                 : t('booking_no_lead', { horizon }),
             )}
+            {card(
+              'discounts',
+              '/businesses/[business_id]/discounts',
+              <DiscountsCount business_id={id} />,
+            )}
           </>
         ) : null}
       </div>
       {my_role === 'OWNER' ? <DeleteBusiness business={business} /> : null}
     </>
   );
+}
+
+/** Number of ready discounts. Rendered only for the owner and managers, who may read them. */
+function DiscountsCount({ business_id }: { business_id: string }) {
+  const t = useTranslations('business_home');
+  const discounts = useDiscountsQuery(business_id);
+  return discounts.data && t('discounts_count', { count: discounts.data.length });
 }
 
 /** Opens another business. Not shown to the owner of a single one. */
