@@ -50,7 +50,7 @@ describe('GET /catalog', () => {
     });
     expect(tree[1]!.groups).toEqual([]);
     for (const query of ['', '?locale=de']) {
-      expect((await read(query))[0]!.name).toBe('Name 1000');
+      expect((await read(query))[0]!.name).toBe('Назва 1000');
     }
   });
 });

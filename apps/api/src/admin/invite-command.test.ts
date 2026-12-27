@@ -7,9 +7,9 @@ describe('arguments of admin:invite', () => {
   it('makes a link to the localized page', () => {
     const { email, link } = parseArguments(['Anna@Example.com'], SITE);
     expect(email).toBe('anna@example.com');
-    expect(link('abc')).toBe(`${SITE}/en/admin/invite/abc`);
-    expect(parseArguments(['a@b.co', 'ua'], `${SITE}/`).link('abc')).toBe(
-      `${SITE}/ua/admin/zaproshennia/abc`,
+    expect(link('abc')).toBe(`${SITE}/ua/admin/zaproshennia/abc`);
+    expect(parseArguments(['a@b.co', 'en'], `${SITE}/`).link('abc')).toBe(
+      `${SITE}/en/admin/invite/abc`,
     );
   });
 

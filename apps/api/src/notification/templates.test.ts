@@ -23,10 +23,15 @@ describe('notification templates', () => {
     expect(text).toContain('Нагадування: ваш запис у Nails by Anna');
     expect(text).toContain('10:00');
   });
-  it('falls back to English', () => {
-    expect(resolveLocale('de')).toBe('en');
-    expect(resolveLocale(null)).toBe('en');
+  it('falls back to Ukrainian', () => {
+    expect(resolveLocale('de')).toBe('ua');
+    expect(resolveLocale(null)).toBe('ua');
     expect(renderNotification({ ...reminder, locale: 'de' })).toBe(
+      renderNotification({ ...reminder, locale: 'ua' }),
+    );
+  });
+  it('writes the time in English for an English recipient', () => {
+    expect(renderNotification({ ...reminder, locale: 'en' })).toBe(
       'Reminder: your appointment at Nails by Anna is on 6 Jan 2026, 10:00.',
     );
   });

@@ -57,7 +57,7 @@ describe('users', () => {
       email: 'anna@b.co',
       first_name: 'Anna',
       news_subscribed: false,
-      locale: 'en',
+      locale: 'ua',
     });
   });
 
@@ -138,7 +138,7 @@ describe('registration', () => {
       ...input,
       email: 'anna@b.co',
       news_subscribed: false,
-      locale: 'en',
+      locale: 'ua',
     });
     expectValid(RegisterUserSchema, { ...input, birthday: '1990-05-04' });
   });

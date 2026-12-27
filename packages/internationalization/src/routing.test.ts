@@ -166,6 +166,10 @@ describe('internationalization', () => {
     ]);
   });
 
+  it('uses Ukrainian by default', () => {
+    expect(routing.defaultLocale).toBe('ua');
+  });
+
   it('validates locales', () => {
     expect(isLocale('ua')).toBe(true);
     expect(isLocale('de')).toBe(false);

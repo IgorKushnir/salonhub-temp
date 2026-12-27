@@ -29,7 +29,7 @@ export class User {
   @Column({ type: 'boolean', default: false }) news_subscribed!: boolean;
   @Column({ type: 'uuid', nullable: true }) avatar!: string | null;
   @BelongsTo(() => Media, 'avatar', 'SET NULL') avatar_media?: Media;
-  @Column({ type: 'text', default: 'en' }) locale!: Locale;
+  @Column({ type: 'text', default: 'ua' }) locale!: Locale;
   /** Changed only by accepting an admin invite, by removal and by deleting the account. */
   @Column({ type: 'boolean', default: false }) is_admin!: boolean;
   /** Argon2id hash; `null` when the user has no password. Never returned to clients. */

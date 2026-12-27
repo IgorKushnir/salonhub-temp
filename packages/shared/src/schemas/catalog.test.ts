@@ -47,7 +47,7 @@ describe('catalog', () => {
       },
       { id: 'c2', slug: 'c2', name: 'c2 ua', groups: [] },
     ]);
-    const english = buildCatalogTree({ categories: [node('c1', 1)], groups: [] }, 'de');
-    expect(english[0]?.name).toBe('c1 en');
+    const fallback = buildCatalogTree({ categories: [node('c1', 1)], groups: [] }, 'de');
+    expect(fallback[0]?.name).toBe('c1 ua');
   });
 });

@@ -12,7 +12,7 @@ const messages: Record<Locale, Messages> = {
 };
 const intlLocale: Record<Locale, string> = { en: 'en-GB', ua: 'uk-UA' };
 
-/** The recipient's language, or English when it is unknown. */
+/** The recipient's language, or Ukrainian when it is unknown. */
 export function resolveLocale(locale: string | null | undefined): Locale {
   return locale && isLocale(locale) ? locale : defaultLocale;
 }
