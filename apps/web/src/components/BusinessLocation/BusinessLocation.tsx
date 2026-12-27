@@ -17,7 +17,7 @@ import {
   Button,
   Field,
   MapPicker,
-  type MapView,
+  type MapArea,
   Notice,
   Select,
   Textarea,
@@ -77,7 +77,7 @@ function LocationForm({ business }: { business: OwnedBusinessDetails }) {
   const city = useCityQuery(city_id);
   const districts = city.data?.districts ?? [];
   const saved = business.location;
-  const [view, setView] = useState<MapView | null>(
+  const [view, setView] = useState<MapArea | null>(
     saved && { center: saved.geo, zoom: ZOOM.house },
   );
 

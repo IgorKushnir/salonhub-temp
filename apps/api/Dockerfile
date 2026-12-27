@@ -44,6 +44,8 @@ COPY --from=build /repo/packages/shared/dist packages/shared/dist
 COPY --from=build /repo/apps/api/dist apps/api/dist
 # Notification texts are read from this package at runtime.
 COPY packages/internationalization/messages packages/internationalization/messages
+# The address in the links of `dist/admin/invite.js`.
+COPY packages/internationalization/paths packages/internationalization/paths
 WORKDIR /repo/apps/api
 USER node
 EXPOSE 4000

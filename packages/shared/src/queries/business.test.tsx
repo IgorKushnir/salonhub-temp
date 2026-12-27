@@ -8,9 +8,11 @@ import {
   useBusinessQuery,
   useCreateBusinessMutation,
   useDeleteBusinessMutation,
+  useHideBusinessMutation,
   useMyBusinessesQuery,
   useSetLocationMutation,
   useSetWorkingHoursMutation,
+  useShowBusinessMutation,
   useUpdateBusinessMutation,
 } from './business';
 import { useCatalogQuery } from './catalog';
@@ -84,6 +86,10 @@ describe('business queries', () => {
       my_role: 'OWNER',
       location: null,
       working_hours: [],
+      submitted_at: null,
+      has_unapproved_changes: false,
+      missing_for_review: ['location', 'working_hours', 'active_procedure'],
+      latest_decision: null,
     });
     expect(isStale()).toBe(true);
   });
@@ -119,6 +125,33 @@ describe('business queries', () => {
       ...anna,
       working_hours: week,
     });
+  });
+
+  it.each([
+    ['hide', useHideBusinessMutation, 'HIDDEN'],
+    ['show', useShowBusinessMutation, 'PUBLISHED'],
+  ] as const)('remembers the new status: %s', async (action, hook, status) => {
+    const post = vi.fn().mockResolvedValue({ ...anna, status });
+    const { result, queryClient, isStale } = setup(() => hook('a'), { post });
+    await act(() => result.current.mutateAsync());
+    expect(post).toHaveBeenCalledExactlyOnceWith(`/businesses/a/${action}`);
+    expect(queryClient.getQueryData(queryKeys.business('a'))).toEqual({ ...anna, status });
+    expect(isStale()).toBe(true);
+  });
+
+  it('keeps the business when hiding is refused, and marks it as outdated', async () => {
+    const post = vi.fn().mockRejectedValue(new Error('409'));
+    const { result, queryClient } = setup(() => useHideBusinessMutation('a'), { post });
+    await act(() => result.current.mutateAsync().catch(() => undefined));
+    expect(queryClient.getQueryData(queryKeys.business('a'))).toEqual(anna);
+    expect(queryClient.getQueryState(queryKeys.business('a'))?.isInvalidated).toBe(true);
+  });
+
+  it('asks again whether a hidden business needs an approval after a change', async () => {
+    const patch = vi.fn().mockResolvedValue({ ...anna, name: 'New', status: 'HIDDEN' });
+    const { result, queryClient } = setup(() => useUpdateBusinessMutation('a'), { patch });
+    await act(() => result.current.mutateAsync({ name: 'New' }));
+    expect(queryClient.getQueryState(queryKeys.business('a'))?.isInvalidated).toBe(true);
   });
 
   it('forgets a deleted business at once', async () => {

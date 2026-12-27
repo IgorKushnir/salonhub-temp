@@ -30,6 +30,10 @@ export const BUSINESS_STATUSES = [
 export const BusinessStatusSchema = z.enum(BUSINESS_STATUSES);
 export type BusinessStatus = z.infer<typeof BusinessStatusSchema>;
 
+/** What a business needs before an admin can approve it. */
+export const REVIEW_REQUIREMENTS = ['location', 'working_hours', 'active_procedure'] as const;
+export type ReviewRequirement = (typeof REVIEW_REQUIREMENTS)[number];
+
 export const SOCIAL_NETWORKS = ['instagram', 'facebook', 'tiktok', 'website'] as const;
 
 export const BusinessPhoneSchema = z.strictObject({

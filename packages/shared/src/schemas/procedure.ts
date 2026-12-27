@@ -1,12 +1,7 @@
 import { z } from 'zod';
-import {
-  LocalizedNameSchema,
-  MAX_INT,
-  MoneySchema,
-  textSchema,
-  uniqueIdsSchema,
-  UuidSchema,
-} from './common';
+import { CatalogNodeSchema } from './catalog';
+import { MAX_INT, MoneySchema, textSchema, uniqueIdsSchema, UuidSchema } from './common';
+import { MAX_PROCEDURE_IMAGES, PublicImageSchema } from './media';
 import { toMinorUnits } from '../utils/money';
 
 export const PRICE_TYPES = ['FIXED', 'FROM', 'FREE'] as const;
@@ -54,8 +49,6 @@ const procedure = z.object({
 
 export const ProcedureSchema = procedure.superRefine(refinePrice);
 export type Procedure = z.infer<typeof ProcedureSchema>;
-
-const CatalogNodeSchema = z.object({ id: UuidSchema, name: LocalizedNameSchema });
 
 /**
  * What the staff of a business see. The names come with the procedure, because the catalog leaves
@@ -132,13 +125,12 @@ export const ProcedureFormSchema = z
 export type ProcedureFormInput = z.input<typeof ProcedureFormSchema>;
 export type ProcedureFormOutput = z.output<typeof ProcedureFormSchema>;
 
-/** What clients see of a bookable procedure. */
-export const PublicProcedureSchema = procedure.pick({
-  id: true,
-  name: true,
-  group_id: true,
-  duration_min: true,
-  price: true,
-  price_type: true,
-});
+/** What clients see of an active procedure. */
+export const PublicProcedureSchema = procedure
+  .pick({ id: true, name: true, duration_min: true, price: true, price_type: true })
+  .extend({
+    category: CatalogNodeSchema,
+    group: CatalogNodeSchema,
+    images: z.array(PublicImageSchema).max(MAX_PROCEDURE_IMAGES),
+  });
 export type PublicProcedure = z.infer<typeof PublicProcedureSchema>;

@@ -6,12 +6,14 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type {
-  Business,
-  CreateBusinessInput,
-  SetWorkingHoursInput,
-  UpdateBusinessInput,
-  WorkingHour,
+import {
+  type Business,
+  type CreateBusinessInput,
+  REVIEW_REQUIREMENTS,
+  type ReviewRequirement,
+  type SetWorkingHoursInput,
+  type UpdateBusinessInput,
+  type WorkingHour,
 } from '../schemas/business';
 import type { OwnedBusinessDetails, WorkingBusiness } from '../schemas/business-details';
 import type { Location, SetLocationInput } from '../schemas/location';
@@ -58,6 +60,22 @@ function remember(queryClient: QueryClient, id: string, changes: Partial<OwnedBu
   void queryClient.invalidateQueries({ queryKey: queryKeys.myBusinesses });
 }
 
+/** Like `remember`, when a part that an approval needs has been saved. */
+function rememberPart(
+  queryClient: QueryClient,
+  id: string,
+  part: ReviewRequirement,
+  changes: Partial<OwnedBusinessDetails>,
+) {
+  const missing = queryClient.getQueryData<OwnedBusinessDetails>(
+    queryKeys.business(id),
+  )?.missing_for_review;
+  remember(queryClient, id, {
+    ...changes,
+    ...(missing && { missing_for_review: missing.filter((other) => other !== part) }),
+  });
+}
+
 export function useCreateBusinessMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -69,6 +87,10 @@ export function useCreateBusinessMutation() {
         my_role: 'OWNER',
         location: null,
         working_hours: [],
+        submitted_at: null,
+        missing_for_review: [...REVIEW_REQUIREMENTS],
+        latest_decision: null,
+        has_unapproved_changes: false,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBusinesses });
     },
@@ -80,7 +102,14 @@ export function useUpdateBusinessMutation(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpdateBusinessInput) => api.patch<Business>(`/businesses/${id}`, input),
-    onSuccess: (business) => remember(queryClient, id, business),
+    onSuccess: (business) => {
+      remember(queryClient, id, business);
+      // It may have begun to wait for approval, or a hidden one may need an approval now. This
+      // answer does not say that.
+      if (business.status === 'PENDING_REVIEW' || business.status === 'HIDDEN') {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.business(id), exact: true });
+      }
+    },
   });
 }
 
@@ -90,7 +119,7 @@ export function useSetLocationMutation(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: SetLocationInput) => api.put<Location>(`/businesses/${id}/location`, input),
-    onSuccess: (location) => remember(queryClient, id, { location }),
+    onSuccess: (location) => rememberPart(queryClient, id, 'location', { location }),
   });
 }
 
@@ -101,9 +130,29 @@ export function useSetWorkingHoursMutation(id: string) {
   return useMutation({
     mutationFn: (input: SetWorkingHoursInput) =>
       api.put<WorkingHour[]>(`/businesses/${id}/working-hours`, input),
-    onSuccess: (working_hours) => remember(queryClient, id, { working_hours }),
+    onSuccess: (working_hours) => rememberPart(queryClient, id, 'working_hours', { working_hours }),
   });
 }
+
+/** A change of the status that the owner decides. The answer is the whole business. */
+function useStatusMutation(id: string, action: 'submit' | 'hide' | 'show') {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<OwnedBusinessDetails>(`/businesses/${id}/${action}`),
+    onSuccess: (business) => remember(queryClient, id, business),
+    // Refused, for example, because somebody has deleted the last procedure.
+    onError: () =>
+      void queryClient.invalidateQueries({ queryKey: queryKeys.business(id), exact: true }),
+  });
+}
+
+/** Sends the business to the admins of SalonHub, who decide whether it becomes public. */
+export const useSubmitBusinessMutation = (id: string) => useStatusMutation(id, 'submit');
+/** Takes a public business out of view. */
+export const useHideBusinessMutation = (id: string) => useStatusMutation(id, 'hide');
+/** Makes a hidden business public again, or sends it for approval when its texts were changed. */
+export const useShowBusinessMutation = (id: string) => useStatusMutation(id, 'show');
 
 export function useDeleteBusinessMutation(id: string) {
   const api = useApi();

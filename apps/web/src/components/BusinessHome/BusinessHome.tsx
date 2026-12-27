@@ -1,7 +1,7 @@
 'use client';
 
 import type { OwnedBusinessDetails } from '@salonhub/shared';
-import { InfoCard, Notice, Select, Stepper, Typography } from '@salonhub/shared/components';
+import { InfoCard, Select, Typography } from '@salonhub/shared/components';
 import {
   useDeleteBusinessMutation,
   useEmployeesQuery,
@@ -10,6 +10,7 @@ import {
 } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect } from 'react';
+import { BusinessApproval } from '@/components/BusinessApproval';
 import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -72,7 +73,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
         {name}
       </Typography>
       <Switcher business={business} />
-      <Status status={business.status} />
+      <BusinessApproval business={business} />
       <div className="flex flex-col gap-4">
         {card('calendar', '/businesses/[business_id]/calendar', t('calendar_hint'))}
         {card('appointments', '/businesses/[business_id]/appointments', t('appointments_hint'))}
@@ -141,29 +142,6 @@ function Switcher({ business }: { business: OwnedBusinessDetails }) {
         if (business_id === business.id) return;
         router.push({ pathname: '/businesses/[business_id]', params: { business_id } });
       }}
-    />
-  );
-}
-
-const STEPS = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED'] as const;
-
-function Status({ status }: Pick<OwnedBusinessDetails, 'status'>) {
-  const t = useTranslations('business_home');
-  const tStatus = useTranslations('business.status');
-  if (status === 'REJECTED' || status === 'HIDDEN') {
-    return (
-      <Notice>
-        <strong>{tStatus(status)}.</strong> {t(status === 'REJECTED' ? 'rejected' : 'hidden')}
-      </Notice>
-    );
-  }
-  return (
-    <Stepper
-      aria-label={t('progress')}
-      steps={STEPS.map((key) => ({ key, label: tStatus(key) }))}
-      current={status}
-      completeLabel={t('completed')}
-      className="justify-center"
     />
   );
 }

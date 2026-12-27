@@ -10,7 +10,7 @@ After creating or choosing a business, the owner lands on its home page. The top
 
 An owner with several businesses can switch to another one without returning to the list. The owner can also delete the business here.
 
-Submitting for review is not available yet, because it needs procedures. Cards for media, staff, procedures and other sections appear together with those features.
+The owner also [sends the business for approval](../business-submission/spec.md) here, and [hides and shows it](../business-publication/spec.md) once it is approved. Cards for media, staff, procedures and other sections appear together with those features.
 
 Related parts:
 
@@ -18,6 +18,8 @@ Related parts:
 - [Business editing](../business-editing/spec.md)
 - [Business deletion](../business-deletion/spec.md)
 - [Business publication status](../business-status/spec.md)
+- [Sending a business for approval](../business-submission/spec.md)
+- [Hiding and showing a business](../business-publication/spec.md)
 - [Location editing](../../location/location-editing/spec.md)
 - [Working hours](../../working-hour/working-hours/spec.md)
 - [Visits](../../appointment/appointment-listing/spec.md)
@@ -39,7 +41,7 @@ The web app SHALL show a page for each business with its name, its status, and c
 
 #### Scenario: New business
 - **WHEN** the owner opens a business that was just created
-- **THEN** the page shows the status "Not published" and marks all three sections as not filled in
+- **THEN** the page shows the status "Draft" and marks all three sections as not filled in
 
 #### Scenario: Location saved
 - **WHEN** the owner saves a location and returns to the home page

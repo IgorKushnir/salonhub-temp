@@ -12,3 +12,5 @@ export * from './1798210800000-BookingQueue';
 export * from './1798293600000-BusinessManagement';
 export * from './1798297200000-ProcedureAndStaffManagement';
 export * from './1798300800000-ClientManagement';
+export * from './1798304400000-AdminPanel';
+export * from './1798308000000-PublicMarketplace';

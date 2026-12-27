@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { recalculateRating } from '../rules/review';
+import { isPopular, recalculateRating } from '../rules/review';
 import { expectValid, ID, issues } from '../test/helpers';
-import { CreateFavoriteSchema } from './favorite';
 import { CreateReviewSchema, ModerateReviewSchema, ReplyToReviewSchema } from './review';
 
 describe('reviews', () => {
@@ -25,9 +24,8 @@ describe('reviews', () => {
   });
 });
 
-describe('favorites', () => {
-  it('takes only a business', () => {
-    expectValid(CreateFavoriteSchema, { business_id: ID });
-    expect(CreateFavoriteSchema.safeParse({ business_id: ID, user_id: ID }).success).toBe(false);
-  });
+it('calls a business popular only with good reviews', () => {
+  expect(isPopular({ rating_avg: 4, reviews_count: 1 })).toBe(true);
+  expect(isPopular({ rating_avg: 3.9, reviews_count: 90 })).toBe(false);
+  expect(isPopular({ rating_avg: 0, reviews_count: 0 })).toBe(false);
 });

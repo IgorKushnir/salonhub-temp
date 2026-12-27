@@ -1,6 +1,6 @@
-import type { EmployeeRole } from '@salonhub/shared';
+import type { EmployeeRole, RegisterUserInput } from '@salonhub/shared';
 import { expect } from 'vitest';
-import type { Business } from '../database/entities';
+import { type Business, User } from '../database/entities';
 import { uniqueSlug } from './database';
 import { factories } from './factories';
 import type { Api } from './http';
@@ -9,14 +9,15 @@ import type { Api } from './http';
 export function people(getApi: () => Api) {
   const make = factories(() => getApi().db);
 
-  async function person() {
-    const { user, tokens } = await getApi().register();
+  async function person(values: Partial<RegisterUserInput> = {}) {
+    const { user, tokens } = await getApi().register(values);
     const token = tokens.access_token;
     const call =
       (method: 'get' | 'post' | 'put' | 'patch' | 'delete') => (url: string, body?: object) =>
         getApi().send(method, url, { token, body });
     return {
       id: user.id,
+      email: user.email!,
       token,
       get: call('get'),
       post: call('post'),
@@ -24,6 +25,13 @@ export function people(getApi: () => Api) {
       patch: call('patch'),
       delete: call('delete'),
     };
+  }
+
+  /** A person with the right, given directly in the database. */
+  async function admin(values: Partial<RegisterUserInput> = {}) {
+    const user = await person(values);
+    await getApi().db.manager.update(User, user.id, { is_admin: true });
+    return user;
   }
 
   const input = async (values: object = {}) => ({
@@ -54,7 +62,7 @@ export function people(getApi: () => Api) {
     return { ...user, employee_id: id };
   }
 
-  return { person, input, owner, staff };
+  return { person, admin, input, owner, staff };
 }
 
 /** Status and error code of a response. */

@@ -30,7 +30,7 @@ import {
   type WorkingHourDto,
 } from './dto/business.dto';
 
-/** Management of the user's own businesses. `GET /businesses` is reserved for the public search. */
+/** Management of the user's own businesses. See PublicBusinessController for what anybody reads. */
 @Controller('businesses')
 @UseGuards(AuthGuard)
 export class BusinessController {
@@ -74,6 +74,33 @@ export class BusinessController {
     @Body() dto: UpdateBusinessDto,
   ): Promise<BusinessDto> {
     return toBusinessView(await this.businesses.update(user_id, id, dto));
+  }
+
+  @Post(':id/submit')
+  @HttpCode(200)
+  submit(
+    @CurrentUser() { user_id }: Auth,
+    @Param() { id }: IdParamsDto,
+  ): Promise<OwnedBusinessDetailsDto> {
+    return this.businesses.submitForReview(user_id, id);
+  }
+
+  @Post(':id/show')
+  @HttpCode(200)
+  show(
+    @CurrentUser() { user_id }: Auth,
+    @Param() { id }: IdParamsDto,
+  ): Promise<OwnedBusinessDetailsDto> {
+    return this.businesses.show(user_id, id);
+  }
+
+  @Post(':id/hide')
+  @HttpCode(200)
+  hide(
+    @CurrentUser() { user_id }: Auth,
+    @Param() { id }: IdParamsDto,
+  ): Promise<OwnedBusinessDetailsDto> {
+    return this.businesses.hide(user_id, id);
   }
 
   @Delete(':id')

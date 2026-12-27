@@ -4,10 +4,16 @@ import {
   type EmployeeRole,
   type OwnedBusinessDetails,
   OwnedBusinessDetailsSchema,
+  type ReviewRequirement,
   type WorkingBusiness,
   WorkingBusinessSchema,
 } from '@salonhub/shared';
-import type { Business, BusinessLocation, BusinessWorkingHour } from '../database/entities';
+import type {
+  Business,
+  BusinessLocation,
+  BusinessWorkingHour,
+  ModerationEvent,
+} from '../database/entities';
 
 const toWire = (business: Business) => ({
   ...business,
@@ -21,11 +27,25 @@ export const toBusinessView = (business: Business): BusinessView =>
 
 export const toBusinessDetails = (
   business: Business,
-  my_role: EmployeeRole,
-  location: BusinessLocation | null,
-  working_hours: BusinessWorkingHour[],
-): OwnedBusinessDetails =>
-  OwnedBusinessDetailsSchema.parse({ ...toWire(business), my_role, location, working_hours });
+  parts: {
+    my_role: EmployeeRole;
+    location: BusinessLocation | null;
+    working_hours: BusinessWorkingHour[];
+    missing_for_review: ReviewRequirement[];
+    decision: ModerationEvent | null;
+  },
+): OwnedBusinessDetails => {
+  const { decision, ...rest } = parts;
+  return OwnedBusinessDetailsSchema.parse({
+    ...toWire(business),
+    ...rest,
+    submitted_at: business.submitted_at?.toISOString() ?? null,
+    latest_decision: decision && {
+      ...decision,
+      created_at: decision.created_at.toISOString(),
+    },
+  });
+};
 
 export const toWorkingBusiness = (business: Business, role: EmployeeRole): WorkingBusiness =>
   WorkingBusinessSchema.parse({ ...business, role });

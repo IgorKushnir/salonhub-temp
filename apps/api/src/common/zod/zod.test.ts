@@ -28,7 +28,11 @@ describe('ZodValidationPipe', () => {
   });
 
   it('coerces query strings', () => {
-    expect(parse({ page: '2' }, BusinessQueryDto)).toEqual({ page: 2, page_size: 20 });
+    expect(parse({ page: '2' }, BusinessQueryDto)).toEqual({
+      page: 2,
+      page_size: 20,
+      sort: 'popular',
+    });
   });
 
   it('answers 400 with the path of every issue', () => {

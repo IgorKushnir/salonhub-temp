@@ -9,6 +9,7 @@ import { BelongsTo, CheckIn } from '../columns';
 import { Business } from './business.entity';
 import { Category } from './category.entity';
 import { ProcedureGroup } from './procedure-group.entity';
+import { User } from './user.entity';
 
 @Entity('catalog_suggestions')
 // One pending suggestion per business, kind, category and lower(name); an expression index, so it
@@ -48,4 +49,6 @@ export class CatalogSuggestion {
   result_group?: ProcedureGroup | null;
   @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
   @Column({ type: 'timestamptz', nullable: true }) decided_at!: Date | null;
+  @Column({ type: 'uuid', nullable: true }) decided_by!: string | null;
+  @BelongsTo(() => User, 'decided_by', 'SET NULL') admin?: User | null;
 }

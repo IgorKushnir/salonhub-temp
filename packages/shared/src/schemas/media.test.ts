@@ -24,6 +24,14 @@ describe('media', () => {
     ).toEqual(['storage_key']);
   });
 
+  it('takes gallery images of a procedure and nothing else', () => {
+    const image = { ...item, owner_type: 'PROCEDURE' };
+    expectValid(CreateMediaSchema, image);
+    for (const kind of ['COVER', 'LOGO', 'AVATAR']) {
+      expect(issues(CreateMediaSchema, { ...image, kind })).toEqual(['kind']);
+    }
+  });
+
   it('falls back to the original when a variant is missing', () => {
     const card = { name: 'card', width: 600, height: 400, format: 'webp' };
     expect(findMediaVariant({ variants: [card] }, 'card')).toEqual(card);

@@ -37,13 +37,30 @@ describe('BusinessList', () => {
     render();
     const link = await screen.findByRole('link', { name: /Nails by Anna/ });
     expect(link).toHaveAttribute('href', `/businesses/${business.id}`);
-    await waitFor(() => expect(link).toHaveTextContent('Salon · Nail services · Published'));
-    expect(screen.getByRole('link', { name: /Second salon/ })).toHaveTextContent('Not published');
+    await waitFor(() => expect(link).toHaveTextContent('Salon · Nail services · Approved'));
+    expect(screen.getByRole('link', { name: /Second salon/ })).toHaveTextContent('Draft');
     expect(screen.getByRole('link', { name: 'Create another business' })).toHaveAttribute(
       'href',
       '/businesses/new',
     );
     expect(screen.queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+  });
+
+  it('has a text of its own for every status', async () => {
+    const texts = {
+      DRAFT: 'Draft',
+      PENDING_REVIEW: 'Waiting for approval',
+      PUBLISHED: 'Approved',
+      REJECTED: 'Rejected',
+      HIDDEN: 'Hidden',
+    } as const;
+    const statuses = Object.keys(texts) as (keyof typeof texts)[];
+    const items = statuses.map((status) => ({ ...business, id: status, name: status, status }));
+    render({ '/businesses/mine': listOf(...items) });
+    for (const status of statuses) {
+      const link = await screen.findByRole('link', { name: new RegExp(`^${status}`) });
+      expect(link).toHaveTextContent(texts[status]);
+    }
   });
 
   it('shows the type a business was changed to', async () => {

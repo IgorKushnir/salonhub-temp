@@ -18,6 +18,11 @@ export function useStaffCache<T extends { id: string }>(
       void queryClient.invalidateQueries({ queryKey, exact: true });
     }
     void queryClient.invalidateQueries({ queryKey: queryKeys.appointments(business_id) });
+    // An approval needs an active procedure, so what is still missing may have changed.
+    if (kind === 'procedures') {
+      const queryKey = queryKeys.business(business_id);
+      void queryClient.invalidateQueries({ queryKey, exact: true });
+    }
   };
   return {
     /** At once, because a form may start with everything in the list. */

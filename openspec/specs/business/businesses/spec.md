@@ -6,7 +6,7 @@ Defines how an owner creates a business (a salon or a solo master) and what a bu
 
 ### Story
 
-A user creates a business to appear on SalonHub. They choose whether it is a salon (with a team) or a solo master, give it a name and a web address (slug), and pick a category. The business starts as a draft that only the owner and staff can see.
+A user creates a business to appear on SalonHub. They choose whether it is a salon (with a team) or a solo master, give it a name and a web address (slug), and pick a category. The business starts as a draft that only the owner and staff can see. Clients see it after SalonHub has approved it.
 
 The web address is suggested from the name and can be changed. It must not belong to another business. After creation the home page of the business opens, where the owner fills in the rest.
 
@@ -18,6 +18,7 @@ Related parts:
 - [Business editing](../business-editing/spec.md)
 - [Business deletion](../business-deletion/spec.md)
 - [Business publication status](../business-status/spec.md)
+- [Sending a business for approval](../business-submission/spec.md)
 - [Business details](../business-preview/spec.md)
 - [Business listing and public visibility](../business-listing/spec.md)
 - [Business location](../../location/locations/spec.md)
@@ -152,3 +153,14 @@ The web app SHALL provide a page to create a business with type, name, web addre
 #### Scenario: Missing category
 - **WHEN** the user submits without a category
 - **THEN** an error is shown at the category and no request is sent
+
+### Requirement: Approval explained at creation
+The creation page SHALL say that a new business is not public until SalonHub has approved it. After creation the home page of the business MUST show the steps that lead to approval.
+
+#### Scenario: First business
+- **WHEN** a user opens the creation page
+- **THEN** it says that SalonHub checks the business before clients see it
+
+#### Scenario: After creation
+- **WHEN** the user has created a business
+- **THEN** its home page shows it as a draft and lists location, working hours and a procedure as still missing

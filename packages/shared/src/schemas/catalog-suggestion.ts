@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { DateTimeSchema, LocalizedNameSchema, textSchema, UuidSchema } from './common';
+import { CatalogNodeSchema } from './catalog';
+import { DateTimeSchema, textSchema, UuidSchema } from './common';
 
 export const CATALOG_SUGGESTION_KINDS = ['CATEGORY', 'GROUP'] as const;
 export const CatalogSuggestionKindSchema = z.enum(CATALOG_SUGGESTION_KINDS);
@@ -12,14 +13,12 @@ export type CatalogSuggestionStatus = z.infer<typeof CatalogSuggestionStatusSche
 /** Pending suggestions one business may have at the same time. */
 export const MAX_PENDING_SUGGESTIONS = 10;
 
-const NodeSchema = z.object({ id: UuidSchema, name: LocalizedNameSchema });
-
 /** What the business sees of its suggestion; who decided is not part of it. */
 export const CatalogSuggestionSchema = z.object({
   id: UuidSchema,
   kind: CatalogSuggestionKindSchema,
   /** The category a suggested group should belong to. */
-  category: NodeSchema.nullable(),
+  category: CatalogNodeSchema.nullable(),
   /** One text in any language. */
   name: textSchema(120),
   comment: textSchema(500).nullable(),
@@ -27,7 +26,7 @@ export const CatalogSuggestionSchema = z.object({
   /** Why it was rejected. */
   reason: textSchema(500).nullable(),
   /** What to use after an approval, new or already existing. `group` is set for a group. */
-  result: z.object({ category: NodeSchema, group: NodeSchema.nullable() }).nullable(),
+  result: z.object({ category: CatalogNodeSchema, group: CatalogNodeSchema.nullable() }).nullable(),
   created_at: DateTimeSchema,
 });
 export type CatalogSuggestion = z.infer<typeof CatalogSuggestionSchema>;

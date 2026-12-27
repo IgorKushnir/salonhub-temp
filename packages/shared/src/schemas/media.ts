@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MAX_INT, UuidSchema } from './common';
 
-export const MEDIA_OWNER_TYPES = ['BUSINESS', 'EMPLOYEE', 'USER'] as const;
+export const MEDIA_OWNER_TYPES = ['BUSINESS', 'EMPLOYEE', 'USER', 'PROCEDURE'] as const;
 export const MediaOwnerTypeSchema = z.enum(MEDIA_OWNER_TYPES);
 export type MediaOwnerType = z.infer<typeof MediaOwnerTypeSchema>;
 
@@ -12,9 +12,12 @@ export type MediaKind = z.infer<typeof MediaKindSchema>;
 export const MEDIA_KIND_OWNERS: Record<MediaKind, readonly MediaOwnerType[]> = {
   LOGO: ['BUSINESS'],
   COVER: ['BUSINESS'],
-  GALLERY: ['BUSINESS'],
+  GALLERY: ['BUSINESS', 'PROCEDURE'],
   AVATAR: ['EMPLOYEE', 'USER'],
 };
+
+/** The database enforces the same number. The place of an image is its `sort`, from 0. */
+export const MAX_PROCEDURE_IMAGES = 3;
 
 /** At most one per owner: a new upload replaces the previous one. */
 export const SINGLETON_MEDIA_KINDS = ['LOGO', 'COVER', 'AVATAR'] as const satisfies MediaKind[];
@@ -52,6 +55,15 @@ function refineOwner(item: { kind: MediaKind; owner_type: MediaOwnerType }, ctx:
 
 export const MediaSchema = z.object({ id: UuidSchema, ...media }).superRefine(refineOwner);
 export type Media = z.infer<typeof MediaSchema>;
+
+/** An image as anybody may see it. */
+export const PublicImageSchema = z.object({
+  id: UuidSchema,
+  kind: media.kind,
+  storage_key: media.storage_key,
+  variants: media.variants,
+});
+export type PublicImage = z.infer<typeof PublicImageSchema>;
 
 export const CreateMediaSchema = z
   .strictObject({ ...media, variants: media.variants.default([]), sort: media.sort.default(0) })

@@ -6,9 +6,9 @@ Defines the cities where businesses can be located, with translated names and SE
 
 ### Story
 
-SalonHub shows businesses per city, and each city has its own web address such as `/en/kyiv/salons`. The list has every city and settlement of Ukraine from the state register, without villages. Admins can rename or hide them. Each city has a name in every supported language.
+SalonHub shows businesses per city, and each city with published businesses has its own page, such as `/en/kyiv/salons`. The list has every city and settlement of Ukraine from the state register, without villages. Admins can rename or hide them. Each city has a name in every supported language.
 
-People find a city by typing the beginning of its name in either language. Places with the same name are told apart by their region.
+People find a city by typing the beginning of its name in either language. Places with the same name are told apart by their region. Clients who look for a salon are offered only cities with published businesses; owners who enter an address can choose any.
 
 Related parts:
 
@@ -16,6 +16,8 @@ Related parts:
 - [Location editing](../../location/location-editing/spec.md)
 - [Address suggestions](../../location/address-suggestions/spec.md)
 - [Business location](../../location/locations/spec.md)
+- [Home page](../../marketplace/home-page/spec.md)
+- [Search results](../../marketplace/search-results/spec.md)
 - [Migrations and seed data](../../database/migrations/spec.md)
 
 ### Technical details
@@ -145,3 +147,36 @@ The system SHALL let anyone read a city by id with its names, region, center and
 
 - **WHEN** a city without districts is read
 - **THEN** its list of districts is empty
+
+### Requirement: Read a city by slug
+The system SHALL let anyone read an active city by its slug, with its names, region and districts.
+
+#### Scenario: Known city
+- **WHEN** the city `kyiv` is requested
+- **THEN** it is returned with its districts
+
+#### Scenario: Unknown or inactive city
+- **WHEN** the slug does not exist or the city is inactive
+- **THEN** the response is 404
+
+### Requirement: Cities with businesses
+The system SHALL list the active cities that have at least one published business, with their number, the largest number first and then by name. At most 60 are returned.
+
+#### Scenario: Only published businesses count
+- **WHEN** a city has two published businesses and one draft
+- **THEN** it is listed with the number 2
+
+#### Scenario: Last business hidden
+- **WHEN** the only published business of a city is hidden
+- **THEN** the city is no longer listed
+
+### Requirement: Search among cities with businesses
+The system SHALL let anyone limit the search for a city by name to active cities that have at least one published business. Without this limit the search MUST return all matching active cities as before.
+
+#### Scenario: City without businesses
+- **WHEN** Brovary has no published business and `бров` is searched with the limit
+- **THEN** Brovary is not returned
+
+#### Scenario: Owner chooses a location
+- **WHEN** the same text is searched without the limit
+- **THEN** Brovary is returned

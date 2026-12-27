@@ -180,6 +180,20 @@ describe('Select (options from outside)', () => {
     expect(onSearchChange).toHaveBeenLastCalledWith('');
   });
 
+  it('does not submit the form around it with Enter in the search', async () => {
+    const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+    const form = document.createElement('form');
+    form.addEventListener('submit', onSubmit);
+    document.body.append(form);
+    render(<Select searchable options={options} value={null} onChange={vi.fn()} aria-label="S" />, {
+      container: form,
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'S' }));
+    await userEvent.type(screen.getByRole('searchbox'), 'pla{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    form.remove();
+  });
+
   it('tells options with one label apart', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'City' }));

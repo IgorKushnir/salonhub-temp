@@ -1,11 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { AddressQuery, AddressSuggestion } from '@salonhub/shared';
+import { type AddressQuery, type AddressSuggestion, searchWords } from '@salonhub/shared';
 import { GeoapifyAnswerSchema, type GeoapifyResult } from '@salonhub/shared/server';
 import { unavailable } from '../common/errors';
 import { type AddressCity, AddressSearch } from './address-search';
 import { distanceKm } from './distance';
-import { normalizePlaceName } from './place-name';
 
 const URL_BASE = 'https://api.geoapify.com/v1/geocode/autocomplete';
 const TIMEOUT_MS = 3000;
@@ -67,11 +66,12 @@ export function toSuggestions(
   search: string,
   city: AddressCity,
 ): AddressSuggestion[] {
-  const cityName = normalizePlaceName(city.name.ua);
+  const plain = (name: string) => searchWords(name).join(' ');
+  const cityName = plain(city.name.ua);
   const found = new Map<string, AddressSuggestion & { housenumber?: string }>();
   for (const { street, housenumber, city: place, lon: lng, lat } of results) {
     const geo = { lng, lat };
-    if (!street || normalizePlaceName(place ?? '') !== cityName) continue;
+    if (!street || plain(place ?? '') !== cityName) continue;
     // Places with the same name in other regions.
     if (city.center && distanceKm(city.center, geo) > MAX_DISTANCE_KM) continue;
     const address = [street.replace(/^вул\.\s*/, 'вулиця '), housenumber]

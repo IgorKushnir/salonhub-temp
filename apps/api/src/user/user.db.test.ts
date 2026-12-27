@@ -44,6 +44,7 @@ describe('identity constraints', () => {
       'password_hash',
       'refresh_token_hash',
       'token_hash',
+      'token_hash',
     ]);
     expect(db.getMetadata(User).columns.map((c) => c.databaseName)).not.toContain('password');
   });

@@ -1,6 +1,7 @@
 import {
   CatalogQuerySchema,
   CategorySchema,
+  CityCategoriesQuerySchema,
   CreateCategorySchema,
   CreateProcedureGroupSchema,
   ProcedureGroupSchema,
@@ -15,6 +16,7 @@ export class UpdateCategoryDto extends createZodDto(UpdateCategorySchema) {}
 export class CreateProcedureGroupDto extends createZodDto(CreateProcedureGroupSchema) {}
 export class UpdateProcedureGroupDto extends createZodDto(UpdateProcedureGroupSchema) {}
 export class CatalogQueryDto extends createZodDto(CatalogQuerySchema) {}
+export class CityCategoriesQueryDto extends createZodDto(CityCategoriesQuerySchema) {}
 
 // Responses
 export class CategoryDto extends createZodDto(CategorySchema) {}

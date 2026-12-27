@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { recalculateRating } from '@salonhub/shared';
+import {
+  type Paginated,
+  type PublicReview,
+  PublicReviewSchema,
+  recalculateRating,
+  type ReviewQuery,
+} from '@salonhub/shared';
 import { DataSource, type EntityManager } from 'typeorm';
 import { conflict, forbidden, notFound } from '../common/errors';
 import { Appointment, Business, Client, Review } from '../database/entities';
@@ -21,6 +27,29 @@ export function assertCanReview(
 @Injectable()
 export class ReviewService {
   constructor(private readonly dataSource: DataSource) {}
+
+  /** Published reviews, newest first. The caller has checked that the business is public. */
+  async listPublic(
+    business_id: string,
+    { employee_id, page, page_size }: ReviewQuery,
+  ): Promise<Paginated<PublicReview>> {
+    const [reviews, total] = await this.dataSource.manager.findAndCount(Review, {
+      where: { business_id, status: 'PUBLISHED', ...(employee_id && { employee_id }) },
+      relations: { user: true, employee: true },
+      order: { created_at: 'DESC', id: 'ASC' },
+      take: page_size,
+      skip: (page - 1) * page_size,
+    });
+    const items = reviews.map(({ user, created_at, replied_at, ...review }) =>
+      PublicReviewSchema.parse({
+        ...review,
+        author: user!.deleted_at ? null : user,
+        created_at: created_at.toISOString(),
+        replied_at: replied_at?.toISOString() ?? null,
+      }),
+    );
+    return { items, total, page, page_size };
+  }
 
   create(user_id: string, { appointment_id, rating, text }: CreateReviewDto): Promise<Review> {
     return this.dataSource.transaction(async (manager) => {

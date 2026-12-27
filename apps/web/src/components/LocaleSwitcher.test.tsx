@@ -46,6 +46,19 @@ describe('LocaleSwitcher', () => {
     );
   });
 
+  it('keeps a search and its filters', () => {
+    search.value = 'q=gel&sort=new&page=2';
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <LocaleSwitcher />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute(
+      'href',
+      '/ua?q=gel&sort=new&page=2',
+    );
+  });
+
   it('renders a link per locale and marks the current one', () => {
     render(
       <NextIntlClientProvider locale="en" messages={en}>

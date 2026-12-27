@@ -3,17 +3,6 @@
     "title": "SalonHub",
     "description": "Find beauty salons near you"
   },
-  "home": {
-    "title": "SalonHub",
-    "subtitle": "Next.js + Turbopack + Tailwind is running.",
-    "primaryAction": "Primary",
-    "secondaryAction": "Secondary",
-    "browse": "Browse salons in Kyiv"
-  },
-  "salons": {
-    "title": "Salons in {city}",
-    "description": "Browse beauty salons in {city}"
-  },
   "language": {
     "label": "Language",
     "en": "English",
@@ -23,7 +12,8 @@
     "label": "Account",
     "login": "Log in",
     "profile": "Profile",
-    "businesses": "My businesses"
+    "businesses": "My businesses",
+    "admin": "Admin panel"
   },
   "fields": {
     "first_name": "First name",
@@ -91,7 +81,9 @@
     "notes": "Use up to 5,000 characters",
     "visit_comment": "Use up to 1,000 characters",
     "visit_client": "Choose a client or add a new one",
-    "visit_date": "Enter a real date"
+    "visit_date": "Enter a real date",
+    "reason": "Write the reason",
+    "target_id": "Choose an entry"
   },
   "errors": {
     "INVALID_CREDENTIALS": "The email or the password is wrong",
@@ -121,7 +113,17 @@
     "PROCEDURE_NOT_AVAILABLE": "This procedure is no longer available. Choose another one",
     "PROCEDURE_NOT_PERFORMED": "This employee no longer performs the procedure. Choose another one",
     "CLIENT_NOT_AVAILABLE": "This client is no longer available. Choose another one",
-    "APPOINTMENT_FINISHED": "This visit is already finished, so it cannot be changed"
+    "APPOINTMENT_FINISHED": "This visit is already finished, so it cannot be changed",
+    "NOT_READY_FOR_REVIEW": "Something needed for approval is missing",
+    "ILLEGAL_STATUS_TRANSITION": "The status has changed in the meantime",
+    "BUSINESS_CHANGED": "The business was changed after you opened it, so nothing was decided. Read the new version and decide again.",
+    "SUGGESTION_DECIDED": "Somebody has already answered this suggestion",
+    "RESULT_NOT_AVAILABLE": "This entry is no longer in the catalog. Choose another one",
+    "ALREADY_ADMIN": "This person is already an admin",
+    "INVITE_OTHER_EMAIL": "This link was sent to a different email. Sign in with the address it was sent to and open the link again.",
+    "UNIQUE_CONFLICT": "Somebody did the same at this moment. Check the result and try again",
+    "HIDDEN_BY_ADMIN": "An administrator has hidden the business, so only SalonHub can show it again",
+    "BUSINESS_NOT_PUBLISHED": "This business is not public now, so it cannot be saved"
   },
   "login": {
     "title": "Log in to your account",
@@ -186,9 +188,9 @@
       "MASTER": "You provide the services yourself"
     },
     "status": {
-      "DRAFT": "Not published",
-      "PENDING_REVIEW": "In review",
-      "PUBLISHED": "Published",
+      "DRAFT": "Draft",
+      "PENDING_REVIEW": "Waiting for approval",
+      "PUBLISHED": "Approved",
       "REJECTED": "Rejected",
       "HIDDEN": "Hidden"
     },
@@ -206,28 +208,30 @@
     "delete_confirm": "Delete",
     "cancel": "Cancel",
     "close": "Close",
-    "to_clients": "Clients"
+    "to_clients": "Clients",
+    "missing": {
+      "location": "A location",
+      "working_hours": "The working hours",
+      "active_procedure": "At least one active procedure"
+    }
   },
   "businesses": {
     "title": "My businesses",
     "empty": "You have no businesses yet. Create the first one to add its services, hours and location.",
     "create_first": "Create the first business",
     "create": "Create another business",
-    "more": "Show more",
     "working": "Where I work",
-    "working_failed": "Could not load the businesses where you work"
+    "working_failed": "Could not load the businesses where you work",
+    "more": "Show more"
   },
   "business_new": {
     "title": "New business",
-    "submit": "Create"
+    "submit": "Create",
+    "approval": "SalonHub checks each new business before clients see it. Create it, fill it in, and then send it for approval."
   },
   "business_home": {
     "title": "Business",
     "switch": "Switch business",
-    "progress": "Publication status",
-    "completed": "completed",
-    "rejected": "The review was not passed. The business is not visible to clients.",
-    "hidden": "An administrator has hidden the business. Clients cannot see it.",
     "info": "Business info",
     "location": "Location",
     "working_hours": "Working hours",
@@ -261,7 +265,11 @@
     "instagram": "Instagram",
     "facebook": "Facebook",
     "tiktok": "TikTok",
-    "website": "Website"
+    "website": "Website",
+    "approval_title": "Send the changes for approval?",
+    "approval_text": "A new name, description or main category needs the approval of SalonHub. Until then clients will not find your business. Booked visits stay.",
+    "approval_confirm": "Save and send",
+    "saved_waiting": "Changes saved. The business is waiting for approval"
   },
   "business_hours": {
     "title": "Working hours",
@@ -686,9 +694,281 @@
     },
     "up_to_days": "{days, plural, one {Up to # day} other {Up to # days}}"
   },
+  "business_approval": {
+    "title": "Approval",
+    "text": {
+      "DRAFT": "Only your team can see the business. SalonHub checks each business before clients see it.",
+      "PENDING_REVIEW": "SalonHub is checking the business. Clients cannot see it yet, and you can go on editing.",
+      "PUBLISHED": "SalonHub has approved the business. Clients can see it.",
+      "REJECTED": "SalonHub has not approved the business. Clients cannot see it. Correct it and send it again.",
+      "HIDDEN": "The business is hidden. Clients cannot see it, and booked visits stay as they are."
+    },
+    "since": "Waiting since {date}",
+    "reason": "Reason: {reason}",
+    "missing": "Still missing for approval:",
+    "send": "Send for approval",
+    "send_again": "Send for approval again",
+    "hidden_by_admin": "An administrator has hidden the business. Clients cannot see it until SalonHub shows it again.",
+    "unapproved_changes": "The name, description or category was changed while the business was hidden. Showing it sends it for approval first.",
+    "missing_to_show": "Still missing to show the business:",
+    "public_page": "Open the public page",
+    "show": "Show to clients",
+    "hide": "Hide from clients",
+    "hide_title": "Hide the business?",
+    "hide_text": "Its public page closes at once, and it disappears from the lists within minutes. Booked visits stay. You can show it again at any time.",
+    "hide_confirm": "Hide"
+  },
+  "admin": {
+    "title": "Admin panel",
+    "menu": "Admin menu",
+    "open_menu": "Menu",
+    "businesses": "Businesses",
+    "suggestions": "Suggestions",
+    "admins": "Admins",
+    "not_found": "This page was not found",
+    "total": "Waiting: {total}"
+  },
+  "admin_businesses": {
+    "title": "Businesses waiting for approval",
+    "empty": "No business is waiting for approval",
+    "changed": "Changed after approval",
+    "sent": "Sent {date}"
+  },
+  "admin_business": {
+    "title": "Business check",
+    "to_list": "Businesses waiting for approval",
+    "not_found": "This business was not found",
+    "info": "Business",
+    "slug": "Web address",
+    "type": "Type",
+    "category": "Main category",
+    "description": "Description",
+    "phones": "Phones",
+    "links": "Links",
+    "currency": "Currency",
+    "timezone": "Time zone",
+    "owner": "Owner",
+    "sent": "Sent for approval",
+    "none": "Not given",
+    "location": "Location",
+    "address": "Address",
+    "city": "City or town",
+    "district": "District",
+    "directions": "How to find it",
+    "map": "Open on a map",
+    "working_hours": "Working hours",
+    "closed": "Closed",
+    "procedures": "Procedures",
+    "no_procedures": "There are no procedures",
+    "performed_by": "Performed by: {names}",
+    "nobody": "Nobody performs it",
+    "inactive": "Inactive",
+    "offline": "Not bookable online",
+    "employees": "Employees",
+    "not_bookable": "Not bookable",
+    "decisions": "Earlier decisions",
+    "no_decisions": "There are no decisions yet",
+    "action": {
+      "APPROVE": "Approved",
+      "REJECT": "Rejected",
+      "HIDE": "Hidden",
+      "UNHIDE": "Shown again"
+    },
+    "decided_by": "{date}, {name}",
+    "reason": "Reason: {reason}",
+    "decision": "Decision",
+    "missing": "It cannot be approved yet. Still missing:",
+    "approve": "Approve",
+    "reject": "Reject",
+    "approve_title": "Approve this business?",
+    "approve_text": "“{name}” will be visible to clients at once.",
+    "reject_title": "Reject this business?",
+    "reject_reason": "What has to change",
+    "reject_hint": "The owner will read this text",
+    "approved": "The business is approved. Clients can see it now.",
+    "rejected": "The business is rejected. The owner can read the reason."
+  },
+  "admin_suggestions": {
+    "title": "Suggestions for the catalog",
+    "empty": "No suggestion is waiting for an answer",
+    "from": "{business}, {date}",
+    "comment": "Comment: {comment}",
+    "add": "Add",
+    "use_existing": "Use an existing one",
+    "reject": "Reject",
+    "add_title": {
+      "CATEGORY": "Add a category",
+      "GROUP": "Add a group"
+    },
+    "name_en": "Name in English",
+    "name_ua": "Name in Ukrainian",
+    "slug": "Web address",
+    "slug_hint": "Latin letters, digits and hyphens. It cannot be changed later",
+    "use_title": "Use an existing entry",
+    "target": {
+      "CATEGORY": "Category",
+      "GROUP": "Group"
+    },
+    "choose": "Choose",
+    "search": "Search",
+    "nothing_found": "Nothing found",
+    "reject_title": "Reject the suggestion",
+    "reason": "Reason",
+    "reason_hint": "The business will read this text",
+    "suggested": "Suggested: “{name}”",
+    "answered": "The answer to “{name}” is saved",
+    "save": "Save"
+  },
+  "admin_admins": {
+    "title": "Admins",
+    "you": "You",
+    "remove": "Remove",
+    "remove_title": "Remove this admin?",
+    "remove_text": "{name} will lose access to the admin panel, and the invites they created will stop working. Their account stays.",
+    "invite": "Invite an admin",
+    "email": "Email",
+    "email_hint": "The link works only for an account with this email",
+    "create": "Create an invite link",
+    "link_hint": "Send it yourself: SalonHub does not send it. It is shown only once and is valid until {date}.",
+    "pending": "Pending invites",
+    "no_pending": "No invite is pending",
+    "until": "Valid until {date}",
+    "revoke": "Revoke",
+    "revoke_title": "Revoke this invite?",
+    "revoke_text": "The link for {email} will stop working.",
+    "keep": "Keep"
+  },
+  "admin_invite": {
+    "title": "Invite to the admin panel",
+    "text": "You are invited to become an admin of SalonHub. Admins decide about all businesses and see their details.",
+    "until": "The link is valid until {date}",
+    "accept": "Become an admin",
+    "not_valid": "This link is not valid. Ask an admin for a new one."
+  },
   "Notifications": {
     "appointment_reminder": "Reminder: your appointment at {business} is on {time}.",
     "staff_appointment_created": "New appointment at {business}: {client}, {time}.",
     "staff_appointment_cancelled": "Appointment cancelled at {business}: {client}, {time}."
+  },
+  "home": {
+    "title": "SalonHub: beauty salons and masters near you",
+    "description": "Find a beauty salon or a master in your city. Compare services, prices and reviews, and contact them directly.",
+    "heading": "Find a beauty salon or a master nearby",
+    "intro": "Services, prices, reviews and contacts in one place",
+    "categories": "Categories",
+    "newest": "New on SalonHub",
+    "popular": "Popular",
+    "owners_title": "Do you own a salon or work for yourself?",
+    "owners_text": "Add your business: describe your services, prices and working hours, and clients will find you here.",
+    "owners_action": "Add a business",
+    "about": "About SalonHub",
+    "about_search_title": "Search your way",
+    "about_search_text": "By service, name, category or city.",
+    "about_choose_title": "Choose with confidence",
+    "about_choose_text": "See prices, the team, working hours and reviews of clients who have been there.",
+    "about_contact_title": "Contact directly",
+    "about_contact_text": "Phones, social networks and directions are on the page of every business.",
+    "cities": "Cities"
+  },
+  "site": {
+    "name": "SalonHub",
+    "footer": "More on SalonHub",
+    "all_businesses": "All businesses",
+    "add_business": "Add a business",
+    "error": "The page could not be loaded"
+  },
+  "search": {
+    "label": "Search for salons and masters",
+    "q": "Service or name",
+    "q_placeholder": "For example, manicure",
+    "q_error": "Type from 2 to 100 characters",
+    "city": "City",
+    "any_city": "All of Ukraine",
+    "city_search": "Search by name",
+    "city_loading": "Searching…",
+    "city_empty": "There are no businesses there yet",
+    "city_failed": "Could not load the cities. Try again later.",
+    "submit": "Search"
+  },
+  "salons": {
+    "heading": {
+      "all": "Beauty salons and masters in Ukraine",
+      "category": "{category} in Ukraine",
+      "city": "Beauty salons and masters in {city}",
+      "category_city": "{category} in {city}"
+    },
+    "description": "{title}: addresses, services with prices, reviews and contacts.",
+    "categories": "Categories",
+    "all_categories": "All",
+    "found": "Found: {count}",
+    "loading": "Searching…",
+    "sort": "Order",
+    "sort_by": {
+      "popular": "Popular first",
+      "new": "New first"
+    },
+    "district": "District",
+    "all_districts": "All districts",
+    "nothing_found": "Nothing was found",
+    "nothing_yet": "There are no businesses on SalonHub yet. Yours can be the first.",
+    "after_last": "There is nothing on this page",
+    "first_page": "To the first page",
+    "show_all": "Show all: {title}",
+    "whole_city": "Search in all districts",
+    "pages": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}",
+    "empty_title": "There are no businesses here yet",
+    "empty_text": "Look in other places, or add your own business."
+  },
+  "rating": {
+    "stars": "{rating} of 5",
+    "count": "{count, plural, one {# review} other {# reviews}}"
+  },
+  "public_business": {
+    "meta_title": "{name}: {category}, {city} | SalonHub",
+    "meta_description": "{name}: {category}, {city}. Services with prices, working hours, reviews and contacts.",
+    "photos": "Photos",
+    "photo": "Enlarge photo {number}",
+    "all_photos": "View all photos ({count})",
+    "position": "{position} of {total}",
+    "previous_image": "Previous image",
+    "next_image": "Next image",
+    "services": "Services",
+    "service_image": "{name}: enlarge image {number}",
+    "search": "Search by name",
+    "category": "Category",
+    "all_categories": "All categories",
+    "nothing_found": "Nothing was found",
+    "clear": "Show all services",
+    "show_more": "Show more ({count})",
+    "book": "Book",
+    "book_service": "Book: {name}",
+    "booking_soon": "Online booking is coming soon.",
+    "booking_by_phone": "Online booking is coming soon. For now, visits are booked by phone.",
+    "description": "About",
+    "team": "Team",
+    "reviews": "Reviews",
+    "deleted_user": "Deleted user",
+    "review_employee": "Employee: {name}",
+    "reply": "Reply of the business",
+    "more_reviews": "More reviews",
+    "reviews_failed": "Could not load more reviews",
+    "location": "Location",
+    "map": "Map",
+    "map_failed": "The map could not be loaded",
+    "directions": "Get directions",
+    "contacts": "Contacts",
+    "hours": "Working hours",
+    "closed": "Closed",
+    "today": "today",
+    "favorite": "Saved to favorites",
+    "share": "Share",
+    "copied": "The link is copied",
+    "copy_failed": "The link could not be copied. Copy it here:",
+    "not_found_title": "This page was not found",
+    "not_found_text": "The business does not exist or is not public now.",
+    "find_others": "Look for other businesses"
   }
 }

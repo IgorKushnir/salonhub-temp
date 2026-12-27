@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { LocaleSchema, LocalizedNameSchema, MAX_INT, SlugSchema, UuidSchema } from './common';
 
+/** An entry of the catalog where its place and state do not matter. */
+export const CatalogNodeSchema = z.object({ id: UuidSchema, name: LocalizedNameSchema });
+
+/** The same for anybody, with the address of its page. */
+export const PublicNodeSchema = z.object({ slug: SlugSchema, name: LocalizedNameSchema });
+export type PublicNode = z.infer<typeof PublicNodeSchema>;
+
 const node = {
   slug: SlugSchema,
   name: LocalizedNameSchema,
@@ -32,3 +39,8 @@ export type CatalogTree = z.infer<typeof CatalogTreeSchema>;
 
 export const CatalogQuerySchema = z.strictObject({ locale: LocaleSchema.catch('en') });
 export type CatalogQuery = z.infer<typeof CatalogQuerySchema>;
+
+/** Slugs of the categories that have businesses in a city. */
+export const CityCategoriesQuerySchema = z.strictObject({ city: SlugSchema });
+export type CityCategoriesQuery = z.infer<typeof CityCategoriesQuerySchema>;
+export const CategorySlugsSchema = z.array(SlugSchema);

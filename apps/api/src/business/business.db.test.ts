@@ -17,6 +17,7 @@ import { connect, expectSqlState, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
 import { BusinessAccessService } from './business-access.service';
 import { BusinessService } from './business.service';
+import { PublicBusinessService } from './public-business.service';
 
 let db: DataSource;
 const make = factories(() => db);
@@ -118,10 +119,11 @@ describe('BusinessService', () => {
 
   it('submits only a complete business and logs admin decisions', async () => {
     const [business, admin, city] = await Promise.all([make.business(), make.user(), make.city()]);
+    await make.employee(business.id, { user_id: business.owner_id, role: 'OWNER' });
     const status = async () =>
       (await db.manager.findOneByOrFail(Business, { id: business.id })).status;
     const refusal = await service()
-      .submitForReview(business.id)
+      .submitForReview(business.owner_id, business.id)
       .catch((error: unknown) => error);
     expect(refusal).toMatchObject({
       status: 422,
@@ -135,7 +137,7 @@ describe('BusinessService', () => {
       is_closed: true,
     });
     await make.procedure(business.id);
-    await service().submitForReview(business.id);
+    await service().submitForReview(business.owner_id, business.id);
     expect(await status()).toBe('PENDING_REVIEW');
 
     const event = await service().moderate(business.id, admin.id, { action: 'APPROVE' });
@@ -178,7 +180,7 @@ describe('BusinessService', () => {
     await place(1, 'PUBLISHED', elsewhere.id);
 
     const search = async (query: object) => {
-      const result = await service().search(
+      const result = await new PublicBusinessService(db).search(
         BusinessQuerySchema.parse({ city: city.slug, ...query }),
       );
       return { ids: result.items.map((item) => item.id), total: result.total };

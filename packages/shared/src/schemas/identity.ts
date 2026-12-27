@@ -43,6 +43,8 @@ export const UserSchema = z.object({
   /** Id of a media item of kind `AVATAR`. */
   avatar: UuidSchema.nullable(),
   locale: LocaleSchema,
+  /** Changed only by accepting an admin invite, by another admin and by deleting the account. */
+  is_admin: z.boolean(),
   created_at: DateTimeSchema,
   updated_at: DateTimeSchema,
 });

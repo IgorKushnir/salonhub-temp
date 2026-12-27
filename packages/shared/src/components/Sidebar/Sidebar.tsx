@@ -69,8 +69,8 @@ export function Sidebar({
       <nav
         aria-label={label}
         data-open={open}
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-white pt-4 transition-transform duration-200 ease-in-out lg:w-58 lg:translate-x-0 lg:pt-7 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-white pt-4 transition-[transform,visibility] duration-200 ease-in-out lg:w-58 lg:translate-x-0 lg:pt-7 ${
+          open ? 'translate-x-0' : '-translate-x-full max-lg:invisible'
         } ${className}`}
       >
         <button

@@ -12,17 +12,20 @@ If nothing depends on the account, it is removed completely. If the person has a
 
 A business must always have an owner, so someone who owns a business cannot delete their account. They delete their businesses first. Transferring a business to another person is not available yet.
 
+An admin can delete their account too. The admin right ends with it, and their decisions stay in the log.
+
 Related parts:
 
 - [User registration](../users/spec.md)
 - [User preview](../user-preview/spec.md)
 - [Business deletion](../../business/business-deletion/spec.md)
+- [Admins](../../admin/admins/spec.md)
 - [Client deletion](../../client/client-deletion/spec.md)
 - [Sessions and refresh tokens](../../session/sessions/spec.md)
 
 ### Technical details
 
-- `Removed in both cases`: email, phone, birthday, password, avatar, Google/Apple links, sessions, one-time codes, favorites, and notifications addressed to the user.
+- `Removed in both cases`: email, phone, birthday, password, avatar, Google/Apple links, sessions, one-time codes, favorites, notifications addressed to the user, the admin right, and admin invites issued for the email.
 - `Kept after anonymization`: the user id, appointments, reviews, moderation events and deleted businesses that were kept for their history. First name becomes "Deleted user", last name is empty, news subscription is off.
 - `Records of a business`: client and employee records belong to the business. They stay, without the link to the account.
 
@@ -94,3 +97,18 @@ The web app SHALL ask for confirmation before deleting an account, explain that 
 #### Scenario: Owner sees the reason
 - **WHEN** the server answers `USER_OWNS_BUSINESS`
 - **THEN** a translated explanation is shown and the user stays signed in
+
+### Requirement: Deleting the account of an admin
+The system SHALL let an admin delete their own account like any other user. The admin right MUST end, invites they created that are still pending MUST be revoked, and invites issued for their email MUST be removed.
+
+#### Scenario: Admin with decisions
+- **WHEN** an admin who has approved a business deletes their account
+- **THEN** the account is anonymized, the decision stays in the log, and the account is no longer in the list of admins
+
+#### Scenario: Email of the invite
+- **WHEN** a former admin has deleted their account
+- **THEN** no admin invite contains their email
+
+#### Scenario: Last admin
+- **WHEN** the only admin deletes their account
+- **THEN** the account is deleted, and a new admin can be created with the server command

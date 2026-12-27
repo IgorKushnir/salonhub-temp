@@ -7,6 +7,7 @@ import {
   Appointment,
   Employee,
   EmployeeProcedure,
+  Media,
   Procedure,
   ProcedureGroup,
 } from '../database/entities';
@@ -79,6 +80,8 @@ export class ProcedureService {
       assertCanManage(actor);
       await this.lock(manager, business_id, id);
       if (!(await manager.existsBy(Appointment, { procedure_id: id }))) {
+        // Media has no foreign key to its owner.
+        await manager.delete(Media, { owner_type: 'PROCEDURE', owner_id: id });
         await manager.delete(Procedure, id);
         return;
       }

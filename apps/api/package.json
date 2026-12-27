@@ -14,6 +14,7 @@
     "migration:revert": "nest build && typeorm migration:revert -d dist/database/data-source.js",
     "migration:generate": "nest build && typeorm migration:generate -p -d dist/database/data-source.js",
     "seed": "nest build && node dist/database/seed.js",
+    "admin:invite": "nest build && node dist/admin/invite.js",
     "cities:build": "node scripts/build-cities.ts",
     "clean": "rimraf dist .turbo"
   },

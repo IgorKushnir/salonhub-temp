@@ -1,6 +1,7 @@
 import { defaultLocale, isLocale, locales, type Locale } from '@salonhub/shared/locales';
 import { defineRouting } from 'next-intl/routing';
 import en from '../messages/en.json';
+import adminInvite from '../paths/admin-invite.json';
 
 export { defaultLocale, isLocale, locales, type Locale };
 
@@ -21,6 +22,13 @@ export const routing = defineRouting({
       en: '/[city]/salons',
       ua: '/[city]/salony',
     },
+    '/salons': { en: '/salons', ua: '/salony' },
+    '/salons/[category]': { en: '/salons/[category]', ua: '/salony/[category]' },
+    '/[city]/salons/[category]': {
+      en: '/[city]/salons/[category]',
+      ua: '/[city]/salony/[category]',
+    },
+    '/business/[slug]': { en: '/business/[slug]', ua: '/biznes/[slug]' },
     '/login': { en: '/login', ua: '/vkhid' },
     '/login/phone': { en: '/login/phone', ua: '/vkhid/telefon' },
     '/registration': { en: '/registration', ua: '/reiestratsiia' },
@@ -96,6 +104,15 @@ export const routing = defineRouting({
       ua: '/biznesy/[business_id]/nalashtuvannia-zapysu',
     },
     '/invite/[token]': { en: '/invite/[token]', ua: '/zaproshennia/[token]' },
+    '/admin': '/admin',
+    '/admin/businesses/[business_id]': {
+      en: '/admin/businesses/[business_id]',
+      ua: '/admin/biznesy/[business_id]',
+    },
+    '/admin/suggestions': { en: '/admin/suggestions', ua: '/admin/propozytsii' },
+    '/admin/admins': { en: '/admin/admins', ua: '/admin/administratory' },
+    // In a JSON file, because the server command that invites the first admin needs it too.
+    '/admin/invite/[token]': adminInvite,
   },
 });
 

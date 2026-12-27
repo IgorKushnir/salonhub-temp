@@ -34,6 +34,12 @@ import { User } from './user.entity';
 @Check('ck_businesses_rating', '"rating_avg" BETWEEN 0 AND 5 AND "reviews_count" >= 0')
 // Public queries require `PUBLISHED`, so they never have to check `deleted_at`.
 @Check('ck_businesses_deleted', `"deleted_at" IS NULL OR "status" = 'HIDDEN'`)
+// Every waiting business has a place in the list of the admins.
+@Check('ck_businesses_submitted', `"status" <> 'PENDING_REVIEW' OR "submitted_at" IS NOT NULL`)
+@Index('ix_businesses_pending_review', ['submitted_at', 'id'], {
+  where: `"status" = 'PENDING_REVIEW'`,
+})
+@Index('ix_businesses_published', ['published_at', 'id'], { where: `"status" = 'PUBLISHED'` })
 export class Business {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @Index() @Column({ type: 'uuid' }) owner_id!: string;
@@ -56,6 +62,12 @@ export class Business {
   @Column({ type: 'integer', default: 0 }) reviews_count!: number;
   @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
   @UpdateDateColumn({ type: 'timestamptz' }) updated_at!: Date;
+  /** When it last began to wait for approval; `null` when it was never sent. */
+  @Column({ type: 'timestamptz', nullable: true }) submitted_at!: Date | null;
+  /** The first approval. Later ones and hiding do not change it. */
+  @Column({ type: 'timestamptz', nullable: true }) published_at!: Date | null;
+  /** The name, description or category changed while hidden, so no admin has seen it. */
+  @Column({ type: 'boolean', default: false }) has_unapproved_changes!: boolean;
   /** Set when the owner deleted a business that has history. */
   @Column({ type: 'timestamptz', nullable: true }) deleted_at!: Date | null;
 }

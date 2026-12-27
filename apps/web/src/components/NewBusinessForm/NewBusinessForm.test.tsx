@@ -25,6 +25,11 @@ const name = () => screen.getByLabelText('Business name');
 const slug = () => screen.getByLabelText('Web address');
 
 describe('NewBusinessForm', () => {
+  it('says that SalonHub checks the business before clients see it', async () => {
+    await open();
+    expect(screen.getByRole('note')).toHaveTextContent('checks each new business before clients');
+  });
+
   it('creates a business and opens its home page', async () => {
     const { api } = await open();
     api.post.mockResolvedValue(business);

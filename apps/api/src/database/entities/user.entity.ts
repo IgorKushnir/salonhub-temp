@@ -18,6 +18,7 @@ import { Media } from './media.entity';
 @Unique(['phone'])
 @CheckIn('users', 'locale', locales)
 @Check('ck_users_contact', '"email" IS NOT NULL OR "phone" IS NOT NULL OR "deleted_at" IS NOT NULL')
+@Check('ck_users_admin_deleted', '"deleted_at" IS NULL OR NOT "is_admin"')
 export class User {
   @PrimaryGeneratedColumn('uuid') id!: string;
   @Column({ type: 'text', nullable: true }) email!: string | null;
@@ -29,6 +30,8 @@ export class User {
   @Column({ type: 'uuid', nullable: true }) avatar!: string | null;
   @BelongsTo(() => Media, 'avatar', 'SET NULL') avatar_media?: Media;
   @Column({ type: 'text', default: 'en' }) locale!: Locale;
+  /** Changed only by accepting an admin invite, by removal and by deleting the account. */
+  @Column({ type: 'boolean', default: false }) is_admin!: boolean;
   /** Argon2id hash; `null` when the user has no password. Never returned to clients. */
   @Column({ type: 'text', nullable: true }) password_hash!: string | null;
   /** When the owner proved the email; `null` for an email only typed at registration. */
