@@ -4,6 +4,7 @@ export interface SelectTriggerProps {
   triggerRef: RefObject<HTMLButtonElement | null>;
   open: boolean;
   icon?: ReactNode;
+  controlSize?: 'm' | 'l';
   children: ReactNode;
   disabled?: boolean;
   controls?: string;
@@ -15,6 +16,7 @@ export function SelectTrigger({
   triggerRef,
   open,
   icon,
+  controlSize = 'm',
   children,
   disabled,
   controls,
@@ -31,12 +33,17 @@ export function SelectTrigger({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-12 w-full cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 text-left text-base text-text-primary transition-colors duration-200 ease-in-out focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
-        open ? 'border-primary ring-2 ring-primary-200' : 'border-border hover:bg-primary-50 focus-visible:border-primary'
+      className={`flex ${controlSize === 'l' ? 'h-14' : 'h-12'} w-full cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 text-left text-base text-text-primary transition-colors duration-200 ease-in-out focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+        open
+          ? 'border-primary ring-2 ring-primary-200'
+          : 'border-border hover:bg-primary-50 focus-visible:border-primary'
       }`}
     >
       {icon ? (
-        <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center text-text-secondary">
+        <span
+          aria-hidden="true"
+          className="flex size-5 shrink-0 items-center justify-center text-text-secondary"
+        >
           {icon}
         </span>
       ) : null}
@@ -65,7 +72,14 @@ export interface SelectPanelProps {
   children: ReactNode;
 }
 
-export function SelectPanel({ id, panelRef, multiselectable, label, search, children }: SelectPanelProps) {
+export function SelectPanel({
+  id,
+  panelRef,
+  multiselectable,
+  label,
+  search,
+  children,
+}: SelectPanelProps) {
   return (
     <div
       ref={panelRef}
@@ -95,7 +109,14 @@ export interface SelectSearchProps {
 export function SelectSearch({ value, onChange, placeholder }: SelectSearchProps) {
   return (
     <div className="flex h-12 items-center gap-2 border-b border-border px-4">
-      <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0 text-text-secondary" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className="size-5 shrink-0 text-text-secondary"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      >
         <circle cx="9" cy="9" r="5.5" />
         <path d="M13.5 13.5L17 17" strokeLinecap="round" />
       </svg>

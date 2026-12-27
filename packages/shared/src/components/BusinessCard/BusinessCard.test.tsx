@@ -65,4 +65,9 @@ describe('BusinessCard', () => {
     expect(screen.getByRole('heading', { level: 2 })).toBeVisible();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/en/business/anna');
   });
+
+  it('colors the type as asked', () => {
+    show({ type: 'Master', typeTone: 'success-bold' });
+    expect(screen.getByText('Master')).toHaveClass('bg-success-700');
+  });
 });

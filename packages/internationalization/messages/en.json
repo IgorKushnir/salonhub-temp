@@ -993,7 +993,11 @@
     "next": "Next page",
     "page": "Page {page}",
     "empty_title": "There are no businesses here yet",
-    "empty_text": "Look in other places, or add your own business."
+    "empty_text": "Look in other places, or add your own business.",
+    "home": "Home",
+    "all_places": "All businesses",
+    "breadcrumbs": "You are here",
+    "other_categories": "Other categories in this city"
   },
   "rating": {
     "stars": "{rating} of 5",
@@ -1042,7 +1046,8 @@
     "not_found_text": "The business does not exist or is not public now.",
     "find_others": "Look for other businesses",
     "booked_directly": "Services without a button are booked directly with the salon.",
-    "not_bookable_text": "This service cannot be booked online now, or the business is not public."
+    "not_bookable_text": "This service cannot be booked online now, or the business is not public.",
+    "back": "Back: {title}"
   },
   "booking": {
     "meta_title": "{procedure}: book online | {business} | SalonHub",

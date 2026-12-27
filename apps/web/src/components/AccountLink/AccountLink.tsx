@@ -11,7 +11,7 @@ export function AccountLink() {
   const signedIn = useSignedIn();
   if (signedIn === null) return null;
   return (
-    <nav aria-label={t('label')} className="flex gap-4 text-sm">
+    <nav aria-label={t('label')} className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
       {signedIn ? (
         <>
           <AdminLink />
@@ -20,7 +20,12 @@ export function AccountLink() {
           <Link href="/profile">{t('profile')}</Link>
         </>
       ) : (
-        <Link href="/login">{t('login')}</Link>
+        <Link
+          href="/login"
+          className="inline-flex h-10 items-center rounded-lg border border-border px-4 text-text-primary transition-colors duration-200 hover:bg-primary-50"
+        >
+          {t('login')}
+        </Link>
       )}
     </nav>
   );

@@ -7,7 +7,7 @@ import {
   SearchFormSchema,
   type SearchFormInput,
 } from '@salonhub/shared';
-import { Button, Field, Input, Select } from '@salonhub/shared/components';
+import { Button, Icon, Input, Select } from '@salonhub/shared/components';
 import { useCitySearchQuery, useHasCategory } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -63,7 +63,9 @@ export function SearchForm({ search = {}, city = null }: SearchFormProps) {
         type="search"
         enterKeyHint="search"
         maxLength={100}
-        label={t('q')}
+        aria-label={t('q')}
+        controlSize="l"
+        startAdornment={<Icon name="search" />}
         placeholder={t('q_placeholder')}
         error={formState.errors.q ? t('q_error') : undefined}
         className="min-w-0 md:flex-1"
@@ -73,13 +75,7 @@ export function SearchForm({ search = {}, city = null }: SearchFormProps) {
         value={watch('city')}
         onChange={(slug) => setValue('city', slug, { shouldDirty: true })}
       />
-      <Button
-        type="submit"
-        size="l"
-        disabled={formState.isSubmitting}
-        // In line with the controls, below their labels.
-        className="md:mt-6"
-      >
+      <Button type="submit" size="xl" disabled={formState.isSubmitting} className="md:min-w-48">
         {t('submit')}
       </Button>
     </form>
@@ -106,8 +102,10 @@ function CityField({
   const found = cities.data ?? [];
 
   return (
-    <Field htmlFor="search-city" label={t('city')} className="min-w-0 md:w-72">
+    <div className="min-w-0 md:flex-1">
       <Select
+        controlSize="l"
+        icon={<Icon name="pin" />}
         aria-label={`${t('city')}: ${name}`}
         searchable
         searchPlaceholder={t('city_search')}
@@ -130,6 +128,6 @@ function CityField({
           onChange(slug || null);
         }}
       />
-    </Field>
+    </div>
   );
 }

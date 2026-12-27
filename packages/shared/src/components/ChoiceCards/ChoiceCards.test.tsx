@@ -43,4 +43,11 @@ describe('ChoiceCards', () => {
     expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription('Choose one');
     expect(screen.getByRole('alert')).toHaveTextContent('Choose one');
   });
+
+  it('marks the chosen card with a check', async () => {
+    const { container } = render(<Cards />);
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText('Olha'));
+    expect(container.querySelectorAll('svg')).toHaveLength(1);
+  });
 });

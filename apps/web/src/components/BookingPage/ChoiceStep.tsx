@@ -28,6 +28,8 @@ import { useProcedureText } from '@/lib/procedure-text';
 import { PhoneList } from './BookingSummary';
 
 export interface ChoiceStepProps {
+  /** For the button that sends the choice from outside of the form. */
+  form_id: string;
   options: BookingOptions;
   employee: BookingEmployee | null;
   onEmployee: (id: string) => void;
@@ -51,7 +53,7 @@ export interface ChoiceStepProps {
 }
 
 export function ChoiceStep(props: ChoiceStepProps) {
-  const { options, employee, day, times, starts_at, onContinue } = props;
+  const { form_id, options, employee, day, times, starts_at, onContinue } = props;
   const t = useTranslations('booking');
   const text = useProcedureText(options.business.currency);
   const { day: dayText } = useDateText();
@@ -61,14 +63,24 @@ export function ChoiceStep(props: ChoiceStepProps) {
 
   return (
     <form
+      id={form_id}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
         if (starts_at) onContinue();
+        // The button is away from the messages, which may be out of the view.
+        else {
+          const form = event.currentTarget;
+          requestAnimationFrame(() =>
+            form.querySelector('[role="alert"]:not(:empty)')?.scrollIntoView?.({ block: 'center' }),
+          );
+        }
       }}
       className="flex flex-col gap-8"
     >
+      {/* So that Enter in a choice sends it, although the visible button is outside. */}
+      <button type="submit" hidden />
       <ChoiceCards
         label={t('choose_employee')}
         options={options.employees.map((one) => ({
@@ -85,7 +97,7 @@ export function ChoiceStep(props: ChoiceStepProps) {
       <DayChoice {...props} />
       {employee && day && times ? (
         times.length ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3 rounded-xl bg-white p-6">
             <SlotPicker
               label={t('choose_time', { date: dayText(day) })}
               groups={groupTimes(times, timezone).map(({ part, slots }) => ({
@@ -103,14 +115,9 @@ export function ChoiceStep(props: ChoiceStepProps) {
           </p>
         )
       ) : null}
-      <div className="flex flex-col gap-3">
-        <Notice tone="error">
-          {tried && employee && !starts_at ? t('time_required') : undefined}
-        </Notice>
-        <Button type="submit" size="l" full>
-          {t('continue')}
-        </Button>
-      </div>
+      <Notice tone="error">
+        {tried && employee && !starts_at ? t('time_required') : undefined}
+      </Notice>
     </form>
   );
 }
@@ -154,7 +161,8 @@ function DayChoice({
         maxMonth={last}
         prevLabel={tFields('previous_month')}
         nextLabel={tFields('next_month')}
-        className="max-w-md rounded-xl border border-border bg-white py-4"
+        size="l"
+        className="rounded-xl bg-white py-6"
       />
       {is_failed ? (
         <LoadFailed text={t('load_failed')} onRetry={onRetry} />

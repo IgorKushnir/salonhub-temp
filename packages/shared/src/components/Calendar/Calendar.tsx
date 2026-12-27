@@ -1,7 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { addMonths, isSameMonth, monthGrid, parseISODate, startOfMonth, todayISO } from '../../utils/date';
+import {
+  addMonths,
+  isSameMonth,
+  monthGrid,
+  parseISODate,
+  startOfMonth,
+  todayISO,
+} from '../../utils/date';
 
 export interface CalendarProps {
   /** Selected date as `YYYY-MM-DD`. */
@@ -24,14 +31,27 @@ export interface CalendarProps {
   minMonth?: string;
   maxMonth?: string;
   className?: string;
+  /** `l` is for a calendar that is the main thing of a page. */
+  size?: 's' | 'l';
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path
+        d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -51,7 +71,9 @@ export function Calendar({
   minMonth,
   maxMonth,
   className = '',
+  size = 's',
 }: CalendarProps) {
+  const isLarge = size === 'l';
   const todayDate = today ?? todayISO();
   const [ownMonth, setMonth] = useState(() => startOfMonth(value ?? todayDate));
   const [syncedValue, setSyncedValue] = useState(value);
@@ -75,7 +97,9 @@ export function Calendar({
     const year = parts.find((p) => p.type === 'year')?.value ?? '';
     const weekdayFmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     // 2024-01-01 is a Monday, so day 0 (Dec 31) is a Sunday.
-    const names = Array.from({ length: 7 }, (_, i) => weekdayFmt.format(new Date(2024, 0, (weekStartsOn === 1 ? 1 : 0) + i)));
+    const names = Array.from({ length: 7 }, (_, i) =>
+      weekdayFmt.format(new Date(2024, 0, (weekStartsOn === 1 ? 1 : 0) + i)),
+    );
     const full = new Intl.DateTimeFormat(locale, { dateStyle: 'full' });
     return {
       title: `${capitalize(name)} ${year}`,
@@ -100,24 +124,42 @@ export function Calendar({
   return (
     <div className={`w-full select-none px-4 ${className}`}>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" aria-label={prevLabel} disabled={isFirst} onClick={() => go(-1)} className={navButton(isFirst)}>
+        <button
+          type="button"
+          aria-label={prevLabel}
+          disabled={isFirst}
+          onClick={() => go(-1)}
+          className={navButton(isFirst)}
+        >
           <Chevron direction="left" />
         </button>
-        <div aria-live="polite" className="text-sm font-semibold text-text-primary">
+        <div
+          aria-live="polite"
+          className={`${isLarge ? 'text-title-l' : 'text-sm'} font-semibold text-text-primary`}
+        >
           {title}
         </div>
-        <button type="button" aria-label={nextLabel} disabled={isLast} onClick={() => go(1)} className={navButton(isLast)}>
+        <button
+          type="button"
+          aria-label={nextLabel}
+          disabled={isLast}
+          onClick={() => go(1)}
+          className={navButton(isLast)}
+        >
           <Chevron direction="right" />
         </button>
       </div>
-      <div className="mb-1 grid grid-cols-7 text-center text-xs text-text-secondary" aria-hidden="true">
+      <div
+        className={`mb-1 grid grid-cols-7 text-center ${isLarge ? 'text-sm font-semibold text-text-primary' : 'text-xs text-text-secondary'}`}
+        aria-hidden="true"
+      >
         {weekdays.map((w) => (
           <div key={w} className="py-1">
             {w}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-y-0.5">
+      <div className={`grid grid-cols-7 ${isLarge ? 'gap-y-2' : 'gap-y-0.5'}`}>
         {days.map((iso) => {
           const selected = iso === value;
           const isToday = iso === todayDate;
@@ -133,7 +175,7 @@ export function Calendar({
               onClick={() => {
                 if (!disabled) onChange(iso);
               }}
-              className={`mx-auto flex size-7 ${disabled ? 'cursor-default' : 'cursor-pointer'} items-center justify-center rounded-full text-xs transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
+              className={`mx-auto flex ${isLarge ? 'size-10 text-sm' : 'size-7 text-xs'} ${disabled ? 'cursor-default' : 'cursor-pointer'} items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary ${
                 selected
                   ? 'bg-primary text-white'
                   : disabled

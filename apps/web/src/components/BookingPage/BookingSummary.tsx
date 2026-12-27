@@ -7,7 +7,7 @@ import {
   localizeName,
   mediaUrl,
 } from '@salonhub/shared';
-import { CoverImage, Typography } from '@salonhub/shared/components';
+import { CoverImage, Icon, Typography } from '@salonhub/shared/components';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useId } from 'react';
 import { useDateText } from '@/lib/date-text';
@@ -52,10 +52,18 @@ export interface BookingSummaryProps {
   starts_at: string | null;
   /** Those of a booked visit. Otherwise they come from the employee. */
   terms?: Terms;
+  /** Button of the current step. */
+  action?: ReactNode;
 }
 
 /** The visit as it is chosen so far. */
-export function BookingSummary({ options, employee, starts_at, terms }: BookingSummaryProps) {
+export function BookingSummary({
+  options,
+  employee,
+  starts_at,
+  terms,
+  action,
+}: BookingSummaryProps) {
   const t = useTranslations('booking');
   const tFields = useTranslations('fields');
   const locale = useLocale();
@@ -78,29 +86,37 @@ export function BookingSummary({ options, employee, starts_at, terms }: BookingS
       : null;
 
   return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-6 rounded-xl border border-border bg-white p-6"
-    >
-      <Typography variant="title-l" id={id}>
+    <section aria-labelledby={id} className="flex flex-col gap-4 rounded-xl bg-white p-6">
+      <Typography variant="title-l" id={id} className="sr-only">
         {t('summary')}
       </Typography>
       <div className="flex items-center gap-3">
         <CoverImage
           src={mediaUrl(business.logo)}
           name={business.name}
-          className="size-14 shrink-0 rounded-full"
+          className="size-14 shrink-0 rounded-lg"
         />
         <div className="min-w-0">
           <p className="m-0 font-semibold break-words">{business.name}</p>
           <address className="text-sm break-words text-text-secondary not-italic">{place}</address>
         </div>
       </div>
-      <dl className="m-0 flex flex-col gap-4">
-        <Row label={t('procedure')}>
-          {procedure.name}
-          <span className="block font-semibold">
-            {price ? text.price(price) : t('price_by_employee')}
+      <dl className="m-0 flex flex-col gap-3">
+        {business.phones.length ? (
+          <div className="border-y border-border py-3">
+            <dt className="sr-only">{tFields('phones')}</dt>
+            <dd className="m-0 flex gap-2 break-words">
+              <Icon name="phone" />
+              <PhoneList phones={business.phones} />
+            </dd>
+          </div>
+        ) : null}
+        <Row label={t('procedure')} hiddenLabel>
+          <span className="flex justify-between gap-4 font-semibold">
+            <span className="min-w-0">{procedure.name}</span>
+            <span className="shrink-0 text-right">
+              {price ? text.price(price) : t('price_by_employee')}
+            </span>
           </span>
         </Row>
         {employee ? <Row label={t('employee')}>{fullName(employee)}</Row> : null}
@@ -114,20 +130,24 @@ export function BookingSummary({ options, employee, starts_at, terms }: BookingS
           </Row>
         ) : null}
         {minutes ? <Row label={t('duration')}>{text.duration(minutes)}</Row> : null}
-        {business.phones.length ? (
-          <Row label={tFields('phones')}>
-            <PhoneList phones={business.phones} />
-          </Row>
-        ) : null}
       </dl>
+      {action}
     </section>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({
+  label,
+  hiddenLabel = false,
+  children,
+}: {
+  label: string;
+  hiddenLabel?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div>
-      <dt className="text-sm text-text-secondary">{label}</dt>
+      <dt className={hiddenLabel ? 'sr-only' : 'text-sm text-text-secondary'}>{label}</dt>
       <dd className="m-0 break-words">{children}</dd>
     </div>
   );

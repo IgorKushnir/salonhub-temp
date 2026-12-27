@@ -19,7 +19,11 @@ describe('Input', () => {
 
   it('is 48px tall with token styling', () => {
     render(<Controlled />);
-    expect(screen.getByLabelText('Name').parentElement).toHaveClass('h-12', 'rounded-lg', 'border-border');
+    expect(screen.getByLabelText('Name').parentElement).toHaveClass(
+      'h-12',
+      'rounded-lg',
+      'border-border',
+    );
   });
 
   it('shows a hint and ties it to the input', () => {
@@ -39,7 +43,12 @@ describe('Input', () => {
   });
 
   it('renders adornments', () => {
-    render(<Controlled startAdornment={<i data-testid="start" />} endAdornment={<i data-testid="end" />} />);
+    render(
+      <Controlled
+        startAdornment={<i data-testid="start" />}
+        endAdornment={<i data-testid="end" />}
+      />,
+    );
     expect(screen.getByTestId('start')).toBeInTheDocument();
     expect(screen.getByTestId('end')).toBeInTheDocument();
   });
@@ -54,5 +63,10 @@ describe('Input', () => {
   it('works without a label', () => {
     render(<Input aria-label="Search" value="" onChange={() => {}} placeholder="Search" />);
     expect(screen.getByRole('textbox', { name: 'Search' })).toBeInTheDocument();
+  });
+
+  it('is taller in the large size', () => {
+    render(<Input aria-label="Search" controlSize="l" value="" onChange={() => {}} />);
+    expect(screen.getByRole('textbox').parentElement).toHaveClass('h-14');
   });
 });

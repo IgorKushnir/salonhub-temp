@@ -12,4 +12,9 @@ describe('Badge', () => {
     render(<Badge>Cancelled</Badge>);
     expect(screen.getByText('Cancelled')).toHaveClass('bg-surface-muted');
   });
+
+  it('has filled tones for the kind of a business', () => {
+    render(<Badge tone="success-bold">Master</Badge>);
+    expect(screen.getByText('Master')).toHaveClass('bg-success-700', 'text-white', 'uppercase');
+  });
 });

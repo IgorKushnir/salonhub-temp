@@ -1,5 +1,5 @@
 import { type BusinessCard, type CityWithCount, isPopular, localizeName } from '@salonhub/shared';
-import { InfoCard, Typography } from '@salonhub/shared/components';
+import { Banner, buttonClasses, LinkGrid, Typography } from '@salonhub/shared/components';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { BusinessCards } from '@/components/BusinessCards';
@@ -27,17 +27,20 @@ export function HomeSections({ categories, newest, popular, cities }: HomeSectio
   const best = popular.filter(isPopular);
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-8">
+    <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-10 lg:py-16">
       <section className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <Typography variant="title-xl">{t('heading')}</Typography>
+          <Typography variant="title-xl" className="max-w-3xl lg:text-display">
+            {t('heading')}
+          </Typography>
           <Typography color="secondary">{t('intro')}</Typography>
         </div>
         <SearchForm />
       </section>
-      <Section title={t('categories')}>
+      <section aria-label={t('categories')} className="-mt-6">
+        <h2 className="sr-only">{t('categories')}</h2>
         <CategoryNav categories={categories} />
-      </Section>
+      </section>
       {newest.length ? (
         <Section title={t('newest')}>
           <BusinessCards businesses={newest} layout="row" />
@@ -48,34 +51,43 @@ export function HomeSections({ categories, newest, popular, cities }: HomeSectio
           <BusinessCards businesses={best} layout="row" />
         </Section>
       ) : null}
-      <section className="flex flex-col items-start gap-4 rounded-xl bg-primary-50 p-6">
-        <Typography variant="title-l">{t('owners_title')}</Typography>
-        <Typography>{t('owners_text')}</Typography>
-        <Link
-          href="/businesses/new"
-          className="inline-flex min-h-12 items-center rounded-lg bg-primary px-6 py-2 text-white transition-colors duration-200 hover:bg-primary-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      <section>
+        <Banner
+          title={t('owners_title')}
+          action={
+            <Link
+              href="/businesses/new"
+              className={`${buttonClasses({ size: 'l' })} hover:text-white`}
+            >
+              {t('owners_action')}
+            </Link>
+          }
         >
-          {t('owners_action')}
-        </Link>
+          {t('owners_text')}
+        </Banner>
       </section>
       <Section title={t('about')}>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-3">
           {(['search', 'choose', 'contact'] as const).map((part) => (
-            <InfoCard key={part} title={t(`about_${part}_title`)}>
-              {t(`about_${part}_text`)}
-            </InfoCard>
+            <div key={part} className="flex flex-col gap-3">
+              <Typography variant="title-m">{t(`about_${part}_title`)}</Typography>
+              <Typography variant="paragraph-m" color="secondary">
+                {t(`about_${part}_text`)}
+              </Typography>
+            </div>
           ))}
         </div>
       </Section>
       {cities.length ? (
         <Section title={t('cities')}>
-          <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-3 p-0 sm:grid-cols-3 lg:grid-cols-5">
-            {cities.slice(0, HOME_CITIES).map(({ slug, name }) => (
-              <li key={slug} className="min-w-0 break-words">
-                <Link href={searchHref({ city: slug })}>{localizeName(name, locale)}</Link>
-              </li>
-            ))}
-          </ul>
+          <LinkGrid
+            linkComponent={Link}
+            links={cities.slice(0, HOME_CITIES).map(({ slug, name }) => ({
+              key: slug,
+              label: localizeName(name, locale),
+              href: searchHref({ city: slug }),
+            }))}
+          />
         </Section>
       ) : null}
     </main>

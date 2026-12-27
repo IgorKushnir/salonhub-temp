@@ -1,11 +1,13 @@
 import { routing } from '@salonhub/internationalization';
 import { localizeName } from '@salonhub/shared';
-import { Typography } from '@salonhub/shared/components';
+import { LinkGrid, Typography } from '@salonhub/shared/components';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { ResultsBreadcrumbs } from '@/components/ResultsBreadcrumbs';
 import { SearchResults } from '@/components/SearchResults';
+import { Link } from '@/i18n/navigation';
 import { loadResults } from '@/lib/results';
 import { resultsTitle, searchHref } from '@/lib/search';
 import { localizedAlternates } from '@/lib/seo';
@@ -51,16 +53,40 @@ export async function resultsMetadata(params: Promise<ResultsParams>): Promise<M
  * parameters of the address, cookies or headers.
  */
 export async function ResultsPage({ params }: { params: Promise<ResultsParams> }) {
-  const { locale, title, results } = await loadPage(await params);
-  const region = results.city?.region;
+  const { locale, t, title, results } = await loadPage(await params);
+  const { city, category, categories } = results;
+  const region = city?.region;
+  const others = city ? categories.filter(({ slug }) => slug !== category?.slug) : [];
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-1">
-        <Typography variant="title-xl">{title}</Typography>
-        {/* Several places can have one name. */}
-        {region ? <Typography color="secondary">{localizeName(region, locale)}</Typography> : null}
-      </div>
-      <SearchResults {...results} />
+    <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
+      <ResultsBreadcrumbs title={title} city={city?.slug} category={category} />
+      <SearchResults
+        {...results}
+        heading={
+          <div className="flex flex-col gap-1">
+            <Typography variant="title-xl">{title}</Typography>
+            {/* Several places can have one name. */}
+            {region ? (
+              <Typography color="secondary">{localizeName(region, locale)}</Typography>
+            ) : null}
+          </div>
+        }
+      />
+      {city && others.length ? (
+        <section aria-labelledby="other-categories" className="mt-6 flex flex-col gap-4">
+          <Typography variant="title-l" id="other-categories">
+            {t('other_categories')}
+          </Typography>
+          <LinkGrid
+            linkComponent={Link}
+            links={others.map(({ slug, name }) => ({
+              key: slug,
+              label: resultsTitle(t, { city: localizeName(city.name, locale), category: name }),
+              href: searchHref({ city: city.slug, category: slug }),
+            }))}
+          />
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -7,11 +7,11 @@ import {
   localizeName,
   type Paginated,
 } from '@salonhub/shared';
-import { Field, Notice, Pagination, Select } from '@salonhub/shared/components';
+import { Notice, Pagination, Select } from '@salonhub/shared/components';
 import { useBusinessSearchQuery } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 import { BusinessCards } from '@/components/BusinessCards';
 import type { CategoryLink } from '@/components/CategoriesProvider';
 import { CategoryNav } from '@/components/CategoryNav';
@@ -32,6 +32,8 @@ export interface SearchResultsProps {
   categories: CategoryLink[];
   /** The first page of the list without filters, loaded by the server. */
   list: Paginated<BusinessCard>;
+  /** Title of the page, shown below the search. */
+  heading?: ReactNode;
 }
 
 /**
@@ -56,6 +58,7 @@ function Results({
   category,
   categories,
   list: unfiltered,
+  heading,
   filters,
 }: SearchResultsProps & { filters: SearchFilters }) {
   const t = useTranslations('salons');
@@ -71,7 +74,17 @@ function Results({
     <div className="flex flex-col gap-6">
       <SearchForm key={JSON.stringify(search)} search={search} city={city} />
       <CategoryNav categories={categories} search={search} withAll />
-      <Filters search={search} city={city} />
+      {heading}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {list?.items.length ? (
+          <p role="status" className="m-0 text-sm text-text-secondary">
+            {t('found', { count: list.total })}
+          </p>
+        ) : (
+          <span />
+        )}
+        <Filters search={search} city={city} />
+      </div>
       {list ? (
         <List list={list} search={search} city={city} category={category} />
       ) : filtered.isError ? (
@@ -93,31 +106,29 @@ function Filters({ search, city }: { search: Search; city: CityWithDistricts | n
     router.push(searchHref({ ...search, page: undefined, ...filters }), { scroll: false });
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row">
+    <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
       {city?.districts.length ? (
-        <Field htmlFor="results-district" label={t('district')} className="sm:w-60">
-          <Select
-            aria-label={t('district')}
-            options={[
-              { value: '', label: t('all_districts') },
-              ...city.districts.map(({ slug, name }) => ({
-                value: slug,
-                label: localizeName(name, locale),
-              })),
-            ]}
-            value={search.district ?? ''}
-            onChange={(district) => change({ district: district || undefined })}
-          />
-        </Field>
-      ) : null}
-      <Field htmlFor="results-sort" label={t('sort')} className="sm:w-60">
         <Select
-          aria-label={t('sort')}
-          options={BUSINESS_SORTS.map((sort) => ({ value: sort, label: t(`sort_by.${sort}`) }))}
-          value={search.sort ?? 'popular'}
-          onChange={(sort) => change({ sort: sort === 'new' ? sort : undefined })}
+          className="sm:w-60"
+          aria-label={t('district')}
+          options={[
+            { value: '', label: t('all_districts') },
+            ...city.districts.map(({ slug, name }) => ({
+              value: slug,
+              label: localizeName(name, locale),
+            })),
+          ]}
+          value={search.district ?? ''}
+          onChange={(district) => change({ district: district || undefined })}
         />
-      </Field>
+      ) : null}
+      <Select
+        className="sm:w-60"
+        aria-label={t('sort')}
+        options={BUSINESS_SORTS.map((sort) => ({ value: sort, label: t(`sort_by.${sort}`) }))}
+        value={search.sort ?? 'popular'}
+        onChange={(sort) => change({ sort: sort === 'new' ? sort : undefined })}
+      />
     </div>
   );
 }
@@ -142,9 +153,6 @@ function List({ list, search, city, category }: ListProps) {
   }
   return (
     <>
-      <p role="status" className="m-0 text-text-secondary">
-        {t('found', { count: list.total })}
-      </p>
       <BusinessCards businesses={list.items} as="h2" />
       <Pagination
         page={list.page}

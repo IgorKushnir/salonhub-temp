@@ -18,6 +18,8 @@ interface SelectBaseProps<V extends string> {
   /** Shown in the trigger when nothing is selected. */
   placeholder?: string;
   icon?: ReactNode;
+  /** `l` is for the search of a page. */
+  controlSize?: 'm' | 'l';
   /** Adds a search field that filters options by label. */
   searchable?: boolean;
   searchPlaceholder?: string;
@@ -59,6 +61,7 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
     options,
     placeholder = '',
     icon,
+    controlSize,
     searchable = false,
     searchPlaceholder,
     onSearchChange,
@@ -85,7 +88,11 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
     if (list) list.scrollTop = option.offsetTop - list.offsetTop;
   }, [open, panelRef]);
 
-  const selectedValues: V[] = props.multiple ? props.value : props.value === null ? [] : [props.value];
+  const selectedValues: V[] = props.multiple
+    ? props.value
+    : props.value === null
+      ? []
+      : [props.value];
   const selected = options.filter((o) => selectedValues.includes(o.value));
 
   const external = onSearchChange !== undefined;
@@ -97,7 +104,9 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
   const toggle = (value: V) => {
     if (props.multiple) {
       props.onChange(
-        props.value.includes(value) ? props.value.filter((v) => v !== value) : [...props.value, value],
+        props.value.includes(value)
+          ? props.value.filter((v) => v !== value)
+          : [...props.value, value],
       );
     } else {
       props.onChange(value);
@@ -111,7 +120,8 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
   };
 
   const triggerText =
-    renderValue?.(selected) ?? (selected.length ? selected.map((o) => o.label).join(', ') : placeholder);
+    renderValue?.(selected) ??
+    (selected.length ? selected.map((o) => o.label).join(', ') : placeholder);
 
   return (
     <div
@@ -126,6 +136,7 @@ export function Select<V extends string = string>(props: SelectProps<V>) {
         triggerRef={triggerRef}
         open={open}
         icon={icon}
+        controlSize={controlSize}
         disabled={disabled}
         controls={listId}
         ariaLabel={props['aria-label']}

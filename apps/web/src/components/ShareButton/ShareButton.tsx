@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Input, Notice } from '@salonhub/shared/components';
+import { Button, Icon, Input, Notice } from '@salonhub/shared/components';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -37,8 +37,13 @@ export function ShareButton({ title, url }: ShareButtonProps) {
 
   return (
     <>
-      <Button variant="primary-outline" onClick={() => void share()}>
-        {t('share')}
+      <Button
+        variant="ghost"
+        aria-label={t('share')}
+        onClick={() => void share()}
+        className="text-primary"
+      >
+        <Icon name="share" className="size-6" />
       </Button>
       {result === 'copied' ? <Notice tone="success">{t('copied')}</Notice> : null}
       {result === 'failed' ? (
