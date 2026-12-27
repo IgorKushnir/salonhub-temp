@@ -182,7 +182,10 @@ export class EmployeeService {
     employees: Employee[],
   ): Promise<StaffEmployee[]> {
     const employee_id = In(employees.map((employee) => employee.id));
-    const assignments = await manager.findBy(EmployeeProcedure, { employee_id });
+    const assignments = await manager.find(EmployeeProcedure, {
+      where: { employee_id },
+      order: { procedure_id: 'ASC' },
+    });
     const hours = await manager.find(EmployeeShiftTemplate, {
       where: { employee_id },
       order: { weekday: 'ASC', start: 'ASC' },

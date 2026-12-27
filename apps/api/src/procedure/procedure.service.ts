@@ -203,8 +203,9 @@ export class ProcedureService {
         id: 'ASC',
       },
     });
-    const assignments = await manager.findBy(EmployeeProcedure, {
-      procedure_id: In(procedures.map((procedure) => procedure.id)),
+    const assignments = await manager.find(EmployeeProcedure, {
+      where: { procedure_id: In(procedures.map((procedure) => procedure.id)) },
+      order: { employee_id: 'ASC' },
     });
     return procedures.map((procedure) =>
       StaffProcedureSchema.parse({

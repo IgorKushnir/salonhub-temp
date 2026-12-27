@@ -230,6 +230,10 @@ Database tests use a separate `<database>_test` database, which they recreate on
 pnpm --filter @salonhub/api test:db
 ```
 
+All test files share that database, so a test must not depend on what the whole database contains. One
+that has to can get its own with `recreateMigratedDatabase()`. Tests that measure time are named
+`*-speed.db.test.ts` and run after all others.
+
 ### Changing the schema
 
 1. Change the shared schema and the entity.
