@@ -46,7 +46,7 @@ export function BusinessApproval({ business }: { business: OwnedBusinessDetails 
   return (
     <section
       aria-label={t('title')}
-      className="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-6 break-words"
+      className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-white p-6 break-words"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Typography variant="title-m" as="h2">

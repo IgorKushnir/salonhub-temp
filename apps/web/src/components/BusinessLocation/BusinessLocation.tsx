@@ -20,6 +20,7 @@ import {
   type MapArea,
   Select,
   Textarea,
+  Panel,
 } from '@salonhub/shared/components';
 import {
   useAddressesQuery,
@@ -28,7 +29,8 @@ import {
   useSetLocationMutation,
 } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { PageActions } from '@/components/PageSlots';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
@@ -58,6 +60,7 @@ function LocationForm({ business }: { business: OwnedBusinessDetails }) {
   const tBusiness = useTranslations('business');
   const tFields = useTranslations('fields');
   const locale = useLocale();
+  const formId = useId();
   const save = useSetLocationMutation(business.id);
   const form = useForm<LocationFormInput, unknown, LocationFormOutput>({
     resolver: zodResolver(LocationFormSchema),
@@ -94,72 +97,77 @@ function LocationForm({ business }: { business: OwnedBusinessDetails }) {
 
   return (
     <form
+      id={formId}
       ref={formRef}
       noValidate
       onSubmit={handleSubmit((input) => {
         const show = keepNewer(form);
         save.mutate(input, { onSuccess: (location) => show(toForm(location)) });
       })}
-      className="flex flex-col gap-6"
+      className="flex flex-col"
     >
-      <CitySelect
-        current={city.data ?? null}
-        value={city_id}
-        onChange={chooseCity}
-        error={fieldError('city_id')}
-      />
-      {city.isError && !city.data ? <LoadFailed onRetry={() => void city.refetch()} /> : null}
-      {districts.length ? (
-        <Field htmlFor="location-district" label={tFields('district_id')}>
-          <Select
-            aria-label={tFields('district_id')}
-            options={[
-              { value: '', label: t('no_district') },
-              ...districts.map(({ id, name }) => ({
-                value: id,
-                label: localizeName(name, locale),
-              })),
-            ]}
-            value={watch('district_id') ?? ''}
-            onChange={(id) => setValue('district_id', id || null, update)}
-          />
-        </Field>
-      ) : null}
-      <AddressInput
-        key={city_id}
-        city_id={city_id}
-        value={watch('address')}
-        onChange={(address) => setValue('address', address, update)}
-        onChoose={chooseAddress}
-        error={fieldError('address')}
-      />
-      <MapPicker
-        label={t('map')}
-        hint={t('map_hint')}
-        error={fieldError('geo')}
-        value={watch('geo')}
-        onChange={(geo) => setValue('geo', geo, update)}
-        view={view}
-        markerLabel={t('marker')}
-        zoomInLabel={t('zoom_in')}
-        zoomOutLabel={t('zoom_out')}
-        placeLabel={t('place')}
-        failedLabel={t('map_failed')}
-        retryLabel={tBusiness('retry')}
-        tileUrl={process.env.NEXT_PUBLIC_MAP_TILE_URL || undefined}
-      />
-      <Textarea
-        {...register('directions_note')}
-        value={watch('directions_note')}
-        label={tFields('directions_note')}
-        hint={t('directions_hint')}
-        maxLength={500}
-        rows={3}
-        error={fieldError('directions_note')}
-      />
-      <Button type="submit" size="l" full disabled={save.isPending}>
-        {tBusiness('save')}
-      </Button>
+      <Panel className="flex flex-col gap-6">
+        <CitySelect
+          current={city.data ?? null}
+          value={city_id}
+          onChange={chooseCity}
+          error={fieldError('city_id')}
+        />
+        {city.isError && !city.data ? <LoadFailed onRetry={() => void city.refetch()} /> : null}
+        {districts.length ? (
+          <Field htmlFor="location-district" label={tFields('district_id')}>
+            <Select
+              aria-label={tFields('district_id')}
+              options={[
+                { value: '', label: t('no_district') },
+                ...districts.map(({ id, name }) => ({
+                  value: id,
+                  label: localizeName(name, locale),
+                })),
+              ]}
+              value={watch('district_id') ?? ''}
+              onChange={(id) => setValue('district_id', id || null, update)}
+            />
+          </Field>
+        ) : null}
+        <AddressInput
+          key={city_id}
+          city_id={city_id}
+          value={watch('address')}
+          onChange={(address) => setValue('address', address, update)}
+          onChoose={chooseAddress}
+          error={fieldError('address')}
+        />
+        <MapPicker
+          label={t('map')}
+          hint={t('map_hint')}
+          error={fieldError('geo')}
+          value={watch('geo')}
+          onChange={(geo) => setValue('geo', geo, update)}
+          view={view}
+          markerLabel={t('marker')}
+          zoomInLabel={t('zoom_in')}
+          zoomOutLabel={t('zoom_out')}
+          placeLabel={t('place')}
+          failedLabel={t('map_failed')}
+          retryLabel={tBusiness('retry')}
+          tileUrl={process.env.NEXT_PUBLIC_MAP_TILE_URL || undefined}
+        />
+        <Textarea
+          {...register('directions_note')}
+          value={watch('directions_note')}
+          label={tFields('directions_note')}
+          hint={t('directions_hint')}
+          maxLength={500}
+          rows={3}
+          error={fieldError('directions_note')}
+        />
+      </Panel>
+      <PageActions>
+        <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+          {tBusiness('save')}
+        </Button>
+      </PageActions>
     </form>
   );
 }

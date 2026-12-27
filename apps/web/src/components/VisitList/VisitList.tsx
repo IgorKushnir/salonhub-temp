@@ -8,7 +8,7 @@ import {
   type StaffEmployee,
   type StaffProcedure,
 } from '@salonhub/shared';
-import { Button, Notice, Select, TreeSelect } from '@salonhub/shared/components';
+import { Button, Select, TreeSelect, EmptyState, Icon } from '@salonhub/shared/components';
 import {
   useAppointmentsQuery,
   useEmployeesQuery,
@@ -16,6 +16,7 @@ import {
 } from '@salonhub/shared/queries';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
 import { QueryLoader } from '@/components/QueryLoader';
@@ -88,9 +89,12 @@ function List({ business, procedures, employees }: ListProps) {
 
   return (
     <>
-      <Button size="l" className="self-center" onClick={() => visits.create()}>
-        {t('create')}
-      </Button>
+      <PageActions>
+        <Button size="l" className="self-start" onClick={() => visits.create()}>
+          <Icon name="plus" />
+          {t('create')}
+        </Button>
+      </PageActions>
       {visits.element}
       <Filters
         business={business}
@@ -110,18 +114,21 @@ function List({ business, procedures, employees }: ListProps) {
         />
       ) : null}
       {items && !items.length ? (
-        <div className="flex flex-col items-center gap-4">
-          <Notice>{t(isFiltered(filters) ? 'nothing_found' : 'empty')}</Notice>
-          {isFiltered(filters) ? (
-            <Button variant="primary-outline" onClick={clear}>
-              {t('clear_filters')}
-            </Button>
-          ) : (
-            <Button variant="primary-outline" onClick={() => visits.create()}>
-              {t('create_first')}
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          actions={
+            isFiltered(filters) ? (
+              <Button variant="primary-outline" onClick={clear}>
+                {t('clear_filters')}
+              </Button>
+            ) : (
+              <Button variant="primary-outline" onClick={() => visits.create()}>
+                {t('create_first')}
+              </Button>
+            )
+          }
+        >
+          {t(isFiltered(filters) ? 'nothing_found' : 'empty')}
+        </EmptyState>
       ) : null}
       <MoreButton list={list} />
     </>

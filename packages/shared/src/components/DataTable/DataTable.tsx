@@ -53,7 +53,7 @@ export function DataTable<T, S extends string = string>({
   const [sortedBy, direction] = sort?.value.split('-') ?? [];
 
   const header = ({ key, label, sortKey, firstDirection = 'asc' }: DataTableColumn<T>) => {
-    const className = 'border-b border-border px-4 py-3 text-sm font-semibold';
+    const className = 'px-4 py-2 text-sm font-medium text-text-secondary';
     if (!sort || !sortKey) {
       return (
         <th key={key} role="columnheader" scope="col" className={className}>
@@ -109,13 +109,13 @@ export function DataTable<T, S extends string = string>({
       <table
         role="table"
         aria-label={rest['aria-label']}
-        className="block w-full border-separate border-spacing-0 text-left text-base text-text-primary lg:table lg:rounded-xl lg:border lg:border-border lg:bg-white"
+        className="block w-full border-separate border-spacing-0 text-left text-base text-text-primary lg:table lg:border-spacing-y-2"
       >
         <thead role="rowgroup" className="hidden lg:table-header-group">
           <tr role="row">
             {columns.map(header)}
             {actions ? (
-              <th role="columnheader" scope="col" className="border-b border-border">
+              <th role="columnheader" scope="col">
                 <span className="sr-only">{actionsLabel}</span>
               </th>
             ) : null}
@@ -133,14 +133,14 @@ export function DataTable<T, S extends string = string>({
                 })
               }
               className={`relative flex flex-col gap-2 rounded-xl border border-border bg-white p-4 transition-colors duration-200 lg:table-row ${
-                onRowClick ? 'cursor-pointer hover:bg-primary-50' : ''
+                onRowClick ? 'cursor-pointer hover:bg-primary-50 lg:hover:[&>td]:bg-primary-50' : ''
               }`}
             >
               {columns.map(({ key, label, cell }, index) => (
                 <td
                   key={key}
                   role="cell"
-                  className={`p-0 lg:table-cell lg:border-b lg:border-border lg:px-4 lg:py-3 lg:align-middle ${
+                  className={`p-0 lg:table-cell lg:border-y lg:border-border lg:bg-white lg:px-4 lg:py-3 lg:align-middle lg:first:rounded-l-xl lg:first:border-l lg:last:rounded-r-xl lg:last:border-r ${
                     index
                       ? 'flex min-w-0 justify-between gap-4'
                       : `block font-semibold ${actions ? 'pr-16 lg:pr-4' : ''}`
@@ -157,7 +157,7 @@ export function DataTable<T, S extends string = string>({
               {actions ? (
                 <td
                   role="cell"
-                  className="absolute top-4 right-4 p-0 lg:static lg:table-cell lg:border-b lg:border-border lg:px-4 lg:py-3 lg:text-right lg:align-middle"
+                  className="absolute top-4 right-4 p-0 lg:static lg:table-cell lg:rounded-r-xl lg:border-y lg:border-r lg:border-border lg:bg-white lg:px-4 lg:py-3 lg:text-right lg:align-middle"
                 >
                   {actions(row)}
                 </td>

@@ -37,7 +37,7 @@ function Admins() {
         {admins.data.map((admin) => (
           <li
             key={admin.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border p-6"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-white p-6"
           >
             <span className="flex min-w-0 flex-col break-words">
               <strong>{fullName(admin)}</strong>

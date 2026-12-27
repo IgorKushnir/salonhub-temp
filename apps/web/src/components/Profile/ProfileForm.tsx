@@ -9,9 +9,12 @@ import {
   Input,
   PhoneInput,
   Select,
+  Panel,
 } from '@salonhub/shared/components';
 import { useUpdateMeMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { BirthdayInput } from '@/components/BirthdayInput';
 import { useFieldError } from '@/lib/form-errors';
@@ -29,6 +32,7 @@ export function ProfileForm({ user }: { user: User }) {
   const t = useTranslations('profile');
   const tFields = useTranslations('fields');
   const tLanguage = useTranslations('language');
+  const formId = useId();
   const save = useUpdateMeMutation();
   const form = useForm<UpdateUserInput>({
     resolver: zodResolver(UpdateUserSchema),
@@ -40,55 +44,60 @@ export function ProfileForm({ user }: { user: User }) {
 
   return (
     <form
+      id={formId}
       noValidate
       onSubmit={handleSubmit((input) => {
         const show = keepNewer(form);
         save.mutate(input, { onSuccess: (saved) => show(toForm(saved)) });
       })}
-      className="flex flex-col gap-6"
+      className="flex flex-col"
     >
-      <Input
-        {...register('first_name')}
-        autoComplete="given-name"
-        label={tFields('first_name')}
-        error={fieldError('first_name')}
-      />
-      <Input
-        {...register('last_name')}
-        autoComplete="family-name"
-        label={tFields('last_name')}
-        error={fieldError('last_name')}
-      />
-      <BirthdayInput
-        value={watch('birthday')}
-        onChange={(date) => setValue('birthday', date, update)}
-        error={fieldError('birthday')}
-      />
-      <Input label={tFields('email')} value={user.email ?? ''} disabled readOnly />
-      <PhoneInput
-        label={tFields('phone')}
-        value={user.phone ?? ''}
-        onChange={() => {}}
-        disabled
-        hint={t('contacts_hint')}
-      />
-      <Field htmlFor="profile-locale" label={tFields('locale')} hint={t('locale_hint')}>
-        <Select
-          aria-label={tFields('locale')}
-          options={locales.map((value) => ({ value, label: tLanguage(value) }))}
-          value={watch('locale') ?? null}
-          onChange={(locale) => setValue('locale', locale, update)}
+      <Panel className="flex flex-col gap-6">
+        <Input
+          {...register('first_name')}
+          autoComplete="given-name"
+          label={tFields('first_name')}
+          error={fieldError('first_name')}
         />
-      </Field>
-      <Checkbox
-        checked={watch('news_subscribed') ?? false}
-        onChange={(checked) => setValue('news_subscribed', checked, update)}
-      >
-        {tFields('news_subscribed')}
-      </Checkbox>
-      <Button type="submit" size="l" full disabled={save.isPending}>
-        {t('save')}
-      </Button>
+        <Input
+          {...register('last_name')}
+          autoComplete="family-name"
+          label={tFields('last_name')}
+          error={fieldError('last_name')}
+        />
+        <BirthdayInput
+          value={watch('birthday')}
+          onChange={(date) => setValue('birthday', date, update)}
+          error={fieldError('birthday')}
+        />
+        <Input label={tFields('email')} value={user.email ?? ''} disabled readOnly />
+        <PhoneInput
+          label={tFields('phone')}
+          value={user.phone ?? ''}
+          onChange={() => {}}
+          disabled
+          hint={t('contacts_hint')}
+        />
+        <Field htmlFor="profile-locale" label={tFields('locale')} hint={t('locale_hint')}>
+          <Select
+            aria-label={tFields('locale')}
+            options={locales.map((value) => ({ value, label: tLanguage(value) }))}
+            value={watch('locale') ?? null}
+            onChange={(locale) => setValue('locale', locale, update)}
+          />
+        </Field>
+        <Checkbox
+          checked={watch('news_subscribed') ?? false}
+          onChange={(checked) => setValue('news_subscribed', checked, update)}
+        >
+          {tFields('news_subscribed')}
+        </Checkbox>
+      </Panel>
+      <PageActions>
+        <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+          {t('save')}
+        </Button>
+      </PageActions>
     </form>
   );
 }

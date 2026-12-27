@@ -1,7 +1,7 @@
 'use client';
 
 import type { Discount, SaveDiscountsInput } from '@salonhub/shared';
-import { DiscountListEditor, Typography } from '@salonhub/shared/components';
+import { DiscountListEditor, Panel, Typography } from '@salonhub/shared/components';
 import { useDiscountsQuery, useSaveDiscountsMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { BusinessSection } from '@/components/BusinessSection';
@@ -34,7 +34,7 @@ function Editor({ business_id, saved }: { business_id: string; saved: Discount[]
   }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <Panel className="flex flex-col gap-6">
       <Typography variant="paragraph-m" className="text-text-secondary">
         {t('intro')}
       </Typography>
@@ -61,6 +61,6 @@ function Editor({ business_id, saved }: { business_id: string; saved: Discount[]
           duplicate: t('duplicate'),
         }}
       />
-    </div>
+    </Panel>
   );
 }

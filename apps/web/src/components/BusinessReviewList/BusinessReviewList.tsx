@@ -1,7 +1,7 @@
 'use client';
 
 import type { OwnedBusinessDetails } from '@salonhub/shared';
-import { Notice, Rating, Tabs } from '@salonhub/shared/components';
+import { Rating, Tabs, EmptyState } from '@salonhub/shared/components';
 import { useManagedReviewsQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -31,7 +31,7 @@ function Filtered({ business }: { business: OwnedBusinessDetails }) {
   return (
     <>
       {rating ? (
-        <span className="flex items-center justify-center gap-2">
+        <span className="flex items-center gap-2">
           <Rating value={rating.value} label={rating.label} />
           {rating.text}
         </span>
@@ -65,11 +65,7 @@ function Reviews({ business, filter }: { business: OwnedBusinessDetails; filter:
 
   if (!items) return list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : null;
   if (!items.length) {
-    return (
-      <div className="flex justify-center">
-        <Notice>{t(filter === 'unanswered' ? 'all_answered' : 'empty')}</Notice>
-      </div>
-    );
+    return <EmptyState>{t(filter === 'unanswered' ? 'all_answered' : 'empty')}</EmptyState>;
   }
   return (
     <div className="flex flex-col gap-4">

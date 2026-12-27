@@ -2,7 +2,7 @@
 
 import type { Locale } from '@salonhub/internationalization';
 import { type ClientVisit, formatMoney, localizeName, type VisitPeriod } from '@salonhub/shared';
-import { Button, Notice, Rating, Tabs } from '@salonhub/shared/components';
+import { Button, Rating, Tabs, EmptyState } from '@salonhub/shared/components';
 import { useMyVisitsQuery } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -64,10 +64,7 @@ function Visits({
   if (!items) return list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : null;
   if (!items.length) {
     return (
-      <div className="flex flex-col items-center gap-4">
-        <Notice>{t(`no_${period}`)}</Notice>
-        <Link href="/salons">{t('find')}</Link>
-      </div>
+      <EmptyState actions={<Link href="/salons">{t('find')}</Link>}>{t(`no_${period}`)}</EmptyState>
     );
   }
   return (
@@ -92,7 +89,7 @@ function Visit({ visit, onReview }: { visit: ClientVisit; onReview: () => void }
   const locale = useLocale() as Locale;
   const when = useInstantText(business.timezone)(visit.starts_at);
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-border p-4 break-words">
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-white p-4 break-words">
       <h2 className="m-0 text-base font-semibold">
         {business.slug ? (
           <Link href={{ pathname: '/business/[slug]', params: { slug: business.slug } }}>

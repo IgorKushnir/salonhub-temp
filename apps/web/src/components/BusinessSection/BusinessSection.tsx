@@ -1,11 +1,13 @@
 'use client';
 
 import type { OwnedBusinessDetails } from '@salonhub/shared';
-import { Notice } from '@salonhub/shared/components';
+import { Icon, Notice } from '@salonhub/shared/components';
 import { useBusinessQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { LoadFailed } from '@/components/LoadFailed';
+import { PageSlotsContext } from '@/components/PageSlots';
 import { RequireSignIn } from '@/components/RequireSignIn';
 import { Link } from '@/i18n/navigation';
 import { isMissing } from '@/lib/is-missing';
@@ -31,6 +33,7 @@ export function BusinessSection(props: BusinessSectionProps) {
 function Loaded({ business_id, back, managersOnly = false, children }: BusinessSectionProps) {
   const t = useTranslations('business');
   const business = useBusinessQuery(business_id);
+  const slot = useContext(PageSlotsContext).back;
   const toList = <Link href="/businesses">{t('to_list')}</Link>;
 
   if (isMissing(business.error)) {
@@ -56,18 +59,38 @@ function Loaded({ business_id, back, managersOnly = false, children }: BusinessS
       </div>
     );
   }
+  const target =
+    back === 'list'
+      ? { href: '/businesses' as const, label: t('to_list') }
+      : back === 'business'
+        ? {
+            href: { pathname: '/businesses/[business_id]' as const, params },
+            label: business.data.name,
+          }
+        : {
+            href: { pathname: `/businesses/[business_id]/${back}` as const, params },
+            label: t(`to_${back}`),
+          };
   return (
     <>
-      <nav className="min-w-0 text-sm break-words">
-        <span aria-hidden="true">← </span>
-        {back === 'list' ? toList : null}
-        {back === 'business' ? toHome : null}
-        {back !== 'list' && back !== 'business' ? (
-          <Link href={{ pathname: `/businesses/[business_id]/${back}`, params }}>
-            {t(`to_${back}`)}
-          </Link>
-        ) : null}
-      </nav>
+      {slot === undefined ? (
+        <nav className="flex min-w-0 items-center gap-1 text-sm break-words">
+          <Icon name="arrow-left" className="size-4" />
+          <Link href={target.href}>{target.label}</Link>
+        </nav>
+      ) : slot ? (
+        createPortal(
+          <Link
+            href={target.href}
+            aria-label={target.label}
+            title={target.label}
+            className="flex size-8 items-center justify-center rounded-lg text-text-primary hover:bg-primary-50"
+          >
+            <Icon name="arrow-left" />
+          </Link>,
+          slot,
+        )
+      ) : null}
       {children(business.data)}
     </>
   );

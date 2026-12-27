@@ -41,7 +41,7 @@ function Account({ onLeave }: { onLeave: () => void }) {
           </Button>
         </div>
       ) : null}
-      <div className="flex flex-col gap-4 border-t border-border pt-8">
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-white p-4 sm:p-6">
         <Button
           size="l"
           full

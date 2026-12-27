@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { ClientPage } from '@/components/ClientPage';
 import { privateMetadata } from '@/lib/seo';
 
@@ -18,8 +18,8 @@ export default async function OneClientPage({ params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <FormPage wide>
+    <PrivatePage>
       <ClientPage business_id={business_id} client_id={client_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }

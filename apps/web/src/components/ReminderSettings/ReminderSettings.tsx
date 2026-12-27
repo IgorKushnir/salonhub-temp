@@ -17,6 +17,7 @@ import {
   Switch,
   TeamCopyCheckboxes,
   Typography,
+  Panel,
 } from '@salonhub/shared/components';
 import {
   type ReminderSettingsView,
@@ -25,6 +26,8 @@ import {
   useSaveReminderSettingsMutation,
 } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
@@ -73,6 +76,7 @@ function Form({
   available: ReminderPageChannel[];
 }) {
   const t = useTranslations('appointment_reminders');
+  const formId = useId();
   const save = useSaveReminderSettingsMutation(business_id);
   const form = useForm<ReminderFormInput, unknown, ReminderFormOutput>({
     resolver: zodResolver(ReminderFormSchema),
@@ -102,83 +106,88 @@ function Form({
 
   return (
     <form
+      id={formId}
       noValidate
       onSubmit={handleSubmit((input) => {
         const show = keepNewer(form);
         save.mutate(reminderFormToSettings(input), { onSuccess: (done) => show(toForm(done)) });
       })}
-      className="flex flex-col gap-8"
+      className="flex flex-col"
     >
-      <Typography variant="paragraph-m" className="text-text-secondary">
-        {t('intro')}
-      </Typography>
-      <Switch checked={on} onChange={switchOn}>
-        {t('switch')}
-      </Switch>
-      {on ? (
-        <>
-          <ReminderOffsetRows
-            id="reminder"
-            value={reminders}
-            max={3}
-            errors={reminders.map((_, index) => amountError(index))}
-            onChange={(rows) => setValue('reminders', rows, change)}
-            labels={{
-              amount: t('amount'),
-              unit: t('unit'),
-              add: t('add'),
-              remove: (position) => t('remove', { position }),
-              units: {
-                MINUTES: t('unit_names.MINUTES'),
-                HOURS: t('unit_names.HOURS'),
-                DAYS: t('unit_names.DAYS'),
-              },
-              full: t('full'),
-            }}
-          />
-          <section className="flex flex-col gap-3">
-            <Typography variant="title-s" as="h2">
-              {t('channels')}
-            </Typography>
-            <Typography variant="paragraph-m" className="text-text-secondary">
-              {t('channels_hint')}
-            </Typography>
-            <ChannelCheckboxes
-              value={channels}
-              available={available}
-              onChange={(next) => setValue('channels', next, change)}
+      <Panel className="flex flex-col gap-8">
+        <Typography variant="paragraph-m" className="text-text-secondary">
+          {t('intro')}
+        </Typography>
+        <Switch checked={on} onChange={switchOn}>
+          {t('switch')}
+        </Switch>
+        {on ? (
+          <>
+            <ReminderOffsetRows
+              id="reminder"
+              value={reminders}
+              max={3}
+              errors={reminders.map((_, index) => amountError(index))}
+              onChange={(rows) => setValue('reminders', rows, change)}
               labels={{
-                all: t('all_channels'),
-                EMAIL: t('EMAIL'),
-                SMS: t('SMS'),
-                unavailable: t('unavailable'),
+                amount: t('amount'),
+                unit: t('unit'),
+                add: t('add'),
+                remove: (position) => t('remove', { position }),
+                units: {
+                  MINUTES: t('unit_names.MINUTES'),
+                  HOURS: t('unit_names.HOURS'),
+                  DAYS: t('unit_names.DAYS'),
+                },
+                full: t('full'),
               }}
             />
-            {channelError ? <Notice tone="error">{channelError}</Notice> : null}
-          </section>
-          <section className="flex flex-col gap-3">
-            <Typography variant="title-s" as="h2">
-              {t('copy')}
-            </Typography>
-            <Typography variant="paragraph-m" className="text-text-secondary">
-              {t('copy_hint')}
-            </Typography>
-            <TeamCopyCheckboxes
-              value={copy}
-              onChange={(next) => setValue('copy_to_roles', next, change)}
-              labels={{
-                sendAll: t('send_all'),
-                OWNER: t('OWNER'),
-                MANAGER: t('MANAGER'),
-                EMPLOYEE: t('EMPLOYEE'),
-              }}
-            />
-          </section>
-        </>
-      ) : null}
-      <Button type="submit" size="l" full disabled={save.isPending}>
-        {save.isPending ? t('saving') : t('save')}
-      </Button>
+            <section className="flex flex-col gap-3">
+              <Typography variant="title-s" as="h2">
+                {t('channels')}
+              </Typography>
+              <Typography variant="paragraph-m" className="text-text-secondary">
+                {t('channels_hint')}
+              </Typography>
+              <ChannelCheckboxes
+                value={channels}
+                available={available}
+                onChange={(next) => setValue('channels', next, change)}
+                labels={{
+                  all: t('all_channels'),
+                  EMAIL: t('EMAIL'),
+                  SMS: t('SMS'),
+                  unavailable: t('unavailable'),
+                }}
+              />
+              {channelError ? <Notice tone="error">{channelError}</Notice> : null}
+            </section>
+            <section className="flex flex-col gap-3">
+              <Typography variant="title-s" as="h2">
+                {t('copy')}
+              </Typography>
+              <Typography variant="paragraph-m" className="text-text-secondary">
+                {t('copy_hint')}
+              </Typography>
+              <TeamCopyCheckboxes
+                value={copy}
+                onChange={(next) => setValue('copy_to_roles', next, change)}
+                labels={{
+                  sendAll: t('send_all'),
+                  OWNER: t('OWNER'),
+                  MANAGER: t('MANAGER'),
+                  EMPLOYEE: t('EMPLOYEE'),
+                }}
+              />
+            </section>
+          </>
+        ) : null}
+      </Panel>
+      <PageActions>
+        <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+          {save.isPending ? t('saving') : t('save')}
+        </Button>
+      </PageActions>
     </form>
   );
 }

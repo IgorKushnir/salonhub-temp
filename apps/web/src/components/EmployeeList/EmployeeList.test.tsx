@@ -21,12 +21,15 @@ const open = async (values: Record<string, unknown> = {}) => {
   const app = renderApp(<EmployeeList business_id={business.id} />, ({ get }) =>
     answer(get, { ...staffAnswers(), ...values }),
   );
-  await screen.findAllByRole('article');
+  await screen.findByRole('table', { name: 'Employees' });
   return app;
 };
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-const names = () => screen.getAllByRole('heading').map((heading) => heading.textContent);
-const card = (name: string) => within(screen.getByRole('heading', { name }).closest('article')!);
+/** The rows of the table without the headers. */
+const rows = () => screen.getAllByRole('row').slice(1);
+const names = () =>
+  rows().map((row) => row.textContent!.match(/Anna Koval|Ira Chorna|Olha Bila/)![0]);
+const card = (name: string) => within(rows().find((row) => row.textContent!.includes(name))!);
 const booking = (name: string) => screen.getByRole('switch', { name: `Online booking: ${name}` });
 
 describe('EmployeeList', () => {
@@ -138,6 +141,6 @@ describe('EmployeeList', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the data');
     answer(api.get, staffAnswers());
     await press('Try again');
-    expect(await screen.findByRole('heading', { name: 'Olha Bila' })).toBeVisible();
+    expect(await screen.findByRole('link', { name: 'Olha Bila' })).toBeVisible();
   });
 });

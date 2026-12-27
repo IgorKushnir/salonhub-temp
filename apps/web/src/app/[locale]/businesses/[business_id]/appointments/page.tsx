@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { VisitList } from '@/components/VisitList';
 import { privateMetadata } from '@/lib/seo';
 
@@ -20,10 +20,10 @@ export default async function VisitsPage({ params }: Props) {
   const t = await getTranslations('appointments');
 
   return (
-    <FormPage title={t('title')} wide>
+    <PrivatePage title={t('title')} description={t('description')}>
       <Suspense>
         <VisitList business_id={business_id} />
       </Suspense>
-    </FormPage>
+    </PrivatePage>
   );
 }

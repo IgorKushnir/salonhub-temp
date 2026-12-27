@@ -1,9 +1,19 @@
 'use client';
 
 import type { OwnedBusinessDetails, StaffEmployee } from '@salonhub/shared';
-import { Button, Notice, Select, Switch } from '@salonhub/shared/components';
+import {
+  Button,
+  Select,
+  Switch,
+  buttonClasses,
+  Icon,
+  Avatar,
+  DataTable,
+  EmptyState,
+} from '@salonhub/shared/components';
 import { useEmployeesQuery, useMeQuery, useUpdateEmployeeMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
 import { useState } from 'react';
 import { BusinessSection } from '@/components/BusinessSection';
 import { QueryLoader } from '@/components/QueryLoader';
@@ -42,6 +52,8 @@ interface ListProps {
 
 function List({ business, employees, user_id }: ListProps) {
   const t = useTranslations('employees');
+  const tFields = useTranslations('fields');
+  const tRole = useTranslations('role');
   const [position, setPosition] = useState(ALL);
   const [status, setStatus] = useState<(typeof STATUSES)[number]>(ALL);
   const positions = new Map<string, string>();
@@ -61,18 +73,20 @@ function List({ business, employees, user_id }: ListProps) {
   return (
     <>
       {business.my_role === 'EMPLOYEE' ? null : (
-        <p className="m-0 text-center">
+        <PageActions>
           <Link
             href={{
               pathname: '/businesses/[business_id]/employees/new',
               params: { business_id: business.id },
             }}
+            className={`${buttonClasses({ size: 'l' })} self-start hover:text-white`}
           >
+            <Icon name="plus" />
             {t('create')}
           </Link>
-        </p>
+        </PageActions>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
         <Select
           aria-label={t('position_filter')}
           options={[
@@ -90,48 +104,81 @@ function List({ business, employees, user_id }: ListProps) {
         />
       </div>
       {found.length ? (
-        <ul className="m-0 flex list-none flex-col gap-4 p-0">
-          {found.map((employee) => (
-            <li key={employee.id}>
-              <EmployeeCard business={business} employee={employee} user_id={user_id} />
-            </li>
-          ))}
-        </ul>
+        <DataTable
+          aria-label={t('title')}
+          rows={found}
+          rowKey={({ id }) => id}
+          columns={[
+            {
+              key: 'name',
+              label: tFields('first_name'),
+              cell: (employee) => (
+                <EmployeeName business={business} employee={employee} user_id={user_id} />
+              ),
+            },
+            {
+              key: 'position',
+              label: t('position_filter'),
+              cell: ({ position, role }) => [position, tRole(role)].filter(Boolean).join(' · '),
+            },
+            {
+              key: 'phone',
+              label: tFields('phone'),
+              cell: ({ phone }) => (phone ? <a href={`tel:${phone}`}>{phone}</a> : '—'),
+            },
+            {
+              key: 'email',
+              label: tFields('email'),
+              cell: ({ email }) => (email ? <a href={`mailto:${email}`}>{email}</a> : '—'),
+            },
+            {
+              key: 'status',
+              label: t('status_filter'),
+              cell: ({ is_active }) => (
+                <span className={is_active ? undefined : 'text-text-secondary'}>
+                  {t(is_active ? 'active' : 'inactive')}
+                </span>
+              ),
+            },
+            {
+              key: 'bookable',
+              label: t('bookable'),
+              cell: (employee) => (
+                <BookingSwitch business={business} employee={employee} user_id={user_id} />
+              ),
+            },
+          ]}
+        />
       ) : (
-        <div className="flex flex-col items-center gap-4">
-          <Notice>{t('nothing_found')}</Notice>
-          <Button
-            variant="primary-outline"
-            onClick={() => {
-              setPosition(ALL);
-              setStatus(ALL);
-            }}
-          >
-            {t('clear_filters')}
-          </Button>
-        </div>
+        <EmptyState
+          actions={
+            <Button
+              variant="primary-outline"
+              onClick={() => {
+                setPosition(ALL);
+                setStatus(ALL);
+              }}
+            >
+              {t('clear_filters')}
+            </Button>
+          }
+        >
+          {t('nothing_found')}
+        </EmptyState>
       )}
     </>
   );
 }
 
-function EmployeeCard({
-  business,
-  employee,
-  user_id,
-}: Omit<ListProps, 'employees'> & { employee: StaffEmployee }) {
-  const t = useTranslations('employees');
-  const tRole = useTranslations('role');
-  const errorMessage = useEmployeeErrorMessage(business.timezone);
-  const update = useUpdateEmployeeMutation(business.id, employee.id, { errorMessage });
+type EmployeeCellProps = Omit<ListProps, 'employees'> & { employee: StaffEmployee };
+
+function EmployeeName({ business, employee, user_id }: EmployeeCellProps) {
   const rights = employeeRights(business, employee, user_id);
   const name = `${employee.first_name} ${employee.last_name}`;
-  // While it is being saved the switch shows the new position; after a failure the stored one.
-  const bookable = (update.isPending ? update.variables.bookable : undefined) ?? employee.bookable;
-
   return (
-    <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-6 text-base break-words text-text-primary">
-      <h2 className="m-0 text-base font-semibold">
+    <span className="flex min-w-0 items-center gap-3">
+      <Avatar name={name} />
+      <span className="min-w-0 break-words">
         {rights.details || rights.hours ? (
           <Link
             href={{
@@ -144,21 +191,28 @@ function EmployeeCard({
         ) : (
           name
         )}
-      </h2>
-      <span>{[employee.position, tRole(employee.role)].filter(Boolean).join(' · ')}</span>
-      {employee.phone ? <a href={`tel:${employee.phone}`}>{employee.phone}</a> : null}
-      {employee.email ? <a href={`mailto:${employee.email}`}>{employee.email}</a> : null}
-      <span className={employee.is_active ? undefined : 'text-text-secondary'}>
-        {t(employee.is_active ? 'active' : 'inactive')}
       </span>
-      <Switch
-        checked={bookable}
-        disabled={!rights.bookable || update.isPending}
-        aria-label={t('booking_of', { name })}
-        onChange={(on) => update.mutate({ bookable: on })}
-      >
-        {t('bookable')}
-      </Switch>
-    </article>
+    </span>
+  );
+}
+
+function BookingSwitch({ business, employee, user_id }: EmployeeCellProps) {
+  const t = useTranslations('employees');
+  const errorMessage = useEmployeeErrorMessage(business.timezone);
+  const update = useUpdateEmployeeMutation(business.id, employee.id, { errorMessage });
+  const rights = employeeRights(business, employee, user_id);
+  const name = `${employee.first_name} ${employee.last_name}`;
+  // While it is being saved the switch shows the new position; after a failure the stored one.
+  const bookable = (update.isPending ? update.variables.bookable : undefined) ?? employee.bookable;
+
+  return (
+    <Switch
+      checked={bookable}
+      disabled={!rights.bookable || update.isPending}
+      aria-label={t('booking_of', { name })}
+      onChange={(on) => update.mutate({ bookable: on })}
+    >
+      <span className="sr-only">{t('bookable')}</span>
+    </Switch>
   );
 }

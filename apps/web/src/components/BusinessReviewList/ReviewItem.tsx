@@ -27,7 +27,7 @@ export function ReviewItem({
   const author = review.author && fullName(review.author);
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-border p-4 break-words">
+    <article className="flex flex-col gap-2 rounded-xl border border-border bg-white p-4 break-words">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">{author || t('deleted_user')}</span>
         <Rating value={review.rating} label={tRating('stars', { rating: review.rating })} />

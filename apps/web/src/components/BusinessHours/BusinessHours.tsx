@@ -6,9 +6,11 @@ import {
   type OwnedBusinessDetails,
   type WorkingHour,
 } from '@salonhub/shared';
-import { Button, Notice, type WorkingDay } from '@salonhub/shared/components';
+import { Button, Notice, type WorkingDay, Panel } from '@salonhub/shared/components';
 import { useSetWorkingHoursMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { PageActions } from '@/components/PageSlots';
+import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { WeekField } from '@/components/WeekField';
@@ -29,6 +31,7 @@ const toForm = (saved: WorkingHour[]) => ({ days: toWeek(saved) });
 function HoursForm({ business }: { business: OwnedBusinessDetails }) {
   const t = useTranslations('business_hours');
   const tBusiness = useTranslations('business');
+  const formId = useId();
   const save = useSetWorkingHoursMutation(business.id);
   const form = useForm({
     resolver: zodResolver(SetWorkingHoursSchema),
@@ -43,25 +46,30 @@ function HoursForm({ business }: { business: OwnedBusinessDetails }) {
 
   return (
     <form
+      id={formId}
       ref={formRef}
       noValidate
       onSubmit={handleSubmit((week) => {
         const show = keepNewer(form);
         save.mutate(week, { onSuccess: (saved) => show(toForm(saved)) });
       })}
-      className="flex flex-col gap-6"
+      className="flex flex-col"
     >
-      {business.working_hours.length ? null : <Notice>{t('suggested')}</Notice>}
-      <WeekField
-        value={days}
-        onChange={(next) =>
-          setValue('days', next, { shouldValidate: isSubmitted, shouldDirty: true })
-        }
-        isInvalid={(i) => Boolean(errors.days?.[i])}
-      />
-      <Button type="submit" size="l" full disabled={save.isPending}>
-        {tBusiness('save')}
-      </Button>
+      <Panel className="flex flex-col gap-6">
+        {business.working_hours.length ? null : <Notice>{t('suggested')}</Notice>}
+        <WeekField
+          value={days}
+          onChange={(next) =>
+            setValue('days', next, { shouldValidate: isSubmitted, shouldDirty: true })
+          }
+          isInvalid={(i) => Boolean(errors.days?.[i])}
+        />
+      </Panel>
+      <PageActions>
+        <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+          {tBusiness('save')}
+        </Button>
+      </PageActions>
     </form>
   );
 }

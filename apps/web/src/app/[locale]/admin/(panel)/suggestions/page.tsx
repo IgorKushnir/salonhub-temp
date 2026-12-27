@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { AdminSuggestions } from '@/components/AdminSuggestions';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { privateMetadata } from '@/lib/seo';
 
 type Props = PageProps<'/[locale]/admin/suggestions'>;
@@ -19,8 +19,8 @@ export default async function Page({ params }: Props) {
   const t = await getTranslations('admin_suggestions');
 
   return (
-    <FormPage title={t('title')}>
+    <PrivatePage title={t('title')}>
       <AdminSuggestions />
-    </FormPage>
+    </PrivatePage>
   );
 }

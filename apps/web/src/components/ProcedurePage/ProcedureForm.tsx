@@ -25,6 +25,7 @@ import {
   RadioGroup,
   Select,
   Switch,
+  Panel,
 } from '@salonhub/shared/components';
 import {
   useCatalogSuggestionsQuery,
@@ -32,7 +33,8 @@ import {
   useUpdateProcedureMutation,
 } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { PageActions } from '@/components/PageSlots';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { SuggestionDialog } from '@/components/SuggestionDialog';
 import { useRouter } from '@/i18n/navigation';
@@ -87,6 +89,7 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
   const router = useRouter();
   const create = useCreateProcedureMutation(business.id);
   const update = useUpdateProcedureMutation(business.id, procedure?.id ?? '');
+  const formId = useId();
   const save = procedure ? update : create;
   const [suggesting, setSuggesting] = useState<CatalogSuggestionKind | null>(null);
   /**
@@ -210,130 +213,137 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
 
   return (
     <>
-      <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-6">
-        {procedure ? (
-          <Switch
-            checked={watch('status') === 'ACTIVE'}
-            onChange={(on) => setValue('status', on ? 'ACTIVE' : 'INACTIVE', change)}
-          >
-            {t('active')}
-          </Switch>
-        ) : null}
-        {rejected ? (
-          <Notice>
-            {t('rejected', { name: rejected.name, reason: rejected.reason ?? '' })}
-            <span className="mt-1 block">{t('rejected_hint')}</span>
-          </Notice>
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <Field
-            htmlFor="procedure-category"
-            label={t('category')}
-            error={fieldError('category_id')}
-          >
-            <Select
-              aria-label={t('category')}
-              placeholder={t('choose')}
-              options={[...options(catalog, procedure?.category), ...waitingOptions('CATEGORY')]}
-              value={(newCategory?.id ?? category_id) || null}
-              onChange={(id) => {
-                if (id === (newCategory?.id ?? category_id)) return;
-                const suggestion = waiting.find((item) => item.id === id);
-                if (suggestion) chooseSuggestion(suggestion);
-                else choose({ category_id: id });
-              }}
-            />
-          </Field>
-          {suggest('CATEGORY')}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Field
-            htmlFor="procedure-group"
-            label={t('group')}
-            hint={groupHint()}
-            error={fieldError('group_id')}
-          >
-            <Select
-              aria-label={t('group')}
-              placeholder={
-                (newCategory && parent?.groups.find(({ slug }) => slug === 'other')?.name) ||
-                t('choose')
-              }
-              disabled={!category_id || Boolean(newCategory)}
-              options={[
-                ...options(
-                  parent?.groups ?? [],
-                  procedure?.category.id === category_id ? procedure?.group : undefined,
-                ),
-                ...waitingOptions('GROUP'),
-              ]}
-              value={(newCategory ? '' : chosen?.id || group_id) || null}
-              onChange={(id) => {
-                const suggestion = waiting.find((item) => item.id === id);
-                if (suggestion) chooseSuggestion(suggestion);
-                else choose({ category_id, group_id: id });
-              }}
-            />
-          </Field>
-          {/* A group cannot be suggested for a category that does not exist yet. */}
-          {newCategory ? null : suggest('GROUP')}
-        </div>
-        <Input
-          {...register('name')}
-          autoComplete="off"
-          label={t('name')}
-          hint={t('name_hint')}
-          error={fieldError('name')}
-        />
-        <DurationInput
-          label={t('duration')}
-          hoursLabel={t('hours')}
-          minutesLabel={t('minutes')}
-          value={watch('duration_min')}
-          onChange={(minutes) => setValue('duration_min', minutes, change)}
-          error={fieldError('duration_min')}
-        />
-        <DurationInput
-          label={t('buffer')}
-          hoursLabel={t('hours')}
-          minutesLabel={t('minutes')}
-          value={watch('buffer_after_min')}
-          onChange={(minutes) => setValue('buffer_after_min', minutes, change)}
-          hint={t('buffer_hint')}
-          error={fieldError('buffer_after_min')}
-        />
-        <RadioGroup
-          label={t('price_type')}
-          options={PRICE_TYPES.map((value) => ({ value, label: t(`price_types.${value}`) }))}
-          value={price_type}
-          onChange={(value) => setValue('price_type', value, change)}
-          className="sm:grid-flow-col"
-        />
-        {price_type === 'FREE' ? null : (
-          <NumberInput
-            label={t('price', { currency: business.currency })}
-            decimals={2}
-            min={0}
-            max={MAX_INT / 100}
+      <form id={formId} ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-4">
+        <Panel className="flex flex-col gap-6">
+          {procedure ? (
+            <Switch
+              checked={watch('status') === 'ACTIVE'}
+              onChange={(on) => setValue('status', on ? 'ACTIVE' : 'INACTIVE', change)}
+            >
+              {t('active')}
+            </Switch>
+          ) : null}
+          {rejected ? (
+            <Notice>
+              {t('rejected', { name: rejected.name, reason: rejected.reason ?? '' })}
+              <span className="mt-1 block">{t('rejected_hint')}</span>
+            </Notice>
+          ) : null}
+          <div className="flex flex-col gap-2">
+            <Field
+              htmlFor="procedure-category"
+              label={t('category')}
+              error={fieldError('category_id')}
+            >
+              <Select
+                aria-label={t('category')}
+                placeholder={t('choose')}
+                options={[...options(catalog, procedure?.category), ...waitingOptions('CATEGORY')]}
+                value={(newCategory?.id ?? category_id) || null}
+                onChange={(id) => {
+                  if (id === (newCategory?.id ?? category_id)) return;
+                  const suggestion = waiting.find((item) => item.id === id);
+                  if (suggestion) chooseSuggestion(suggestion);
+                  else choose({ category_id: id });
+                }}
+              />
+            </Field>
+            {suggest('CATEGORY')}
+          </div>
+          <div className="flex flex-col gap-2">
+            <Field
+              htmlFor="procedure-group"
+              label={t('group')}
+              hint={groupHint()}
+              error={fieldError('group_id')}
+            >
+              <Select
+                aria-label={t('group')}
+                placeholder={
+                  (newCategory && parent?.groups.find(({ slug }) => slug === 'other')?.name) ||
+                  t('choose')
+                }
+                disabled={!category_id || Boolean(newCategory)}
+                options={[
+                  ...options(
+                    parent?.groups ?? [],
+                    procedure?.category.id === category_id ? procedure?.group : undefined,
+                  ),
+                  ...waitingOptions('GROUP'),
+                ]}
+                value={(newCategory ? '' : chosen?.id || group_id) || null}
+                onChange={(id) => {
+                  const suggestion = waiting.find((item) => item.id === id);
+                  if (suggestion) chooseSuggestion(suggestion);
+                  else choose({ category_id, group_id: id });
+                }}
+              />
+            </Field>
+            {/* A group cannot be suggested for a category that does not exist yet. */}
+            {newCategory ? null : suggest('GROUP')}
+          </div>
+          <Input
+            {...register('name')}
             autoComplete="off"
-            value={watch('price')}
-            onChange={(price) => setValue('price', price, change)}
-            error={fieldError('price')}
+            label={t('name')}
+            hint={t('name_hint')}
+            error={fieldError('name')}
           />
-        )}
-        <Switch checked={online_booking} onChange={(on) => setValue('online_booking', on, change)}>
-          {t('online_booking')}
-        </Switch>
-        <PerformersField
-          employees={employees}
-          saved={procedure?.employee_ids ?? []}
-          value={employee_ids}
-          onChange={(ids) => setValue('employee_ids', ids, change)}
-        />
-        {online_booking && nobody ? <Notice>{t('nobody')}</Notice> : null}
-        <Button type="submit" size="l" full disabled={save.isPending}>
-          {procedure ? tBusiness('save') : t('create')}
-        </Button>
+          <DurationInput
+            label={t('duration')}
+            hoursLabel={t('hours')}
+            minutesLabel={t('minutes')}
+            value={watch('duration_min')}
+            onChange={(minutes) => setValue('duration_min', minutes, change)}
+            error={fieldError('duration_min')}
+          />
+          <DurationInput
+            label={t('buffer')}
+            hoursLabel={t('hours')}
+            minutesLabel={t('minutes')}
+            value={watch('buffer_after_min')}
+            onChange={(minutes) => setValue('buffer_after_min', minutes, change)}
+            hint={t('buffer_hint')}
+            error={fieldError('buffer_after_min')}
+          />
+          <RadioGroup
+            label={t('price_type')}
+            options={PRICE_TYPES.map((value) => ({ value, label: t(`price_types.${value}`) }))}
+            value={price_type}
+            onChange={(value) => setValue('price_type', value, change)}
+            className="sm:grid-flow-col"
+          />
+          {price_type === 'FREE' ? null : (
+            <NumberInput
+              label={t('price', { currency: business.currency })}
+              decimals={2}
+              min={0}
+              max={MAX_INT / 100}
+              autoComplete="off"
+              value={watch('price')}
+              onChange={(price) => setValue('price', price, change)}
+              error={fieldError('price')}
+            />
+          )}
+          <Switch
+            checked={online_booking}
+            onChange={(on) => setValue('online_booking', on, change)}
+          >
+            {t('online_booking')}
+          </Switch>
+          <PerformersField
+            employees={employees}
+            saved={procedure?.employee_ids ?? []}
+            value={employee_ids}
+            onChange={(ids) => setValue('employee_ids', ids, change)}
+          />
+          {online_booking && nobody ? <Notice>{t('nobody')}</Notice> : null}
+        </Panel>
+        <PageActions>
+          <Button type="submit" form={formId} size="l" disabled={save.isPending}>
+            {procedure ? tBusiness('save') : t('create')}
+          </Button>
+        </PageActions>
       </form>
       {suggesting ? (
         <SuggestionDialog

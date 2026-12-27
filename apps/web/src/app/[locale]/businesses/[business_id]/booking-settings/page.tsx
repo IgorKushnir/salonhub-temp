@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { BookingSettings } from '@/components/BookingSettings';
 import { privateMetadata } from '@/lib/seo';
 
@@ -19,8 +19,8 @@ export default async function BookingSettingsPage({ params }: Props) {
   const t = await getTranslations('booking_settings');
 
   return (
-    <FormPage title={t('title')}>
+    <PrivatePage title={t('title')} description={t('description')}>
       <BookingSettings business_id={business_id} />
-    </FormPage>
+    </PrivatePage>
   );
 }

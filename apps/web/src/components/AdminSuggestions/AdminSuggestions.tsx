@@ -111,7 +111,7 @@ function Row({
   const instant = useInstantText();
   const { kind, name, category, nearest_category, comment, created_at, business } = suggestion;
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-border p-6 break-words">
+    <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-white p-6 break-words">
       <Typography variant="title-m" as="h2">
         {name}
       </Typography>

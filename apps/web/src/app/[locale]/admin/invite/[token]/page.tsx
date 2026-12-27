@@ -4,7 +4,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { AdminInviteJoin } from '@/components/AdminInviteJoin';
-import { FormPage } from '@/components/FormPage';
+import { PrivatePage } from '@/components/PrivatePage';
 import { privateMetadata } from '@/lib/seo';
 
 type Props = PageProps<'/[locale]/admin/invite/[token]'>;
@@ -21,8 +21,8 @@ export default async function AdminInvitePage({ params }: Props) {
   const t = await getTranslations('admin_invite');
 
   return (
-    <FormPage title={t('title')}>
+    <PrivatePage narrow title={t('title')}>
       <AdminInviteJoin token={token} />
-    </FormPage>
+    </PrivatePage>
   );
 }
