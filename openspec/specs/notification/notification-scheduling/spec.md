@@ -18,7 +18,7 @@ Related parts:
 
 - `One notification`: Per offset, channel and recipient.
 - `Past offsets`: Skipped.
-- `Recipient locale`: The recipient's language, `en` as fallback.
+- `Recipient locale`: The recipient's language, `ua` as fallback.
 
 ## Requirements
 

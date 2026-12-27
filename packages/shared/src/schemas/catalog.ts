@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { defaultLocale } from '../locales';
 import { LocaleSchema, LocalizedNameSchema, MAX_INT, SlugSchema, UuidSchema } from './common';
 
 /** An entry of the catalog where its place and state do not matter. */
@@ -37,7 +38,7 @@ export const CatalogTreeSchema = z.array(
 );
 export type CatalogTree = z.infer<typeof CatalogTreeSchema>;
 
-export const CatalogQuerySchema = z.strictObject({ locale: LocaleSchema.catch('en') });
+export const CatalogQuerySchema = z.strictObject({ locale: LocaleSchema.catch(defaultLocale) });
 export type CatalogQuery = z.infer<typeof CatalogQuerySchema>;
 
 /** Slugs of the categories that have businesses in a city. */

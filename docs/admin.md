@@ -20,7 +20,7 @@ In production, inside the API container:
 node dist/admin/invite.js anna@example.com
 ```
 
-- The link is English. Add `ua` after the email for the Ukrainian page.
+- The link is Ukrainian. Add `en` after the email for the English page.
 - The command needs `DATABASE_URL` and `NEXT_PUBLIC_SITE_URL`, the address of the web app. The API
   itself does not use the second one, so set it for the container or only for this command.
 - The person opens the link, signs in or registers **with this email**, and confirms.

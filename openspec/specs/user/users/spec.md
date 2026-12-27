@@ -32,7 +32,7 @@ Related parts:
 - `birthday`: Optional date, not in the future and not before 1900-01-01.
 - `news_subscribed`: Consent to news and offers; off by default.
 - `avatar`: Optional reference to a media item of kind `AVATAR`.
-- `locale`: Preferred language: `en` or `ua`; defaults to `en`.
+- `locale`: Preferred language: `en` or `ua`; defaults to `ua`.
 - `password`: Input only, 8 to 128 characters; stored server-side as `password_hash` (argon2id) and never returned.
 - `created_at / updated_at`: ISO 8601 UTC timestamps.
 

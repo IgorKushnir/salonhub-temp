@@ -81,8 +81,8 @@ describe('common primitives', () => {
     expect(formatMoney(50000, 'UAH')).toBe('500.00 UAH');
   });
 
-  it('falls back to English names', () => {
-    expect(localizeName(NAME, 'ua')).toBe('Волосся');
-    expect(localizeName(NAME, 'de')).toBe('Hair');
+  it('falls back to Ukrainian names', () => {
+    expect(localizeName(NAME, 'en')).toBe('Hair');
+    expect(localizeName(NAME, 'de')).toBe('Волосся');
   });
 });
