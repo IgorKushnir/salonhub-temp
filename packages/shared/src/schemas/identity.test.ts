@@ -26,6 +26,7 @@ const record = {
   news_subscribed: false,
   avatar: null,
   locale: 'ua',
+  is_admin: true,
   created_at: NOW,
   updated_at: NOW,
   password_hash: 'secret',
@@ -33,6 +34,23 @@ const record = {
 };
 
 describe('users', () => {
+  it('tells only the user whether they are an admin, and lets nobody set it', () => {
+    expect(UserSchema.parse(record).is_admin).toBe(true);
+    expect(PublicUserSchema.parse(record)).not.toHaveProperty('is_admin');
+    const mark = { is_admin: true };
+    expect(UpdateUserSchema.safeParse(mark).success).toBe(false);
+    const input = {
+      first_name: 'Anna',
+      last_name: 'Koval',
+      phone: '+380501234567',
+      email: 'a@b.co',
+      password: 'password1',
+    };
+    expectValid(RegisterUserSchema, input);
+    expect(RegisterUserSchema.safeParse({ ...input, ...mark }).success).toBe(false);
+    expect(CreateUserSchema.safeParse({ ...input, ...mark }).success).toBe(false);
+  });
+
   it('accepts a valid user and normalizes it', () => {
     const user = CreateUserSchema.parse({ email: 'Anna@B.co', first_name: 'Anna' });
     expect(user).toEqual({

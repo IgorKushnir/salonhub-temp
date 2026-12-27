@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthResult, User as UserView } from '@salonhub/shared';
 import { DataSource, type EntityManager, In, IsNull, Not } from 'typeorm';
+import { forgetAdminInvites } from '../admin/admin-invites';
 import { hashSecret } from '../common/crypto/hash';
 import { conflict, notFound, unprocessable } from '../common/errors';
 import {
@@ -85,6 +86,8 @@ export class UserService {
       const contacts = [user.email, user.phone].filter((contact) => contact !== null);
       await manager.delete(OtpCode, { destination: In(contacts) });
 
+      await forgetAdminInvites(manager, user);
+
       if (await this.hasHistory(manager, id)) {
         await this.anonymize(manager, id);
         return 'anonymized';
@@ -119,6 +122,7 @@ export class UserService {
       birthday: null,
       news_subscribed: false,
       avatar: null,
+      is_admin: false,
       password_hash: null,
       email_verified_at: null,
       deleted_at: new Date(),

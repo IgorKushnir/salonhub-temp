@@ -27,10 +27,11 @@ const open = async (current = business, ...others: (typeof business)[]) => {
 const card = (name: RegExp) => screen.getByRole('link', { name });
 
 describe('BusinessHome', () => {
-  it('shows a new business: not published, nothing filled in', async () => {
+  it('shows a new business: a draft, nothing filled in', async () => {
     await open();
-    const step = screen.getByText('Not published').closest('li');
-    expect(step).toHaveAttribute('aria-current', 'step');
+    const approval = screen.getByRole('region', { name: 'Approval' });
+    expect(approval).toHaveTextContent('Draft');
+    expect(within(approval).getAllByRole('link')).toHaveLength(3);
     for (const [name, path] of [
       [/^Business info/, 'info'],
       [/^Location/, 'location'],
@@ -73,7 +74,7 @@ describe('BusinessHome', () => {
     ['HIDDEN', 'Hidden'],
   ] as const)('explains the status %s', async (status, text) => {
     await open({ ...business, status });
-    expect(screen.getByRole('note')).toHaveTextContent(text);
+    expect(screen.getByRole('region', { name: 'Approval' })).toHaveTextContent(text);
   });
 
   it('counts all procedures and the active employees', async () => {

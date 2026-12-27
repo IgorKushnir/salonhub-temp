@@ -47,11 +47,21 @@ export const UpdateDistrictSchema = z.strictObject(district).partial();
 export type UpdateDistrictInput = z.input<typeof UpdateDistrictSchema>;
 
 /** Cities by the beginning of any word of the name; the largest ones without a text. */
-export const CityQuerySchema = z.strictObject({ search: z.string().trim().max(120).default('') });
+export const CityQuerySchema = z.strictObject({
+  search: z.string().trim().max(120).default(''),
+  /** Only cities with at least one published business. Text, because it is part of the address. */
+  with_businesses: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(false),
+});
 export type CityQuery = z.infer<typeof CityQuerySchema>;
 
 export const CityWithDistrictsSchema = CitySchema.extend({ districts: z.array(DistrictSchema) });
 export type CityWithDistricts = z.infer<typeof CityWithDistrictsSchema>;
+
+/** A city as part of a public address or card. */
+export const PublicCitySchema = CitySchema.pick({ slug: true, name: true, region: true });
+export type PublicCity = z.infer<typeof PublicCitySchema>;
+export const CityWithCountSchema = PublicCitySchema.extend({ businesses_count: z.int().min(1) });
+export type CityWithCount = z.infer<typeof CityWithCountSchema>;
 
 export const MIN_ADDRESS_SEARCH = 3;
 /** The beginning of a street, with or without a house number. */
@@ -141,15 +151,33 @@ export const NearSchema = z.strictObject({
   radius_m: z.coerce.number().positive().max(MAX_SEARCH_RADIUS_M),
 });
 
-/** Public search: always limited to published businesses. */
+export const BUSINESS_SORTS = ['popular', 'new'] as const;
+export type BusinessSort = (typeof BUSINESS_SORTS)[number];
+/** What people type to find a business. */
+export const SearchTextSchema = z.string().trim().min(2).max(100);
+
+/** The search of the public pages. An empty text or no city means any. */
+export const SearchFormSchema = z.strictObject({
+  q: z
+    .string()
+    .trim()
+    .refine((q) => !q || SearchTextSchema.safeParse(q).success),
+  city: SlugSchema.nullable(),
+});
+export type SearchFormInput = z.infer<typeof SearchFormSchema>;
+
+/** Public search: always limited to published businesses. With `near`, the distance decides. */
 export const BusinessQuerySchema = PaginationSchema.extend({
   city: SlugSchema.optional(),
   district: SlugSchema.optional(),
   category: SlugSchema.optional(),
   near: NearSchema.optional(),
+  q: SearchTextSchema.optional(),
+  sort: z.enum(BUSINESS_SORTS).default('popular'),
 }).superRefine((query, ctx) => {
   if (query.district && !query.city) {
     ctx.addIssue({ code: 'custom', path: ['district'], message: 'District requires a city' });
   }
 });
 export type BusinessQuery = z.infer<typeof BusinessQuerySchema>;
+export type BusinessQueryInput = z.input<typeof BusinessQuerySchema>;

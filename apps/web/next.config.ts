@@ -16,6 +16,14 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // The HTML of a static page is the same for all parameters, so only a header can say that a
+  // search or another order of a list must not be indexed.
+  headers: async () =>
+    ['q', 'sort'].map((key) => ({
+      source: '/:path*',
+      has: [{ type: 'query', key }],
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+    })),
   transpilePackages: [
     '@salonhub/shared',
     '@salonhub/tokens',

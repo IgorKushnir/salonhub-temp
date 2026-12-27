@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type BusinessQuery,
+  canSubmitForReview,
+  changesReviewedFields,
+  isHiddenByAdmin,
   type Location,
   LocationSchema,
+  needsNewReview,
   type OwnedBusinessDetails,
   type OwnedBusinessQuery,
   type Paginated,
+  UNKNOWN_LAST_NAME,
   type WorkingBusiness,
   type WorkingHour,
   WorkingHourSchema,
@@ -16,6 +20,7 @@ import {
   Appointment,
   Business,
   BusinessLocation,
+  BusinessSlugRedirect,
   BusinessWorkingHour,
   Category,
   City,
@@ -33,7 +38,8 @@ import { assertCanManage, assertIsOwner } from '../employee/permissions';
 import type { SetLocationDto } from '../location/dto/location.dto';
 import { NotificationService } from '../notification/notification.service';
 import { BusinessAccessService } from './business-access.service';
-import { applyModeration, assertReadyForReview, assertStatusTransition } from './business-rules';
+import { applyModeration, assertReadyForReview } from './business-rules';
+import { findMissingForReview } from './review-readiness';
 import { toBusinessDetails, toWorkingBusiness } from './business-view';
 import type {
   CreateBusinessDto,
@@ -49,6 +55,8 @@ function slugTaken(error: unknown): never {
   }
   throw error;
 }
+
+const waiting = (now: Date) => ({ status: 'PENDING_REVIEW' as const, submitted_at: now });
 
 @Injectable()
 export class BusinessService {
@@ -71,8 +79,7 @@ export class BusinessService {
           user_id: owner_id,
           role: 'OWNER',
           first_name: owner.first_name,
-          // Required for employees; the owner can correct it later.
-          last_name: owner.last_name ?? '-',
+          last_name: owner.last_name ?? UNKNOWN_LAST_NAME,
           bookable: dto.type === 'MASTER',
         });
         return manager.findOneByOrFail(Business, { id });
@@ -113,17 +120,29 @@ export class BusinessService {
   async details(user_id: string, id: string): Promise<OwnedBusinessDetails> {
     const { manager } = this.dataSource;
     const { role } = await this.access.actor(user_id, id);
-    const [business, location, hours] = await Promise.all([
+    const [business, location, working_hours, missing_for_review, decision] = await Promise.all([
       manager.findOneBy(Business, { id, deleted_at: IsNull() }),
       manager.findOneBy(BusinessLocation, { business_id: id }),
       this.week(manager, id),
+      findMissingForReview(manager, id),
+      this.latestDecision(manager, id),
     ]);
     if (!business) throw notFound('Business');
-    return toBusinessDetails(business, role, location, hours);
+    return toBusinessDetails(business, {
+      my_role: role,
+      location,
+      working_hours,
+      missing_for_review,
+      decision,
+    });
   }
 
-  /** Saves only the given fields. A solo master is always bookable. */
-  update(user_id: string, id: string, dto: UpdateBusinessDto): Promise<Business> {
+  /**
+   * Saves only the given fields. A solo master is always bookable. A public business whose approved
+   * texts change stops being public in the same statement, so nobody sees them before an admin.
+   * A hidden one stays hidden, and the change is remembered until an admin has seen it.
+   */
+  update(user_id: string, id: string, dto: UpdateBusinessDto, now = new Date()): Promise<Business> {
     return this.dataSource
       .transaction(async (manager) => {
         const business = await this.lockManaged(manager, user_id, id);
@@ -131,7 +150,18 @@ export class BusinessService {
         if (dto.category_id && dto.category_id !== business.category_id) {
           await this.assertCategoryAvailable(manager, dto.category_id);
         }
-        if (Object.keys(dto).length) await manager.update(Business, id, dto);
+        const approval = needsNewReview(business, dto) ? waiting(now) : {};
+        const unapproved = business.status === 'HIDDEN' && changesReviewedFields(business, dto);
+        if (Object.keys(dto).length) {
+          await manager.update(Business, id, {
+            ...dto,
+            ...approval,
+            ...(unapproved && { has_unapproved_changes: true }),
+          });
+        }
+        if (business.published_at && dto.slug && dto.slug !== business.slug) {
+          await this.keepSlug(manager, id, business.slug);
+        }
         if (dto.type === 'MASTER') {
           await manager.update(Employee, { business_id: id, role: 'OWNER' }, { bookable: true });
         }
@@ -157,6 +187,15 @@ export class BusinessService {
       // Media has no foreign key to its owner; everything else is removed by cascades.
       const staff = await manager.find(Employee, { where: { business_id: id } });
       const employee_ids = staff.map((employee) => employee.id);
+      // Locked, so that no image is attached to a procedure that is about to disappear.
+      const procedures = await manager.find(Procedure, {
+        select: { id: true },
+        where: { business_id: id },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const procedure_ids = procedures.map((procedure) => procedure.id);
+      await manager.delete(Media, { owner_type: 'PROCEDURE', owner_id: In(procedure_ids) });
       await manager.delete(Media, { owner_type: 'EMPLOYEE', owner_id: In(employee_ids) });
       await manager.delete(Media, { owner_type: 'BUSINESS', owner_id: id });
       await manager.delete(Business, id);
@@ -201,71 +240,95 @@ export class BusinessService {
     });
   }
 
-  submitForReview(id: string): Promise<void> {
+  /** The owner sends a complete business for approval, for the first time or after a rejection. */
+  async submitForReview(
+    user_id: string,
+    id: string,
+    now = new Date(),
+  ): Promise<OwnedBusinessDetails> {
+    await this.dataSource.transaction(async (manager) => {
+      const business = await this.lockOwned(manager, user_id, id);
+      if (!canSubmitForReview(business.status)) {
+        throw conflict(
+          'ILLEGAL_STATUS_TRANSITION',
+          `Cannot send a business that is ${business.status}`,
+        );
+      }
+      assertReadyForReview(await findMissingForReview(manager, id));
+      await manager.update(Business, id, waiting(now));
+    });
+    return this.details(user_id, id);
+  }
+
+  /** The owner takes a public business out of view. Its data and booked visits do not change. */
+  async hide(user_id: string, id: string): Promise<OwnedBusinessDetails> {
+    await this.dataSource.transaction(async (manager) => {
+      const business = await this.lockOwned(manager, user_id, id);
+      if (business.status !== 'PUBLISHED') {
+        throw conflict('ILLEGAL_STATUS_TRANSITION', `Cannot hide a ${business.status} business`);
+      }
+      await manager.update(Business, id, { status: 'HIDDEN' });
+    });
+    return this.details(user_id, id);
+  }
+
+  /**
+   * The owner shows a business again. It is public at once, unless its approved texts were changed
+   * while it was hidden: then it waits for an admin first.
+   */
+  async show(user_id: string, id: string, now = new Date()): Promise<OwnedBusinessDetails> {
+    await this.dataSource.transaction(async (manager) => {
+      const business = await this.lockOwned(manager, user_id, id);
+      if (business.status !== 'HIDDEN') {
+        throw conflict('ILLEGAL_STATUS_TRANSITION', `Cannot show a ${business.status} business`);
+      }
+      if (await this.hiddenByAdmin(manager, business)) {
+        throw conflict('HIDDEN_BY_ADMIN', 'An admin has hidden the business');
+      }
+      assertReadyForReview(await findMissingForReview(manager, id));
+      const { has_unapproved_changes } = business;
+      await manager.update(
+        Business,
+        id,
+        has_unapproved_changes ? waiting(now) : { status: 'PUBLISHED' },
+      );
+    });
+    return this.details(user_id, id);
+  }
+
+  /**
+   * Applies an admin decision and writes it to the moderation log in one transaction. `seen` is the
+   * `updated_at` the admin has read: a newer version is refused, so nobody approves an unread text.
+   */
+  moderate(
+    id: string,
+    admin_id: string,
+    { action, reason }: CreateModerationEventDto,
+    seen?: string,
+    now = new Date(),
+  ): Promise<ModerationEvent> {
     return this.dataSource.transaction(async (manager) => {
       const business = await this.lock(manager, id);
-      assertStatusTransition(business.status, 'PENDING_REVIEW');
-      assertReadyForReview({
-        location: await manager.existsBy(BusinessLocation, { business_id: id }),
-        working_hours: await manager.existsBy(BusinessWorkingHour, { business_id: id }),
-        active_procedure: await manager.existsBy(Procedure, { business_id: id, status: 'ACTIVE' }),
+      const status = applyModeration(business.status, action);
+      if (seen && Date.parse(seen) !== business.updated_at.getTime()) {
+        throw conflict('BUSINESS_CHANGED', 'The business was changed. Read it again');
+      }
+      if (action === 'APPROVE') assertReadyForReview(await findMissingForReview(manager, id));
+      // The owner decides when a business that the owner has hidden comes back.
+      if (action === 'UNHIDE' && !(await this.hiddenByAdmin(manager, business))) {
+        throw conflict('ILLEGAL_STATUS_TRANSITION', 'The business was hidden by its owner');
+      }
+      await manager.update(Business, id, {
+        status,
+        ...(status === 'PUBLISHED' && {
+          has_unapproved_changes: false,
+          published_at: business.published_at ?? now,
+        }),
       });
-      await manager.update(Business, id, { status: 'PENDING_REVIEW' });
-    });
-  }
-
-  /** Applies an admin decision and writes it to the moderation log in one transaction. */
-  moderate(id: string, admin_id: string, dto: CreateModerationEventDto): Promise<ModerationEvent> {
-    return this.dataSource.transaction(async (manager) => {
-      const business = await this.lock(manager, id);
-      const status = applyModeration(business.status, dto.action);
-      await manager.update(Business, id, { status });
-      return manager.save(manager.create(ModerationEvent, { ...dto, business_id: id, admin_id }));
-    });
-  }
-
-  /** Public search: published businesses by place and category, nearest first with `near`. */
-  async search(query: BusinessQuery): Promise<Paginated<Business>> {
-    const { city, district, category, near, page, page_size } = query;
-    const found = this.dataSource
-      .createQueryBuilder(Business, 'business')
-      .innerJoin(BusinessLocation, 'location', 'location.business_id = business.id')
-      .where('business.status = :status', { status: 'PUBLISHED' });
-    if (city) {
-      found.innerJoin(City, 'city', 'city.id = location.city_id AND city.slug = :city', { city });
-    }
-    if (district) {
-      found.innerJoin(
-        District,
-        'district',
-        'district.id = location.district_id AND district.slug = :district',
-        { district },
+      return manager.save(
+        manager.create(ModerationEvent, { action, reason, business_id: id, admin_id }),
       );
-    }
-    if (category) {
-      found.innerJoin(
-        Category,
-        'category',
-        'category.id = business.category_id AND category.slug = :category',
-        { category },
-      );
-    }
-    if (near) {
-      const point = 'CAST(ST_SetSRID(ST_MakePoint(:lng, :lat), 4326) AS geography)';
-      found
-        .andWhere(`ST_DWithin(location.geo, ${point}, :radius_m)`, near)
-        .addSelect(`ST_Distance(location.geo, ${point})`, 'distance')
-        .orderBy('distance');
-    } else {
-      found.orderBy('business.created_at', 'DESC');
-    }
-    // The join is one-to-one, so plain limit/offset is correct here.
-    const [items, total] = await found
-      .addOrderBy('business.id')
-      .limit(page_size)
-      .offset((page - 1) * page_size)
-      .getManyAndCount();
-    return { items, total, page, page_size };
+    });
   }
 
   /** Locks a business until the end of the transaction; a deleted one is not found. */
@@ -286,6 +349,32 @@ export class BusinessService {
   ): Promise<Business> {
     assertCanManage(await this.access.actor(user_id, id, manager));
     return this.lock(manager, id);
+  }
+
+  /** The same for the owner only. */
+  private async lockOwned(manager: EntityManager, user_id: string, id: string): Promise<Business> {
+    assertIsOwner(await this.access.actor(user_id, id, manager));
+    return this.lock(manager, id);
+  }
+
+  /** The log cannot be changed, so its last entry tells who has hidden the business. */
+  private async hiddenByAdmin(manager: EntityManager, { id, status }: Business): Promise<boolean> {
+    const latest = await this.latestDecision(manager, id);
+    return isHiddenByAdmin(status, latest?.action);
+  }
+
+  private latestDecision(manager: EntityManager, business_id: string) {
+    return manager.findOne(ModerationEvent, {
+      where: { business_id },
+      order: { created_at: 'DESC', id: 'ASC' },
+    });
+  }
+
+  /** The earlier address keeps leading here. The last business that had it owns it. */
+  private async keepSlug(manager: EntityManager, business_id: string, slug: string) {
+    await manager.upsert(BusinessSlugRedirect, { slug, business_id, created_at: new Date() }, [
+      'slug',
+    ]);
   }
 
   private week(manager: EntityManager, business_id: string): Promise<BusinessWorkingHour[]> {

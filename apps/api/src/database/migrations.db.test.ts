@@ -43,7 +43,9 @@ import {
   WorkingHourSchema,
 } from '@salonhub/shared';
 import {
+  AdminInviteRecordSchema,
   BusinessRecordSchema,
+  BusinessSlugRedirectRecordSchema,
   CatalogSuggestionRecordSchema,
   ClientRecordSchema,
   EmployeeInviteRecordSchema,
@@ -57,9 +59,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { connect, recreateDatabase, testDatabaseUrl } from '../test/database';
+import { connect, expectSqlState, recreateDatabase, testDatabaseUrl } from '../test/database';
 import * as entities from './entities';
 import * as migrations from './migrations';
+import { otherGroup } from './seed-data';
 import { seed } from './seed.service';
 
 // Uses its own database, because it reverts migrations.
@@ -380,6 +383,142 @@ describe('migrations', () => {
     await db.query('TRUNCATE businesses, users, categories CASCADE');
   });
 
+  it('gives businesses that were ever sent a time, and can be undone and applied again', async () => {
+    const names = Object.keys(migrations);
+    const undo = async () => {
+      const last = names.length - names.indexOf('AdminPanel1798304400000');
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const id = async (sql: string, values: unknown[] = []) =>
+      ((await db.query(`${sql} RETURNING id`, values)) as { id: string }[])[0]!.id;
+    await undo();
+    const category = await id(
+      `INSERT INTO categories (slug, name) VALUES ('nails', '{"en": "Nails", "ua": "Нігті"}')`,
+    );
+    const owner = await id(
+      `INSERT INTO users (email, first_name) VALUES ('owner@example.com', 'Anna')`,
+    );
+    for (const status of BUSINESS_STATUSES) {
+      await db.query(
+        `INSERT INTO businesses (owner_id, type, name, slug, category_id, status, updated_at)
+         VALUES ($1, 'SALON', $2, $3, $4, $2, '2026-01-05T08:00:00Z')`,
+        [owner, status, status.toLowerCase().replace('_', '-'), category],
+      );
+    }
+    const expected = BUSINESS_STATUSES.map((status) => ({
+      status,
+      submitted_at: status === 'DRAFT' ? null : new Date('2026-01-05T08:00:00Z'),
+    }));
+    const read = async () => {
+      const rows = (await db.query('SELECT status, submitted_at FROM businesses')) as {
+        status: string;
+      }[];
+      return BUSINESS_STATUSES.map((status) => rows.find((row) => row.status === status));
+    };
+
+    await db.runMigrations();
+    expect(await read()).toEqual(expected);
+    await db.query('UPDATE users SET is_admin = true');
+    await undo();
+    await db.runMigrations();
+    expect(await read()).toEqual(expected);
+    expect(await db.query('SELECT is_admin FROM users')).toEqual([{ is_admin: false }]);
+    await expectSqlState(
+      db.query(`UPDATE businesses SET submitted_at = NULL WHERE status = 'PENDING_REVIEW'`),
+      '23514',
+    );
+    await db.query('TRUNCATE businesses, users, categories CASCADE');
+  });
+
+  it('fills the first publication and the search text, and can be undone and applied again', async () => {
+    const names = Object.keys(migrations);
+    const undo = async () => {
+      const last = names.length - names.indexOf('PublicMarketplace1798308000000');
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const id = async (sql: string, values: unknown[] = []) =>
+      ((await db.query(`${sql} RETURNING id`, values)) as { id: string }[])[0]!.id;
+    await undo();
+    const user = await id(
+      `INSERT INTO users (email, first_name) VALUES ('public@example.com', 'Anna')`,
+    );
+    const category = await id(
+      `INSERT INTO categories (slug, name) VALUES ('nails', '{"en": "Nails", "ua": "Нігті"}')`,
+    );
+    const group = await id(
+      `INSERT INTO procedure_groups (category_id, slug, name)
+       VALUES ($1, 'manicure', '{"en": "Manicure", "ua": "Манікюр"}')`,
+      [category],
+    );
+    const add = (slug: string, status: string) =>
+      id(
+        `INSERT INTO businesses (owner_id, type, name, slug, category_id, status, submitted_at,
+           created_at)
+         VALUES ($1, 'SALON', 'Салон Анна', $2, $3, $4, now(), '2026-01-01')`,
+        [user, slug, category, status],
+      );
+    const decide = (business: string, action: string, time: string) =>
+      db.query(
+        `INSERT INTO moderation_events (business_id, admin_id, action, reason, created_at)
+         VALUES ($1, $2, $3, 'Reason', $4)`,
+        [business, user, action, time],
+      );
+    const approved = await add('approved', 'PUBLISHED');
+    await decide(approved, 'APPROVE', '2026-02-02');
+    await decide(approved, 'APPROVE', '2026-03-03');
+    await decide(await add('waiting-again', 'PENDING_REVIEW'), 'APPROVE', '2026-02-05');
+    await add('published', 'PUBLISHED');
+    await add('hidden', 'HIDDEN');
+    await add('waiting', 'PENDING_REVIEW');
+    await add('draft', 'DRAFT');
+    const procedure = await id(
+      `INSERT INTO procedures (business_id, group_id, name, duration_min, price, price_type, status)
+       VALUES ($1, $2, 'Покриття', 60, 100, 'FIXED', 'ACTIVE')`,
+      [approved, group],
+    );
+
+    const check = async () => {
+      const rows = (await db.query(
+        `SELECT slug, published_at, has_unapproved_changes FROM businesses ORDER BY slug`,
+      )) as { slug: string; published_at: Date | null; has_unapproved_changes: boolean }[];
+      const day = (date: Date | null) => date && date.toISOString().slice(0, 10);
+      const [{ now }] = (await db.query(`SELECT '2026-01-01'::timestamptz AS now`)) as [
+        { now: Date },
+      ];
+      const [{ first, again }] = (await db.query(
+        `SELECT '2026-02-02'::timestamptz AS first, '2026-02-05'::timestamptz AS again`,
+      )) as [{ first: Date; again: Date }];
+      expect(rows.map((row) => [row.slug, day(row.published_at)])).toEqual([
+        ['approved', day(first)],
+        ['draft', null],
+        ['hidden', day(now)],
+        ['published', day(now)],
+        ['waiting', null],
+        ['waiting-again', day(again)],
+      ]);
+      expect(rows.some((row) => row.has_unapproved_changes)).toBe(false);
+      const find = (text: string) =>
+        db.query(`SELECT business_id FROM business_search WHERE words @@ CAST($1 AS tsquery)`, [
+          text,
+        ]);
+      expect(await find(`'анна':* & 'манік':* & 'покр':*`)).toEqual([{ business_id: approved }]);
+      expect(await find(`'nail':*`)).toHaveLength(6);
+    };
+    await db.runMigrations();
+    await check();
+    await db.query(
+      `INSERT INTO media (owner_type, owner_id, kind, storage_key) VALUES
+         ('PROCEDURE', $1, 'GALLERY', 'procedure'), ('BUSINESS', $2, 'GALLERY', 'business')`,
+      [procedure, approved],
+    );
+    await undo();
+    expect(await db.query('SELECT storage_key FROM media')).toEqual([{ storage_key: 'business' }]);
+    await db.runMigrations();
+    await check();
+    await db.query('DELETE FROM media');
+    await db.query(`TRUNCATE moderation_events, businesses, users, cities, categories CASCADE`);
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);
@@ -388,9 +527,11 @@ describe('migrations', () => {
 
 /** Every entity with the contract its rows must satisfy. */
 const contracts = {
+  AdminInvite: AdminInviteRecordSchema,
   Appointment: AppointmentSchema,
   AuthIdentity: AuthIdentitySchema,
   Business: BusinessRecordSchema,
+  BusinessSlugRedirect: BusinessSlugRedirectRecordSchema,
   BusinessLocation: LocationSchema,
   BusinessWorkingHour: WorkingHourSchema,
   CatalogSuggestion: CatalogSuggestionRecordSchema,
@@ -452,6 +593,7 @@ describe('schema matches the contracts', () => {
     ['catalog_suggestions', 'status', CATALOG_SUGGESTION_STATUSES],
     ['employees', 'role', EMPLOYEE_ROLES],
     ['employee_invites', 'status', INVITE_STATUSES],
+    ['admin_invites', 'status', INVITE_STATUSES],
     ['time_off', 'type', TIME_OFF_TYPES],
     ['appointments', 'status', APPOINTMENT_STATUSES],
     ['appointments', 'source', APPOINTMENT_SOURCES],
@@ -554,6 +696,26 @@ describe('seed', () => {
       const order = after.filter((group) => group.category_id === category_id).map((g) => g.slug);
       expect(order.indexOf(slug)).toBeLessThan(2);
     }
+  });
+
+  it('changes nothing after an admin added entries', async () => {
+    const last = await db.manager.maximum(entities.Category, 'sort', {});
+    const name = { en: 'Added', ua: 'Додане' };
+    const added = await db.manager.save(
+      db.manager.create(entities.Category, { slug: 'added', name, sort: last! + 1 }),
+    );
+    for (const { slug, ...values } of [{ slug: 'new', name, sort: 0 }, otherGroup]) {
+      await db.manager.insert(entities.ProcedureGroup, { category_id: added.id, slug, ...values });
+    }
+    const read = async () => [
+      await db.manager.find(entities.Category, { order: { id: 'ASC' } }),
+      await db.manager.find(entities.ProcedureGroup, { order: { id: 'ASC' } }),
+    ];
+    const before = await read();
+    await seed(db);
+    expect(await read()).toEqual(before);
+    await db.manager.delete(entities.ProcedureGroup, { category_id: added.id });
+    await db.manager.delete(entities.Category, added.id);
   });
 
   it('keeps what admins changed', async () => {

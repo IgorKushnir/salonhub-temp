@@ -19,6 +19,7 @@ export const user: User = {
   news_subscribed: false,
   avatar: null,
   locale: 'en',
+  is_admin: false,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 };
@@ -34,6 +35,30 @@ export const authResult = {
 
 type ApiMocks = Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
+const mocks = (): ApiMocks => ({
+  get: vi.fn().mockResolvedValue(user),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+  delete: vi.fn(),
+});
+
+/** The providers of every page around it. */
+export function appTree(
+  ui: ReactNode,
+  locale: 'en' | 'ua' = 'en',
+  api = mocks(),
+  queryClient = new QueryClient(),
+) {
+  return (
+    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? en : ua}>
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider client={api as unknown as ApiClient}>{ui}</ApiProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>
+  );
+}
+
 /**
  * Renders with English messages, unless told otherwise, and an API client whose methods are mocks. `prepare` runs before
  * the first render; by default the profile loads.
@@ -43,21 +68,9 @@ export function renderApp(
   prepare?: (api: ApiMocks) => void,
   locale: 'en' | 'ua' = 'en',
 ) {
-  const api: ApiMocks = {
-    get: vi.fn().mockResolvedValue(user),
-    post: vi.fn(),
-    put: vi.fn(),
-    patch: vi.fn(),
-    delete: vi.fn(),
-  };
+  const api = mocks();
   prepare?.(api);
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <NextIntlClientProvider locale={locale} messages={locale === 'en' ? en : ua}>
-      <QueryClientProvider client={queryClient}>
-        <ApiProvider client={api as unknown as ApiClient}>{ui}</ApiProvider>
-      </QueryClientProvider>
-    </NextIntlClientProvider>,
-  );
+  render(appTree(ui, locale, api, queryClient));
   return { api, queryClient };
 }

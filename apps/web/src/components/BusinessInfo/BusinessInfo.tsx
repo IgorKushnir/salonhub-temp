@@ -5,6 +5,7 @@ import {
   BUSINESS_TYPES,
   BusinessInfoFormSchema,
   MAX_BUSINESS_PHONES,
+  needsNewReview,
   SOCIAL_NETWORKS,
   type Business,
   type BusinessInfoFormInput,
@@ -13,6 +14,7 @@ import {
 } from '@salonhub/shared';
 import {
   Button,
+  ConfirmModal,
   Input,
   Notice,
   PhoneInput,
@@ -22,6 +24,7 @@ import {
 } from '@salonhub/shared/components';
 import { useUpdateBusinessMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { CategoryField } from '@/components/CategoryField';
@@ -86,15 +89,22 @@ function InfoForm({ business }: { business: OwnedBusinessDetails }) {
   const phones = watch('phones');
   const setPhones = (next: typeof phones) => setValue('phones', next, update);
 
-  const submit = handleSubmit((input) => {
+  /** Valid values that wait for the user to agree to a new approval. */
+  const [unconfirmed, setUnconfirmed] = useState<BusinessInfoFormOutput | null>(null);
+
+  const send = (input: BusinessInfoFormOutput) => {
     const show = keepNewer(form);
     save.mutate(input, {
       onSuccess: (saved) => show(toForm(saved)),
       onError: (error) => {
         if (isSlugTaken(error)) setError('slug', { type: TAKEN }, { shouldFocus: true });
       },
+      onSettled: () => setUnconfirmed(null),
     });
-  });
+  };
+  const submit = handleSubmit((input) =>
+    needsNewReview(business, input) ? setUnconfirmed(input) : send(input),
+  );
 
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-6">
@@ -194,10 +204,25 @@ function InfoForm({ business }: { business: OwnedBusinessDetails }) {
         ))}
       </section>
       <Notice tone="error">{isSlugTaken(save.error) ? undefined : errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
+      {save.isSuccess && !isDirty ? (
+        <Notice tone="success">
+          {business.status === 'PENDING_REVIEW' ? t('saved_waiting') : tBusiness('saved')}
+        </Notice>
+      ) : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {tBusiness('save')}
       </Button>
+      <ConfirmModal
+        open={unconfirmed !== null}
+        onClose={() => setUnconfirmed(null)}
+        onConfirm={() => unconfirmed && send(unconfirmed)}
+        title={t('approval_title')}
+        description={t('approval_text')}
+        confirmLabel={t('approval_confirm')}
+        cancelLabel={tBusiness('cancel')}
+        closeLabel={tBusiness('close')}
+        loading={save.isPending}
+      />
     </form>
   );
 }

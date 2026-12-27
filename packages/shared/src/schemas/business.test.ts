@@ -12,7 +12,6 @@ import {
   SetWorkingHoursSchema,
   UpdateBusinessSchema,
 } from './business';
-import { PublicBusinessSchema } from './business-details';
 
 describe('business info form', () => {
   const links = { instagram: '', facebook: '', tiktok: '', website: '' };
@@ -83,7 +82,7 @@ describe('businesses', () => {
     }
   });
 
-  it('reads one-decimal ratings and hides the owner from clients', () => {
+  it('reads one-decimal ratings', () => {
     const business = {
       ...CreateBusinessSchema.parse(sample),
       id: ID,
@@ -97,12 +96,11 @@ describe('businesses', () => {
     };
     expectValid(BusinessSchema, business);
     expect(issues(BusinessSchema, { ...business, rating_avg: 4.35 })).toEqual(['rating_avg']);
-    expect(PublicBusinessSchema.parse(business)).not.toHaveProperty('owner_id');
   });
 });
 
 describe('business status', () => {
-  it('allows exactly the six transitions', () => {
+  it('allows exactly the eight transitions', () => {
     const allowed = BUSINESS_STATUSES.flatMap((from) =>
       BUSINESS_STATUSES.filter((to) => canTransitionBusinessStatus(from, to)).map(
         (to) => `${from}→${to}`,
@@ -110,10 +108,12 @@ describe('business status', () => {
     );
     expect(allowed.sort()).toEqual([
       'DRAFT→PENDING_REVIEW',
+      'HIDDEN→PENDING_REVIEW',
       'HIDDEN→PUBLISHED',
       'PENDING_REVIEW→PUBLISHED',
       'PENDING_REVIEW→REJECTED',
       'PUBLISHED→HIDDEN',
+      'PUBLISHED→PENDING_REVIEW',
       'REJECTED→PENDING_REVIEW',
     ]);
     expect(canTransitionBusinessStatus('DRAFT', 'PUBLISHED')).toBe(false);

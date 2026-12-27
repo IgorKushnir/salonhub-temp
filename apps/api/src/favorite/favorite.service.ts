@@ -9,6 +9,10 @@ import { Business, Favorite } from '../database/entities';
 export class FavoriteService {
   constructor(private readonly dataSource: DataSource) {}
 
+  has(user_id: string, business_id: string): Promise<boolean> {
+    return this.dataSource.manager.existsBy(Favorite, { user_id, business_id });
+  }
+
   /** Saving twice has no extra effect. */
   async add(user_id: string, business_id: string): Promise<void> {
     const business = await this.dataSource.manager.findOneBy(Business, {

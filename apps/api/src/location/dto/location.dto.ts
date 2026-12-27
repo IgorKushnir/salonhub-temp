@@ -3,6 +3,7 @@ import {
   AddressSuggestionSchema,
   CityQuerySchema,
   CitySchema,
+  CityWithCountSchema,
   CityWithDistrictsSchema,
   CreateCitySchema,
   CreateDistrictSchema,
@@ -26,6 +27,7 @@ export class CityQueryDto extends createZodDto(CityQuerySchema) {}
 // Responses
 export class AddressSuggestionDto extends createZodDto(AddressSuggestionSchema) {}
 export class CityDto extends createZodDto(CitySchema) {}
+export class CityWithCountDto extends createZodDto(CityWithCountSchema) {}
 export class CityWithDistrictsDto extends createZodDto(CityWithDistrictsSchema) {}
 export class DistrictDto extends createZodDto(DistrictSchema) {}
 export class LocationDto extends createZodDto(LocationSchema) {}

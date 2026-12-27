@@ -51,6 +51,9 @@
   --color-success-50: var(--color-green-50);
   --color-success-700: var(--color-green-700);
 
+  /* Stars */
+  --color-rating: var(--color-amber-500);
+
   /* Borders */
   --color-border: var(--color-gray-200);
 

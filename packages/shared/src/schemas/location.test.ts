@@ -95,8 +95,12 @@ describe('business search', () => {
       near: { lng: 30.5, lat: 50.4, radius_m: 3000 },
       page: 1,
       page_size: 20,
+      sort: 'popular',
     });
     expect(issues(BusinessQuerySchema, { page_size: 500 })).toEqual(['page_size']);
+    expect(issues(BusinessQuerySchema, { q: ' a ' })).toEqual(['q']);
+    expect(issues(BusinessQuerySchema, { q: 'a'.repeat(101) })).toEqual(['q']);
+    expect(issues(BusinessQuerySchema, { sort: 'cheap' })).toEqual(['sort']);
     expect(issues(BusinessQuerySchema, { near: { ...near, radius_m: 50_001 } })).toEqual([
       'near.radius_m',
     ]);

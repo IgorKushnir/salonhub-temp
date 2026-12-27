@@ -105,6 +105,10 @@ export function SelectSearch({ value, onChange, placeholder }: SelectSearchProps
         placeholder={placeholder}
         aria-label={placeholder}
         onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+        // Enter here searches the options; it must not submit the form around the select.
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.preventDefault();
+        }}
         className="h-full min-w-0 flex-1 bg-transparent text-base text-text-primary outline-none placeholder:text-text-secondary"
       />
     </div>

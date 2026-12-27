@@ -28,10 +28,12 @@ describe('Sidebar', () => {
   it('is an off-canvas drawer below lg and fixed from lg up', () => {
     const { rerender } = render(<Sidebar {...props} />);
     const nav = screen.getByRole('navigation');
-    expect(nav).toHaveClass('-translate-x-full', 'lg:translate-x-0');
+    expect(nav).toHaveClass('-translate-x-full', 'max-lg:invisible', 'lg:translate-x-0');
     rerender(<Sidebar {...props} open />);
     expect(nav).toHaveClass('translate-x-0');
     expect(nav).not.toHaveClass('-translate-x-full');
+    // Closed, its links must not take the keyboard focus.
+    expect(nav).not.toHaveClass('max-lg:invisible');
   });
 
   it('closes via close button, backdrop and link click', async () => {

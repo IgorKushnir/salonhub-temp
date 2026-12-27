@@ -36,6 +36,9 @@ export const SlugSchema = z
   .max(80)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase letters, digits and hyphens');
 
+/** The `:slug` part of a public address. */
+export const SlugParamsSchema = z.strictObject({ slug: SlugSchema });
+
 /** ISO 8601 instant in UTC, for example `2026-05-04T07:00:00.000Z`. */
 export const DateTimeSchema = z.iso.datetime();
 

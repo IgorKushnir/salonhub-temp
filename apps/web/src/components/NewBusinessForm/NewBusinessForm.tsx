@@ -66,6 +66,7 @@ function Form() {
 
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <Notice>{t('approval')}</Notice>
       <RadioGroup
         label={tFields('business_type')}
         options={BUSINESS_TYPES.map((value) => ({

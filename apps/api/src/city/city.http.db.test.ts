@@ -1,10 +1,11 @@
 import { type City as CityView, CitySchema } from '@salonhub/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { City } from '../database/entities';
+import { Business, City } from '../database/entities';
 import { seed } from '../database/seed.service';
 import { uniqueSlug } from '../test/database';
 import { type Api, startApi } from '../test/http';
+import { markets } from '../test/market';
 
 let api: Api;
 beforeAll(async () => {
@@ -105,5 +106,70 @@ describe('GET /cities/:id', () => {
     await api.db.manager.insert(City, { slug, name: { en: 'A', ua: 'А' }, is_active: false });
     expect((await get(slug)).body).toMatchObject({ slug, center: null, districts: [] });
     expect((await api.send('get', `/cities/${randomUUID()}`)).status).toBe(404);
+  });
+});
+
+describe('cities with businesses', () => {
+  const { market } = markets(() => api);
+
+  it('counts only published businesses', async () => {
+    const { city, open } = await market();
+    await open();
+    const second = await open();
+    await open({ status: 'DRAFT' });
+    const find = async () => {
+      const { body } = await api.send('get', '/cities/with-businesses');
+      return (body as { slug: string }[]).find(({ slug }) => slug === city.slug);
+    };
+    expect(await find()).toEqual({
+      slug: city.slug,
+      name: city.name,
+      region: null,
+      businesses_count: 2,
+    });
+    await api.db.manager.update(
+      Business,
+      { status: 'PUBLISHED', id: second.id },
+      { status: 'HIDDEN' },
+    );
+    expect(await find()).toMatchObject({ businesses_count: 1 });
+    await api.db.query(
+      `UPDATE businesses SET status = 'HIDDEN' FROM business_locations AS location
+       WHERE location.business_id = businesses.id AND location.city_id = $1`,
+      [city.id],
+    );
+    expect(await find()).toBeUndefined();
+  });
+
+  it('limits the search only when asked', async () => {
+    const { city, open } = await market();
+    const name = uniqueSlug('Zhytlo');
+    await api.db.manager.update(City, city.id, { name: { en: name, ua: name } });
+    const find = async (limit: string) => {
+      const query = `/cities?search=${name}${limit}`;
+      return ((await api.send('get', query)).body as CityView[]).map(({ slug }) => slug);
+    };
+    expect(await find('&with_businesses=true')).toEqual([]);
+    expect(await find('&with_businesses=false')).toEqual([city.slug]);
+    expect(await find('')).toEqual([city.slug]);
+    await open();
+    expect(await find('&with_businesses=true')).toEqual([city.slug]);
+    expect((await api.send('get', '/cities?with_businesses=maybe')).status).toBe(400);
+  });
+});
+
+describe('GET /cities/by-slug/:slug', () => {
+  it('returns an active city with its districts', async () => {
+    const kyiv = await api.send('get', '/cities/by-slug/kyiv');
+    expect(kyiv.body).toMatchObject({ slug: 'kyiv', name: { en: 'Kyiv' } });
+    expect(kyiv.body.districts).toHaveLength(10);
+  });
+
+  it('does not find an unknown or inactive one', async () => {
+    const slug = uniqueSlug('inactive');
+    await api.db.manager.insert(City, { slug, name: { en: 'A', ua: 'А' }, is_active: false });
+    for (const unknown of [slug, 'no-such-city']) {
+      expect((await api.send('get', `/cities/by-slug/${unknown}`)).status).toBe(404);
+    }
   });
 });

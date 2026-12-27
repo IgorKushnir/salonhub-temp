@@ -7,18 +7,18 @@ their nullability with the contracts, so the two cannot drift apart.
 
 ## Entities
 
-| Area                  | Tables                                                                            |
-| --------------------- | --------------------------------------------------------------------------------- |
-| Identity              | `users`, `auth_identities`, `otp_codes`, `sessions`                               |
-| Businesses            | `businesses`, `business_locations`, `business_working_hours`, `moderation_events` |
-| Places and media      | `cities`, `districts`, `media`                                                    |
-| Catalog               | `categories` → `procedure_groups`, `catalog_suggestions`                          |
-| Procedures            | `procedures`                                                                      |
-| Staff                 | `employees`, `employee_invites`, `employee_procedures`                            |
-| Schedule              | `employee_shifts`, `employee_shift_templates`, `time_off`                         |
-| Clients and bookings  | `clients`, `appointments`                                                         |
-| Reminders             | `reminder_settings`, `notifications`                                              |
-| Reviews and favorites | `reviews`, `favorites`                                                            |
+| Area                  | Tables                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Identity              | `users`, `auth_identities`, `otp_codes`, `sessions`, `admin_invites`                                                            |
+| Businesses            | `businesses`, `business_locations`, `business_working_hours`, `business_slug_redirects`, `business_search`, `moderation_events` |
+| Places and media      | `cities`, `districts`, `media`                                                                                                  |
+| Catalog               | `categories` → `procedure_groups`, `catalog_suggestions`                                                                        |
+| Procedures            | `procedures`                                                                                                                    |
+| Staff                 | `employees`, `employee_invites`, `employee_procedures`                                                                          |
+| Schedule              | `employee_shifts`, `employee_shift_templates`, `time_off`                                                                       |
+| Clients and bookings  | `clients`, `appointments`                                                                                                       |
+| Reminders             | `reminder_settings`, `notifications`                                                                                            |
+| Reviews and favorites | `reviews`, `favorites`                                                                                                          |
 
 - A user may own many businesses. A business has one `OWNER` employee and at most one location.
 - Deleting a business removes it with everything in it, unless an appointment, a review or a
@@ -30,6 +30,29 @@ their nullability with the contracts, so the two cannot drift apart.
   `email_verified_at` is set only when the owner proved the email. A deleted account that has
   history keeps its row with `deleted_at` set and no personal data; every other account needs an
   email or a phone (`ck_users_contact`).
+- `users.is_admin` marks an admin of SalonHub (see `docs/admin.md`). It changes only by accepting an
+  admin invite, by removal and by deleting the account; a deleted user is never an admin
+  (`ck_users_admin_deleted`). `admin_invites` keep the hash of the token, and who created
+  (`created_by`, empty for the server command) and accepted them.
+- A business is public only while it is `PUBLISHED`, which needs the approval of an admin:
+  `DRAFT` or `REJECTED` → `PENDING_REVIEW` → `PUBLISHED` or `REJECTED`. `submitted_at` is the time it
+  last began to wait and orders the list of the admins; a waiting business always has it
+  (`ck_businesses_submitted`). Changing the name, description or main category of a public business
+  (`REVIEWED_BUSINESS_FIELDS`) returns it to `PENDING_REVIEW` in the same statement. All other
+  changes are public at once.
+- The owner may hide a public business and show it again (`PUBLISHED` ↔ `HIDDEN`) without an
+  approval. Two things limit that:
+  - `has_unapproved_changes` is set when a field of `REVIEWED_BUSINESS_FIELDS` changes while the
+    business is hidden. Showing it then leads to `PENDING_REVIEW`. An admin clears the mark by
+    approving or showing the business.
+  - A business is hidden by an admin when it is `HIDDEN` and its latest moderation event is `HIDE`.
+    Only an admin can show it. What the owner does is not in `moderation_events`, and an admin
+    cannot show a business that its owner has hidden.
+- `published_at` is the time of the first approval and never changes afterwards, so hiding does not
+  make a business new again.
+- `business_slug_redirects` keeps the earlier web addresses of a business that has been public. They
+  are not reserved: a public business with that slug comes first, and the last business that had an
+  address owns it.
 - `clients` are per business: the same person has a separate record in each. Only the first name is
   required. Deleting a client with appointments keeps the row with `deleted_at` set, the first name
   `Deleted client` and no personal data (`ck_clients_deleted`), and removes the notifications of
@@ -41,10 +64,14 @@ their nullability with the contracts, so the two cannot drift apart.
   change history. Nothing an appointment references can be removed.
 - The catalog has two levels and is the same for everyone. Every category has a group `other`
   (`sort` 1000), always the last one. A business types the names of its procedures and can only
-  suggest a category or a group: `catalog_suggestions` never change the catalog by themselves.
+  suggest a category or a group: `catalog_suggestions` never change the catalog by themselves. An
+  admin answers them; `decided_by` is that admin, or empty after their account was deleted.
 - `employees.is_active` is separate from `bookable`. An inactive employee has no access to the
   business, gets no messages and cannot be booked. The owner is always active
   (`ck_employees_owner_active`).
+- A procedure can have up to three images: `media` with the owner type `PROCEDURE` and the kind
+  `GALLERY`. `sort` is the place, 0 to 2. They are removed together with the procedure, but stay,
+  unseen, with one that is kept for its history.
 - Deleting a procedure with appointments, or an employee with appointments or reviews, keeps the row
   with `deleted_at` set. A deleted procedure is always `INACTIVE` (`ck_procedures_deleted`) and a
   deleted employee is never active (`ck_employees_deleted`), so queries for active records need no
@@ -73,6 +100,10 @@ employee cannot overlap either (`employee_shifts_no_overlap`).
 A trigger (`tr_appointments_lock_employee`) locks the employee before an appointment is written, so
 simultaneous bookings of one employee wait for each other and the loser gets `23P01`, not a deadlock.
 
+`ck_media_procedure_sort` and the exclusion `media_procedure_place` allow a procedure three images,
+one per place. The exclusion is `DEFERRABLE INITIALLY IMMEDIATE`: to let two images change places,
+run `SET CONSTRAINTS media_procedure_place DEFERRED` first in the transaction.
+
 Partial and expression indexes:
 
 | Index                                 | Rule                                                                   |
@@ -82,6 +113,9 @@ Partial and expression indexes:
 | `uq_employees_user`                   | One live record per user and business                                  |
 | `uq_employee_invites_pending`         | One `PENDING` invite per employee                                      |
 | `uq_catalog_suggestions_pending`      | One equal `PENDING` suggestion per business, regardless of letter case |
+| `uq_admin_invites_pending`            | One `PENDING` admin invite per email, regardless of letter case        |
+| `ix_businesses_pending_review`        | The list of waiting businesses, not a rule                             |
+| `ix_businesses_published`             | New businesses by `published_at`, not a rule                           |
 | `uq_users_email`, `uq_clients_email`  | Email is unique regardless of letter case                              |
 | `uq_clients_phone`, `uq_clients_user` | Unique per business when present                                       |
 | `uq_media_singleton`                  | One `LOGO`, `COVER` or `AVATAR` per owner                              |
@@ -93,6 +127,25 @@ must belong to its city (a composite foreign key).
 
 The API answers unique (`23505`), exclusion (`23P01`) and foreign-key (`23503`) violations with
 HTTP 409 and the code `UNIQUE_CONFLICT`, `OVERLAP_CONFLICT` or `REFERENCE_CONFLICT`.
+
+## Public search
+
+`business_search` has one row per business, in every status: the words of its name, its main
+category, its active procedures and their groups and categories, in both languages. It is a
+`tsvector` with a GIN index, and every word of a search must begin one of its words.
+
+- Only triggers write to the table. They run when a business, procedure, group or category is
+  added, renamed, moved, switched on or off, or removed, whoever does it. No code and no contract
+  contains it. If you add a source of words, change the SQL function `business_words` and add a
+  trigger, then refill the table in the migration.
+- The SQL function `search_words` and `searchWords` in `packages/shared/src/utils/search.ts` split a
+  text by the same rules. A test compares them.
+- `refresh_business_search` locks the row before it reads the names. Otherwise two procedures saved
+  at the same time could lose one of the names.
+- A business belongs to a category as its main one or through an active procedure. The search and
+  the list of categories of a city share this condition in
+  `apps/api/src/business/category-match.ts`.
+- The order "popular" is a weighted average with the constants of `POPULAR_START`.
 
 ## Money and currency
 

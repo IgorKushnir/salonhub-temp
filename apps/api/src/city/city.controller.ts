@@ -2,12 +2,13 @@ import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthGuard } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import { IdParamsDto } from '../common/dto/id-params.dto';
+import { IdParamsDto, SlugParamsDto } from '../common/dto/id-params.dto';
 import {
   AddressQueryDto,
   type AddressSuggestionDto,
   type CityDto,
   CityQueryDto,
+  type CityWithCountDto,
   type CityWithDistrictsDto,
 } from '../location/dto/location.dto';
 import { CityService } from './city.service';
@@ -19,6 +20,16 @@ export class CityController {
   @Get()
   search(@Query() query: CityQueryDto): Promise<CityDto[]> {
     return this.cities.search(query);
+  }
+
+  @Get('with-businesses')
+  withBusinesses(): Promise<CityWithCountDto[]> {
+    return this.cities.withBusinesses();
+  }
+
+  @Get('by-slug/:slug')
+  bySlug(@Param() { slug }: SlugParamsDto): Promise<CityWithDistrictsDto> {
+    return this.cities.bySlug(slug);
   }
 
   @Get(':id')

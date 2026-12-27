@@ -1,16 +1,20 @@
 import { htmlLang, routing } from '@salonhub/internationalization';
+import { publicQueries } from '@salonhub/shared/queries/public';
 import type { Metadata } from 'next';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { AccountLink } from '@/components/AccountLink';
-import { LocaleSwitcher } from '@/components/LocaleSwitcher';
+import { CategoriesProvider } from '@/components/CategoriesProvider';
 import { Providers } from '@/components/Providers';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { load, serverApi } from '@/lib/server-api';
 import '../globals.css';
 
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
+/** Nothing is created at build time, because the build must work without the API. */
+export const generateStaticParams = () => [];
+// The footer names the categories.
+export const revalidate = 300;
 
 export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
@@ -23,17 +27,20 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+  // Pages such as login must work without them. The public pages load them too and fail then.
+  const catalog = await load(publicQueries.catalog(serverApi, locale)).catch(() => []);
+  const categories = catalog.map(({ slug, name }) => ({ slug, name }));
 
   return (
     <html lang={htmlLang[locale]}>
       <body>
         <NextIntlClientProvider>
           <Providers>
-            <header className="mx-auto flex max-w-2xl justify-end gap-6 p-4">
-              <AccountLink />
-              <LocaleSwitcher />
-            </header>
-            {children}
+            <CategoriesProvider categories={categories}>
+              <SiteHeader />
+              {children}
+              <SiteFooter categories={categories} />
+            </CategoriesProvider>
           </Providers>
         </NextIntlClientProvider>
       </body>

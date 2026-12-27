@@ -20,6 +20,8 @@
     "./fixtures/*": "./fixtures/*",
     "./components": "./src/components/index.ts",
     "./queries": "./src/queries/index.ts",
+    "./queries/admin": "./src/queries/admin.ts",
+    "./queries/public": "./src/queries/public.ts",
     "./api": "./src/api/index.ts"
   },
   "typesVersions": {

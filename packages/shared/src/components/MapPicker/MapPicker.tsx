@@ -4,6 +4,7 @@ import type { Map as LeafletMap, Marker } from 'leaflet';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../Button';
 import { Notice } from '../Notice';
+import { loadLeaflet, markerIcon, MAX_ZOOM, OSM_ATTRIBUTION, TILE_URL } from '../../utils/leaflet';
 
 export interface MapPoint {
   lng: number;
@@ -11,7 +12,7 @@ export interface MapPoint {
 }
 
 /** Part of the map to show. A new object moves the map, also when it has the same values. */
-export interface MapView {
+export interface MapArea {
   center: MapPoint;
   zoom: number;
 }
@@ -22,7 +23,7 @@ export interface MapPickerProps {
   value: MapPoint | null;
   onChange: (point: MapPoint) => void;
   /** `null` shows the whole of Ukraine. */
-  view: MapView | null;
+  view: MapArea | null;
   hint?: string;
   error?: string;
   markerLabel: string;
@@ -37,16 +38,12 @@ export interface MapPickerProps {
   tileUrl?: string;
 }
 
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const UKRAINE: [[number, number], [number, number]] = [
   [44.3, 22.1],
   [52.4, 40.3],
 ];
 /** Required by the licenses of the map and of the city centers. */
-const ATTRIBUTION =
-  '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>, <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a>';
-const MARKER =
-  '<svg viewBox="0 0 32 40" class="size-full fill-primary stroke-white" stroke-width="2" aria-hidden="true"><path d="M16 39C16 39 30 25 30 15a14 14 0 1 0-28 0c0 10 14 24 14 24Z"/><circle cx="16" cy="15" r="5" class="fill-white" stroke="none"/></svg>';
+const ATTRIBUTION = `${OSM_ATTRIBUTION}, <a href="https://www.geonames.org" target="_blank" rel="noreferrer">GeoNames</a>`;
 
 /** About 10 cm; more digits only make the stored value noisy. */
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -84,14 +81,13 @@ export function MapPicker({
   useEffect(() => {
     let cancelled = false;
     let map: LeafletMap | undefined;
-    // Leaflet needs `window`, so it loads in the browser only, and only where a map is shown.
-    Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')])
-      .then(([{ default: leaflet }]) => {
+    loadLeaflet()
+      .then((leaflet) => {
         if (cancelled || !container.current) return;
         map = leaflet.map(container.current, { zoomControl: false, scrollWheelZoom: false });
         map.attributionControl.setPrefix(false);
         leaflet.control.zoom({ zoomInTitle: zoomInLabel, zoomOutTitle: zoomOutLabel }).addTo(map);
-        leaflet.tileLayer(tileUrl, { maxZoom: 19, attribution: ATTRIBUTION }).addTo(map);
+        leaflet.tileLayer(tileUrl, { maxZoom: MAX_ZOOM, attribution: ATTRIBUTION }).addTo(map);
         map.fitBounds(UKRAINE, { animate: false });
         map.on('click', (event) => latest.current(toPoint(event.latlng.wrap())));
         // The wheel scrolls the page until the user starts to work with the map.
@@ -129,12 +125,7 @@ export function MapPicker({
         draggable: true,
         alt: markerLabel,
         title: markerLabel,
-        icon: leaflet.divIcon({
-          html: MARKER,
-          className: '',
-          iconSize: [32, 40],
-          iconAnchor: [16, 40],
-        }),
+        icon: markerIcon(leaflet),
       });
       marker.on('dragend', () => latest.current(toPoint(marker.getLatLng().wrap())));
       markerRef.current = marker.addTo(map);

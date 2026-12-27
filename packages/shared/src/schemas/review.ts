@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DateTimeSchema, PaginationSchema, textSchema, UuidSchema } from './common';
-import { PublicUserSchema } from './identity';
+import { UserSchema } from './identity';
 
 export const REVIEW_STATUSES = ['PUBLISHED', 'HIDDEN'] as const;
 export const ReviewStatusSchema = z.enum(REVIEW_STATUSES);
@@ -27,12 +27,20 @@ export const ReviewSchema = z.object({
 });
 export type Review = z.infer<typeof ReviewSchema>;
 
-export const PublicReviewSchema = ReviewSchema.omit({
-  appointment_id: true,
-  user_id: true,
-  status: true,
-  moderation_reason: true,
-}).extend({ user: PublicUserSchema });
+const PersonSchema = UserSchema.pick({ first_name: true, last_name: true });
+/** What anybody sees of a review. No id of a person leaves the API. */
+export const PublicReviewSchema = ReviewSchema.pick({
+  id: true,
+  rating: true,
+  text: true,
+  reply_text: true,
+  replied_at: true,
+  created_at: true,
+}).extend({
+  /** `null` when the account was deleted. */
+  author: PersonSchema.nullable(),
+  employee: PersonSchema,
+});
 export type PublicReview = z.infer<typeof PublicReviewSchema>;
 
 export const CreateReviewSchema = z.strictObject({

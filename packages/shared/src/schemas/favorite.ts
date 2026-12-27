@@ -8,8 +8,9 @@ export const FavoriteSchema = z.object({
 });
 export type Favorite = z.infer<typeof FavoriteSchema>;
 
-export const CreateFavoriteSchema = z.strictObject({ business_id: UuidSchema });
-export type CreateFavoriteInput = z.input<typeof CreateFavoriteSchema>;
+/** Whether the signed-in user has saved a business. */
+export const FavoriteStateSchema = z.object({ is_favorite: z.boolean() });
+export type FavoriteState = z.infer<typeof FavoriteStateSchema>;
 
 export const FavoriteQuerySchema = PaginationSchema;
 export type FavoriteQuery = z.infer<typeof FavoriteQuerySchema>;

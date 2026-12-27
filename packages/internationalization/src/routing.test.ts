@@ -21,6 +21,17 @@ describe('internationalization', () => {
     expect(salons).toEqual({ en: '/[city]/salons', ua: '/[city]/salony' });
   });
 
+  it('localizes the public pathnames', () => {
+    const { pathnames } = routing;
+    expect(pathnames['/salons']).toEqual({ en: '/salons', ua: '/salony' });
+    expect(pathnames['/salons/[category]'].ua).toBe('/salony/[category]');
+    expect(pathnames['/[city]/salons/[category]'].ua).toBe('/[city]/salony/[category]');
+    expect(pathnames['/business/[slug]']).toEqual({
+      en: '/business/[slug]',
+      ua: '/biznes/[slug]',
+    });
+  });
+
   it('localizes the account pathnames', () => {
     expect(routing.pathnames['/login']).toEqual({ en: '/login', ua: '/vkhid' });
     expect(routing.pathnames['/profile']).toEqual({ en: '/profile', ua: '/profil' });
@@ -135,6 +146,20 @@ describe('internationalization', () => {
       en: '/invite/[token]',
       ua: '/zaproshennia/[token]',
     });
+  });
+
+  it('localizes the admin pathnames', () => {
+    const admin = Object.entries(routing.pathnames).filter(([name]) => name.startsWith('/admin'));
+    expect(admin).toEqual([
+      ['/admin', '/admin'],
+      [
+        '/admin/businesses/[business_id]',
+        { en: '/admin/businesses/[business_id]', ua: '/admin/biznesy/[business_id]' },
+      ],
+      ['/admin/suggestions', { en: '/admin/suggestions', ua: '/admin/propozytsii' }],
+      ['/admin/admins', { en: '/admin/admins', ua: '/admin/administratory' }],
+      ['/admin/invite/[token]', { en: '/admin/invite/[token]', ua: '/admin/zaproshennia/[token]' }],
+    ]);
   });
 
   it('validates locales', () => {

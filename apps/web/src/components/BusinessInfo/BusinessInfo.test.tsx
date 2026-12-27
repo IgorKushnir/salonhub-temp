@@ -168,3 +168,54 @@ describe('BusinessInfo', () => {
     expect(api.patch.mock.calls[0]![1]).toMatchObject({ category_id: business.id });
   });
 });
+
+describe('changes of an approved business', () => {
+  const approved = { ...full, status: 'PUBLISHED' as const };
+  const waiting = { ...approved, description: 'New text', status: 'PENDING_REVIEW' as const };
+
+  it('warns before a change that needs a new approval, and saves after a confirmation', async () => {
+    const { api } = await open(approved);
+    api.patch.mockResolvedValue(waiting);
+    answer(api.get, answers(waiting));
+    await type('Description', 'New text');
+    await save();
+    expect(await screen.findByRole('dialog')).toHaveTextContent('clients will not find');
+    expect(api.patch).not.toHaveBeenCalled();
+    await press('Save and send');
+    expect(await screen.findByRole('status')).toHaveTextContent('is waiting for approval');
+    expect(api.patch.mock.calls[0]![1]).toMatchObject({ description: 'New text' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('sends nothing and keeps the values when the warning is cancelled', async () => {
+    const { api } = await open(approved);
+    await type('Business name', 'New name');
+    await save();
+    await screen.findByRole('dialog');
+    await press('Cancel');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Business name')).toHaveValue('New name');
+  });
+
+  it('saves other fields without a warning', async () => {
+    const { api } = await open(approved);
+    api.patch.mockResolvedValue(approved);
+    await type('Website', 'https://anna.example');
+    await save();
+    expect(await screen.findByRole('status')).toHaveTextContent(/^Changes saved$/);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('closes the warning when saving fails', async () => {
+    const { api } = await open(approved);
+    api.patch.mockRejectedValue(new ApiError('Network Error'));
+    await type('Business name', 'New name');
+    await save();
+    await screen.findByRole('dialog');
+    await press('Save and send');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Business name')).toHaveValue('New name');
+  });
+});

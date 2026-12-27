@@ -3,10 +3,11 @@
  * `@salonhub/shared/server`, never from the root entry.
  */
 import { z } from 'zod';
+import { AdminInviteSchema } from './admin';
 import { BusinessSchema } from './business';
 import { CatalogSuggestionSchema } from './catalog-suggestion';
 import { ClientSchema } from './client';
-import { DateTimeSchema, UuidSchema } from './common';
+import { DateTimeSchema, SlugSchema, UuidSchema } from './common';
 import { EmployeeInviteSchema, EmployeeSchema } from './employee';
 import { OtpPurposeSchema, SessionSchema, UserSchema } from './identity';
 import { ProcedureSchema } from './procedure';
@@ -24,9 +25,21 @@ export type UserRecord = z.infer<typeof UserRecordSchema>;
 
 /** `deleted_at` never leaves the API: a deleted business is reported as not found. */
 export const BusinessRecordSchema = BusinessSchema.extend({
+  submitted_at: DateTimeSchema.nullable(),
+  /** The first approval. */
+  published_at: DateTimeSchema.nullable(),
+  has_unapproved_changes: z.boolean(),
   deleted_at: DateTimeSchema.nullable(),
 });
 export type BusinessRecord = z.infer<typeof BusinessRecordSchema>;
+
+/** An earlier web address of a business that has been public. */
+export const BusinessSlugRedirectRecordSchema = z.object({
+  slug: SlugSchema,
+  business_id: UuidSchema,
+  created_at: DateTimeSchema,
+});
+export type BusinessSlugRedirectRecord = z.infer<typeof BusinessSlugRedirectRecordSchema>;
 
 /** `deleted_at` never leaves the API: a deleted record is reported as not found. */
 export const ProcedureRecordSchema = ProcedureSchema.safeExtend({
@@ -55,6 +68,8 @@ export const CatalogSuggestionRecordSchema = CatalogSuggestionSchema.omit({
   result_category_id: UuidSchema.nullable(),
   result_group_id: UuidSchema.nullable(),
   decided_at: DateTimeSchema.nullable(),
+  /** The admin; `null` also after their account was deleted. */
+  decided_by: UuidSchema.nullable(),
 });
 export type CatalogSuggestionRecord = z.infer<typeof CatalogSuggestionRecordSchema>;
 
@@ -75,3 +90,11 @@ export type SessionRecord = z.infer<typeof SessionRecordSchema>;
 
 export const EmployeeInviteRecordSchema = EmployeeInviteSchema.extend({ token_hash: HashSchema });
 export type EmployeeInviteRecord = z.infer<typeof EmployeeInviteRecordSchema>;
+
+export const AdminInviteRecordSchema = AdminInviteSchema.extend({
+  token_hash: HashSchema,
+  /** `null` for an invite of the server command. */
+  created_by: UuidSchema.nullable(),
+  accepted_by: UuidSchema.nullable(),
+});
+export type AdminInviteRecord = z.infer<typeof AdminInviteRecordSchema>;

@@ -32,8 +32,29 @@ export const queryKeys = {
   catalogSuggestions: (business_id: string) =>
     ['businesses', business_id, 'catalog-suggestions'] as const,
   invite: (token: string) => ['invites', token] as const,
+  /** Businesses that wait for approval. */
+  adminBusinesses: ['admin', 'businesses', 'waiting'] as const,
+  adminBusiness: (id: string) => ['admin', 'businesses', 'one', id] as const,
+  adminSuggestions: ['admin', 'suggestions'] as const,
+  admins: ['admin', 'admins'] as const,
+  adminInvites: ['admin', 'invites'] as const,
+  adminInvite: (token: string) => ['admin-invites', token] as const,
+  /** Private: whether the signed-in user has saved a business. */
+  favorite: (business_id: string) => ['favorites', business_id] as const,
+  /** What anybody may see, loaded by the public pages. */
+  publicBusinesses: (query: object) => ['public', 'businesses', query] as const,
+  publicBusiness: (slug: string) => ['public', 'business', slug] as const,
+  publicReviews: (slug: string) => ['public', 'business', slug, 'reviews'] as const,
+  /** Cities with published businesses. */
+  publicCities: ['public', 'cities'] as const,
+  publicCitySearch: (search: string) => ['public', 'cities', 'search', search] as const,
+  publicCity: (slug: string) => ['public', 'cities', 'one', slug] as const,
+  /** Categories with published businesses in a city. */
+  cityCategories: (city: string) => ['public', 'cities', 'categories', city] as const,
   cities: (search: string) => ['cities', 'search', search] as const,
   city: (id: string) => ['cities', id] as const,
   addresses: (city_id: string, search: string) => ['cities', city_id, 'addresses', search] as const,
+  /** The catalog in every language. */
+  catalogs: ['catalog'] as const,
   catalog: (locale: string) => ['catalog', locale] as const,
 };

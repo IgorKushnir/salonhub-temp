@@ -102,6 +102,12 @@ export const EmployeeFormSchema = z
 export type EmployeeFormInput = z.input<typeof EmployeeFormSchema>;
 export type EmployeeFormOutput = z.output<typeof EmployeeFormSchema>;
 
+/**
+ * Stands for the last name of an owner whose account has none, because an employee needs one. The
+ * owner can correct it; public pages leave it out.
+ */
+export const UNKNOWN_LAST_NAME = '-';
+
 /** What clients see of a bookable employee. */
 export const PublicEmployeeSchema = EmployeeSchema.pick({
   id: true,
@@ -125,7 +131,7 @@ export const EmployeeInviteSchema = z.object({
 });
 export type EmployeeInvite = z.infer<typeof EmployeeInviteSchema>;
 
-const InviteTokenSchema = z.string().min(32).max(512);
+export const InviteTokenSchema = z.string().min(32).max(512);
 
 /** The only answer that contains the token: it cannot be shown again. */
 export const CreatedInviteSchema = EmployeeInviteSchema.extend({ token: InviteTokenSchema });

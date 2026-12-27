@@ -1,7 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import type { CatalogTree } from '@salonhub/shared';
 import { CatalogService } from './catalog.service';
-import { CatalogQueryDto } from './dto/catalog.dto';
+import { CatalogQueryDto, CityCategoriesQueryDto } from './dto/catalog.dto';
 
 @Controller('catalog')
 export class CatalogController {
@@ -10,5 +10,10 @@ export class CatalogController {
   @Get()
   tree(@Query() { locale }: CatalogQueryDto): Promise<CatalogTree> {
     return this.catalog.tree(locale);
+  }
+
+  @Get('with-businesses')
+  withBusinesses(@Query() { city }: CityCategoriesQueryDto): Promise<string[]> {
+    return this.catalog.withBusinesses(city);
   }
 }

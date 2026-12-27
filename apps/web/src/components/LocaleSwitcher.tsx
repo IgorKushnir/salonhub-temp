@@ -2,26 +2,25 @@
 
 import { routing } from '@salonhub/internationalization';
 import { useLocale, useTranslations } from 'next-intl';
-import { useParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { useRedirectQuery } from '@/components/AfterSignIn';
 import { Link, usePathname } from '@/i18n/navigation';
 
 export function LocaleSwitcher() {
   return (
     // The query is unknown while a static page is built: its HTML gets the links without it.
     <Suspense fallback={<LocaleLinks />}>
-      <LocaleLinksWithRedirect />
+      <LocaleLinksWithQuery />
     </Suspense>
   );
 }
 
-/** Keeps the page to return to when the language is changed on a sign-in page. */
-function LocaleLinksWithRedirect() {
-  return <LocaleLinks query={useRedirectQuery()} />;
+/** Keeps the search and its filters, or the page to return to after sign-in. */
+function LocaleLinksWithQuery() {
+  return <LocaleLinks query={Object.fromEntries(useSearchParams())} />;
 }
 
-function LocaleLinks({ query }: { query?: { redirect: string } }) {
+function LocaleLinks({ query }: { query?: Record<string, string> }) {
   const t = useTranslations('language');
   const current = useLocale();
   const pathname = usePathname();

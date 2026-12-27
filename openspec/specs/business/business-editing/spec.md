@@ -10,6 +10,8 @@ The owner (or a manager) updates the type, public profile, contact details and b
 
 A salon can become a solo master and back. A solo master provides the services personally, so the owner becomes bookable.
 
+An admin has approved the name, description and main category of a public business. Changing one of them sends the business back for approval, and clients do not see it until then, so the page warns first. All other changes are public at once.
+
 Booking rules decide how soon before the start a client may book, and how far ahead.
 
 Related parts:
@@ -20,12 +22,14 @@ Related parts:
 - [Location editing](../../location/location-editing/spec.md)
 - [Working hours](../../working-hour/working-hours/spec.md)
 - [Business publication status](../business-status/spec.md)
+- [Sending a business for approval](../business-submission/spec.md)
 - [Employee editing and permissions](../../employee/employee-editing/spec.md)
 
 ### Technical details
 
 - `type`: `SALON` or `MASTER`; can change in any status.
-- `name, description, category_id, phones, social_links`: Free to change.
+- `name, description, category_id`: Can change in any status; a new value sends a `PUBLISHED` business back for approval.
+- `phones, social_links`: Free to change, without a new approval.
 - `slug`: Can change while `DRAFT`; after publishing a change keeps the old slug as a redirect (future) and must stay unique.
 - `booking_min_lead_minutes`: Earliest bookable moment is now plus this many minutes.
 - `booking_max_horizon_days`: Latest bookable moment is now plus this many days.
@@ -166,3 +170,44 @@ The web app SHALL offer only actions that the role of the user allows. Deleting 
 #### Scenario: Address typed by hand
 - **WHEN** an `EMPLOYEE` opens the address of a page for creating a procedure
 - **THEN** the page says that they have no access and links to the home page of the business
+
+### Requirement: Changes that need a new approval
+The system SHALL return a `PUBLISHED` business to `PENDING_REVIEW` in the same step in which its name, description or main category gets a different value. The new values MUST NOT be public before an admin approves them.
+
+#### Scenario: New name
+- **WHEN** the owner or a manager changes the name of a public business
+- **THEN** the name is saved, the business waits for approval and is absent from public lists
+
+#### Scenario: Same value
+- **WHEN** the form sends the name, description and category unchanged together with a new phone
+- **THEN** the phone is saved and the business stays public
+
+#### Scenario: Booked visits
+- **WHEN** a public business with a visit tomorrow goes back to waiting
+- **THEN** the visit stays scheduled
+
+#### Scenario: Not public yet
+- **WHEN** the name of a `DRAFT`, `REJECTED` or `PENDING_REVIEW` business is changed
+- **THEN** its status does not change
+
+### Requirement: Changes that do not need approval
+The system SHALL publish changes of the web address, phones, social links, location, working hours, procedures and employees of a public business at once.
+
+#### Scenario: New procedure
+- **WHEN** the owner of a public business adds a procedure
+- **THEN** the business stays public
+
+### Requirement: Warning before a new approval
+The info page SHALL say, before anything is saved, that the change takes the public business out of public lists until it is approved, and save only after the user confirms.
+
+#### Scenario: Confirmed
+- **WHEN** the user changes the description of a public business, saves and confirms
+- **THEN** the page confirms the change and says that the business waits for approval
+
+#### Scenario: Cancelled
+- **WHEN** the user cancels the warning
+- **THEN** no request is sent and the entered values stay in the form
+
+#### Scenario: Other fields
+- **WHEN** the user changes only a phone
+- **THEN** it is saved without a warning

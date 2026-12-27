@@ -1,4 +1,5 @@
 import {
+  BusinessCardSchema,
   BusinessQuerySchema,
   BusinessSchema,
   CreateBusinessSchema,
@@ -7,7 +8,6 @@ import {
   OwnedBusinessDetailsSchema,
   OwnedBusinessQuerySchema,
   PublicBusinessDetailsSchema,
-  PublicBusinessSchema,
   SetWorkingHoursSchema,
   UpdateBusinessSchema,
   WorkingBusinessSchema,
@@ -26,7 +26,7 @@ export class CreateModerationEventDto extends createZodDto(CreateModerationEvent
 // Responses
 export class BusinessDto extends createZodDto(BusinessSchema) {}
 export class OwnedBusinessDetailsDto extends createZodDto(OwnedBusinessDetailsSchema) {}
-export class PublicBusinessDto extends createZodDto(PublicBusinessSchema) {}
+export class BusinessCardDto extends createZodDto(BusinessCardSchema) {}
 export class PublicBusinessDetailsDto extends createZodDto(PublicBusinessDetailsSchema) {}
 export class WorkingBusinessDto extends createZodDto(WorkingBusinessSchema) {}
 export class WorkingHourDto extends createZodDto(WorkingHourSchema) {}

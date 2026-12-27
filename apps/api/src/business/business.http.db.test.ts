@@ -158,8 +158,12 @@ describe('GET /businesses/:id', () => {
     expect(response.body).toEqual({
       ...business,
       my_role: 'OWNER',
+      has_unapproved_changes: false,
       location: null,
       working_hours: [],
+      submitted_at: null,
+      missing_for_review: ['location', 'working_hours', 'active_procedure'],
+      latest_decision: null,
     });
 
     const city = await make.city();
@@ -515,7 +519,7 @@ describe('DELETE /businesses/:id', () => {
     await expect(
       service.moderate(business.id, admin.id, { action: 'UNHIDE' }),
     ).rejects.toMatchObject({ status: 404 });
-    await expect(service.submitForReview(business.id)).rejects.toMatchObject({ status: 404 });
+    expect((await user.post(`${url}/submit`)).status).toBe(404);
     await expectSqlState(
       api.db.query(`UPDATE businesses SET status = 'PUBLISHED' WHERE id = $1`, [business.id]),
       '23514',

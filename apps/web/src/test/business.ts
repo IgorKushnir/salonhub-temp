@@ -30,6 +30,10 @@ export const business: OwnedBusinessDetails = {
   updated_at: '2026-01-01T00:00:00.000Z',
   location: null,
   working_hours: [],
+  submitted_at: null,
+  missing_for_review: ['location', 'working_hours', 'active_procedure'],
+  latest_decision: null,
+  has_unapproved_changes: false,
 };
 export const other: OwnedBusinessDetails = {
   ...business,

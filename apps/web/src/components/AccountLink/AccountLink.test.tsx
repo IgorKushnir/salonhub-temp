@@ -1,7 +1,7 @@
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { clearTokens, storeTokens } from '@/lib/api';
-import { authResult, renderApp } from '@/test/render';
+import { authResult, renderApp, user } from '@/test/render';
 import { AccountLink } from './AccountLink';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -19,5 +19,24 @@ describe('AccountLink', () => {
     );
     act(() => clearTokens());
     expect(screen.getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+  });
+
+  it('leads only an admin to the admin panel', async () => {
+    storeTokens(authResult.tokens);
+    renderApp(<AccountLink />, ({ get }) => get.mockResolvedValue({ ...user, is_admin: true }));
+    expect(await screen.findByRole('link', { name: 'Admin panel' })).toHaveAttribute(
+      'href',
+      '/admin',
+    );
+    cleanup();
+    const { api } = renderApp(<AccountLink />);
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/users/me'));
+    expect(screen.queryByRole('link', { name: 'Admin panel' })).not.toBeInTheDocument();
+  });
+
+  it('asks nothing for a visitor', () => {
+    clearTokens();
+    const { api } = renderApp(<AccountLink />);
+    expect(api.get).not.toHaveBeenCalled();
   });
 });
