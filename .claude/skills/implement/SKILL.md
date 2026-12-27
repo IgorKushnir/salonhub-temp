@@ -62,9 +62,14 @@ pnpm --filter @salonhub/api test:db   # when the API, database or shared contrac
 
 ## 4. Review
 
-Invoke `code-review` on the changes of this implementation. Check each finding against the code and fix the real ones as described in "Fixing a bug". Tell the developer which findings you rejected and why; ask when a fix would change specified behavior.
+Run `code-review` on the changes of this implementation in a fresh context, so the reviewer does not inherit the implementation conversation and its assumptions. Either:
 
-Rerun the phase 3 checks after fixing. If the fixes were substantial, review them again.
+- start a new session or clear the context first and invoke `code-review` there, or
+- delegate it to a subagent (Agent tool) and pass it only the change scope: the branch, the base it diverges from, the change name and its specs path. The subagent should not get the conversation history.
+
+Check each finding against the code and fix the real ones as described in "Fixing a bug". Tell the developer which findings you rejected and why; ask when a fix would change specified behavior.
+
+Rerun the phase 3 checks after fixing. If the fixes were substantial, review them again, in a fresh context again.
 
 ## 5. Test in Chrome (switched off)
 
