@@ -111,7 +111,7 @@ function Row({
   const tSuggestions = useTranslations('suggestions');
   const locale = useLocale();
   const instant = useInstantText();
-  const { kind, name, category, comment, created_at, business } = suggestion;
+  const { kind, name, category, nearest_category, comment, created_at, business } = suggestion;
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-border p-6 break-words">
       <Typography variant="title-m" as="h2">
@@ -122,6 +122,11 @@ function Row({
           ? tSuggestions('group_in', { category: localizeName(category.name, locale) })
           : tSuggestions(`kind.${kind}`)}
       </p>
+      {nearest_category ? (
+        <p className="m-0">
+          {t('nearest_category', { category: localizeName(nearest_category.name, locale) })}
+        </p>
+      ) : null}
       {comment ? <p className="m-0 whitespace-pre-line">{t('comment', { comment })}</p> : null}
       <p className="m-0 text-sm text-text-secondary">
         {t('from', { business: business.name, date: instant(created_at) })}

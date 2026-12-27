@@ -32,6 +32,18 @@ describe('catalog constraints', () => {
     await addGroup(b.id);
     await expectSqlState(addGroup(a.id), '23505');
   });
+
+  it('allows the closest category only for a suggested category', async () => {
+    const [business, { id: category }] = await Promise.all([make.business(), make.category()]);
+    const suggest = (kind: string, category_id: string | null) =>
+      db.query(
+        `INSERT INTO catalog_suggestions (business_id, kind, category_id, nearest_category_id, name)
+         VALUES ($1, $2, $3, $4, $2)`,
+        [business.id, kind, category_id, category],
+      );
+    await expectSqlState(suggest('GROUP', category), '23514');
+    await suggest('CATEGORY', null);
+  });
 });
 
 describe('procedure constraints', () => {

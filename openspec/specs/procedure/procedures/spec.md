@@ -8,7 +8,7 @@ Defines how a business adds a procedure (service) it offers, with duration, paus
 
 An owner or manager adds the services the business offers. They choose a category and one of its groups from the shared catalog and type the name themselves. Then they set how long the procedure takes, the pause after it and the price, and choose the employees who perform it. They also decide whether clients may book it online.
 
-The procedure is active at once; nobody has to approve it. If no group fits, the business uses "Other" and can suggest a new category or group.
+The procedure is active at once; nobody has to approve it. If no group fits, the business suggests a new category or group and chooses this suggestion at once. The procedure is in the group "Other" until an admin answers, and an approval moves it by itself. The business can also just use "Other".
 
 Related parts:
 
@@ -23,6 +23,7 @@ Related parts:
 
 - `business_id`: Owner business.
 - `group_id`: Catalog group; the category follows from it.
+- `suggestion_id`: Sent instead of `group_id`. Stored while the procedure waits for the suggestion, and after a rejection.
 - `name`: Text of 1 to 120 characters, the same in every language.
 - `duration_min`: Positive integer minutes.
 - `buffer_after_min`: Integer ≥ 0 minutes of pause after the procedure.
@@ -72,7 +73,7 @@ The system SHALL store the name of a procedure as one plain text of 1 to 120 cha
 - **THEN** validation fails
 
 ### Requirement: Category and group from fixed lists
-The system SHALL accept only an existing active group of an active category for a new procedure. The category MUST follow from the group. A business MUST NOT be able to add a category or group, only to [suggest](../../catalog-suggestion/catalog-suggestions/spec.md) one.
+The system SHALL store every procedure in an existing group. A new procedure MUST get an active group of an active category, chosen directly or [through a suggestion](../../catalog-suggestion/catalog-suggestions/spec.md). The category MUST follow from the group. A business MUST NOT be able to add a category or group, only to suggest one.
 
 #### Scenario: Unavailable group
 - **WHEN** the group does not exist, is inactive or belongs to an inactive category
@@ -123,3 +124,45 @@ The web app SHALL provide a page to create a procedure with category, group, nam
 #### Scenario: Nobody performs it
 - **WHEN** online booking is on and no employee is chosen
 - **THEN** the page warns that clients cannot book it, and saving stays possible
+
+### Requirement: Procedure with a waiting suggestion
+The system SHALL accept a suggestion of the same business instead of a group. The procedure MUST then be stored in the group "Other" of the category of the suggested group, or of the closest category of a suggested category, and be linked to the suggestion. Exactly one of group and suggestion MUST be given.
+
+#### Scenario: Waiting group
+- **WHEN** a manager creates a procedure with a waiting group in `nails`
+- **THEN** the response is 201 with an `ACTIVE` procedure in the group "Other" of `nails`, linked to the suggestion
+
+#### Scenario: Waiting category
+- **WHEN** a manager creates a procedure with a waiting category whose closest one is `permanent-makeup`
+- **THEN** it is in the group "Other" of `permanent-makeup`, linked to the suggestion
+
+#### Scenario: Booking while waiting
+- **WHEN** the procedure has online booking and a bookable employee
+- **THEN** clients can book it at once and see it under "Other", without the suggested name
+
+#### Scenario: Both or neither
+- **WHEN** a new procedure has both a group and a suggestion, or neither
+- **THEN** validation fails
+
+#### Scenario: Foreign suggestion
+- **WHEN** the suggestion does not exist or belongs to another business
+- **THEN** the response is 422 with code `SUGGESTION_NOT_AVAILABLE` and nothing is created
+
+#### Scenario: No closest category
+- **WHEN** the suggestion is a category that was sent before the closest one was asked
+- **THEN** the response is 422 with code `SUGGESTION_NOT_AVAILABLE`
+
+#### Scenario: Category switched off meanwhile
+- **WHEN** the category whose "Other" would be used is inactive
+- **THEN** the response is 422 with code `GROUP_NOT_AVAILABLE`
+
+### Requirement: Suggestion answered before saving
+The system SHALL accept a suggestion that was answered while the form was open.
+
+#### Scenario: Approved meanwhile
+- **WHEN** a procedure is created with a suggestion that was approved a moment ago
+- **THEN** it is in the resulting group, or in "Other" of the resulting category, and is not linked
+
+#### Scenario: Rejected meanwhile
+- **WHEN** a procedure is created with a suggestion that was rejected a moment ago
+- **THEN** it is in "Other" and linked, so that the business sees the reason

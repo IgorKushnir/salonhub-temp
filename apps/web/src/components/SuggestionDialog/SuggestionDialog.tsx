@@ -2,6 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  type CatalogSuggestion,
   type CatalogSuggestionFormInput,
   type CatalogSuggestionFormOutput,
   CatalogSuggestionFormSchema,
@@ -22,7 +23,7 @@ export interface SuggestionDialogProps {
   /** The category chosen on the page, or an empty text. */
   category_id: string;
   onClose: () => void;
-  onSent: () => void;
+  onSent: (suggestion: CatalogSuggestion) => void;
   /** The suggested name turned out to be in the catalog already. */
   onChoose: (chosen: { category_id: string; group_id: string }) => void;
 }
@@ -45,6 +46,9 @@ export function SuggestionDialog({
   const tBusiness = useTranslations('business');
   const create = useCreateCatalogSuggestionMutation(business_id);
   const errorMessage = useErrorMessage();
+  // The parent of a group, or the closest category to a new one.
+  const parent = kind === 'GROUP' ? 'category_id' : 'nearest_category_id';
+  const chosen = catalog.some(({ id }) => id === category_id) ? category_id : '';
   const { register, handleSubmit, watch, setValue, formState } = useForm<
     CatalogSuggestionFormInput,
     unknown,
@@ -55,8 +59,9 @@ export function SuggestionDialog({
       kind,
       name: '',
       comment: '',
-      category_id:
-        kind === 'GROUP' && catalog.some(({ id }) => id === category_id) ? category_id : '',
+      category_id: '',
+      nearest_category_id: '',
+      [parent]: chosen,
     },
     shouldFocusError: false,
   });
@@ -76,6 +81,7 @@ export function SuggestionDialog({
     return category && group && { category_id: category.id, group_id: group.id, name: group.name };
   };
   const found = existing();
+  const parentLabel = t(kind === 'GROUP' ? 'category' : 'nearest_category');
 
   return (
     <Modal open onClose={onClose} title={t(`suggest.${kind}`)} closeLabel={tBusiness('close')}>
@@ -85,23 +91,20 @@ export function SuggestionDialog({
         onSubmit={handleSubmit((input) => create.mutate(input, { onSuccess: onSent }))}
         className="flex flex-col gap-6"
       >
-        {kind === 'GROUP' ? (
-          <Field
-            htmlFor="suggestion-category"
-            label={t('category')}
-            error={fieldError('category_id')}
-          >
-            <Select
-              aria-label={t('category')}
-              placeholder={t('choose')}
-              options={catalog.map(({ id, name }) => ({ value: id, label: name }))}
-              value={watch('category_id') || null}
-              onChange={(id) =>
-                setValue('category_id', id, { shouldValidate: formState.isSubmitted })
-              }
-            />
-          </Field>
-        ) : null}
+        <Field
+          htmlFor="suggestion-category"
+          label={parentLabel}
+          hint={kind === 'CATEGORY' ? t('nearest_category_hint') : undefined}
+          error={fieldError(parent)}
+        >
+          <Select
+            aria-label={parentLabel}
+            placeholder={t('choose')}
+            options={catalog.map(({ id, name }) => ({ value: id, label: name }))}
+            value={watch(parent) || null}
+            onChange={(id) => setValue(parent, id, { shouldValidate: formState.isSubmitted })}
+          />
+        </Field>
         <Input
           {...register('name')}
           data-autofocus

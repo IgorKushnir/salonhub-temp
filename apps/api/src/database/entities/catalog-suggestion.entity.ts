@@ -18,6 +18,7 @@ import { User } from './user.entity';
 @CheckIn('catalog_suggestions', 'kind', CATALOG_SUGGESTION_KINDS)
 @CheckIn('catalog_suggestions', 'status', CATALOG_SUGGESTION_STATUSES)
 @Check('ck_catalog_suggestions_parent', `("kind" = 'GROUP') = ("category_id" IS NOT NULL)`)
+@Check('ck_catalog_suggestions_nearest', `"nearest_category_id" IS NULL OR "kind" = 'CATEGORY'`)
 @Check(
   'ck_catalog_suggestions_answer',
   `CASE "status"
@@ -38,6 +39,12 @@ export class CatalogSuggestion {
   /** The category a suggested group should belong to. */
   @Column({ type: 'uuid', nullable: true }) category_id!: string | null;
   @BelongsTo(() => Category, 'category_id', 'RESTRICT') category?: Category | null;
+  /**
+   * The existing category closest to a suggested one; its group `other` is used until the answer.
+   * Suggestions sent before this was asked have none.
+   */
+  @Column({ type: 'uuid', nullable: true }) nearest_category_id!: string | null;
+  @BelongsTo(() => Category, 'nearest_category_id', 'RESTRICT') nearest_category?: Category | null;
   @Column({ type: 'text' }) name!: string;
   @Column({ type: 'text', nullable: true }) comment!: string | null;
   @Column({ type: 'text', default: 'PENDING' }) status!: CatalogSuggestionStatus;

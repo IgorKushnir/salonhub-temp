@@ -41,11 +41,12 @@ describe('access to the staff, the procedures, the suggestions, the clients and 
   ];
   let business_id: string;
   let group_id: string;
+  let nearest_category_id: string;
   let visitors: Record<string, Person>;
   beforeAll(async () => {
     const { user, business } = await owner();
     business_id = business.id;
-    group_id = (await make.group()).id;
+    ({ id: group_id, category_id: nearest_category_id } = await make.group());
     visitors = {
       owner: user,
       manager: await staff(business_id, 'MANAGER'),
@@ -77,7 +78,7 @@ describe('access to the staff, the procedures, the suggestions, the clients and 
       const values = body && {
         ...body,
         ...(path === '/procedures' && { group_id }),
-        ...(path === '/catalog-suggestions' && { name: `Zoo ${name}` }),
+        ...(path === '/catalog-suggestions' && { name: `Zoo ${name}`, nearest_category_id }),
       };
       return { url, values };
     };

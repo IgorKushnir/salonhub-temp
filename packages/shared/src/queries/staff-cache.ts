@@ -22,6 +22,8 @@ export function useStaffCache<T extends { id: string }>(
     if (kind === 'procedures') {
       const queryKey = queryKeys.business(business_id);
       void queryClient.invalidateQueries({ queryKey, exact: true });
+      // Waiting suggestions are offered as groups, and a procedure may just have seen an answer.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.catalogSuggestions(business_id) });
     }
   };
   return {

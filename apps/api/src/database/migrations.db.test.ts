@@ -547,6 +547,46 @@ describe('migrations', () => {
     await db.query(`TRUNCATE moderation_events, businesses, users, cities, categories CASCADE`);
   });
 
+  it('keeps suggestions and procedures when the link between them comes and goes', async () => {
+    const names = Object.keys(migrations);
+    const last = names.length - names.indexOf('ProcedureSuggestions1798318800000');
+    const undo = async () => {
+      for (let i = 0; i < last; i++) await db.undoLastMigration();
+    };
+    const make = factories(() => db);
+    const business = await make.business();
+    const { id: group_id, category_id } = await make.group();
+    await undo();
+    await db.query(
+      `INSERT INTO catalog_suggestions (business_id, kind, category_id, name)
+       VALUES ($1, 'GROUP', $2, 'Лазер'), ($1, 'CATEGORY', NULL, 'Тату')`,
+      [business.id, category_id],
+    );
+    await db.query(
+      `INSERT INTO procedures (business_id, group_id, name, duration_min, price_type, status)
+       VALUES ($1, $2, 'Покриття', 60, 'FREE', 'ACTIVE')`,
+      [business.id, group_id],
+    );
+    const read = async () => [
+      await db.query('SELECT id, kind, category_id, name FROM catalog_suggestions ORDER BY name'),
+      await db.query('SELECT id, group_id, name, status FROM procedures'),
+    ];
+    const before = await read();
+    await db.runMigrations();
+    expect(await read()).toEqual(before);
+    await db.query(
+      `UPDATE procedures SET suggestion_id = (SELECT id FROM catalog_suggestions LIMIT 1)`,
+    );
+    await undo();
+    expect(await read()).toEqual(before);
+    await db.runMigrations();
+    expect(await read()).toEqual(before);
+    expect(await db.query('SELECT suggestion_id FROM procedures')).toEqual([
+      { suggestion_id: null },
+    ]);
+    await db.query(`TRUNCATE businesses, users, categories CASCADE`);
+  });
+
   it('matches the entities', async () => {
     const { upQueries } = await db.driver.createSchemaBuilder().log();
     expect(upQueries.map((query) => query.query)).toEqual([]);

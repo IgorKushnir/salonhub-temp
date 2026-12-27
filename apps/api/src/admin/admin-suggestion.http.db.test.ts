@@ -5,7 +5,14 @@ import {
   type Paginated,
 } from '@salonhub/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Business, CatalogSuggestion, Category, ProcedureGroup } from '../database/entities';
+import {
+  Appointment,
+  Business,
+  CatalogSuggestion,
+  Category,
+  Procedure,
+  ProcedureGroup,
+} from '../database/entities';
 import { otherGroup } from '../database/seed-data';
 import { uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
@@ -39,11 +46,13 @@ const catalog = async () => (await api.send('get', '/catalog?locale=en')).body a
 async function suggested(kind: 'GROUP' | 'CATEGORY' = 'GROUP', values: object = {}) {
   const { user, business, url } = await owner();
   const { category_id } = business;
-  await api.db.manager.insert(ProcedureGroup, { ...otherGroup, category_id });
+  const { id: other_id } = await api.db.manager.save(
+    api.db.manager.create(ProcedureGroup, { ...otherGroup, category_id }),
+  );
   const response = await user.post(`${url}/catalog-suggestions`, {
     kind,
     name: uniqueSlug('Лазер'),
-    ...(kind === 'GROUP' && { category_id }),
+    [kind === 'GROUP' ? 'category_id' : 'nearest_category_id']: category_id,
     ...values,
   });
   expect(response.status).toBe(201);
@@ -52,7 +61,19 @@ async function suggested(kind: 'GROUP' | 'CATEGORY' = 'GROUP', values: object = 
     const list = (await user.get(`${url}/catalog-suggestions`)).body as SuggestionView[];
     return list.find((item) => item.id === id);
   };
-  return { user, business, url, category_id, id, view };
+  /** Saves a procedure that waits for the suggestion. */
+  const wait = async (changes: object = {}) => {
+    const response = await user.post(`${url}/procedures`, {
+      suggestion_id: id,
+      name: 'Laser',
+      duration_min: 30,
+      price_type: 'FREE',
+      ...changes,
+    });
+    expect(response.status).toBe(201);
+    return (response.body as { id: string }).id;
+  };
+  return { user, business, url, category_id, other_id, id, view, wait };
 }
 
 async function waiting(user: Person, ids: string[]) {
@@ -99,11 +120,23 @@ describe('GET /admin/catalog-suggestions', () => {
       name: expect.any(String) as string,
       comment: 'New',
       category: { id: category_id, name: { en: 'Name', ua: 'Назва' } },
+      nearest_category: null,
       created_at: expect.any(String) as string,
       business: { name: business.name },
     });
     const text = JSON.stringify(item);
     for (const secret of [boss.id, boss.email, business.id]) expect(text).not.toContain(secret);
+  });
+
+  it('names the closest category of a suggested one, when there is one', async () => {
+    const user = await admin();
+    const [asked, older] = [await suggested('CATEGORY'), await suggested('CATEGORY')];
+    await api.db.manager.update(CatalogSuggestion, older.id, { nearest_category_id: null });
+    expect(await waiting(user, [asked.id, older.id])).toMatchObject([
+      { category: null, nearest_category: { id: asked.category_id } },
+      { category: null, nearest_category: null },
+    ]);
+    expect((await decide(user, older.id, add())).status).toBe(204);
   });
 
   it('is closed to a business owner, like the answer', async () => {
@@ -270,6 +303,134 @@ describe('rejecting a suggestion', () => {
     const answered = await view();
     expect(answered).toMatchObject({ status: 'REJECTED', reason, result: null });
     expect(JSON.stringify(answered)).not.toContain(user.id);
+  });
+});
+
+describe('procedures that wait for the answer', () => {
+  const placed = async (id: string) => {
+    const { group_id, suggestion_id } = await api.db.manager.findOneByOrFail(Procedure, { id });
+    return { group_id, suggestion_id };
+  };
+
+  it('move to an added group, whatever their status, and no others do', async () => {
+    const user = await admin();
+    const { id, business, other_id, wait, url, user: boss, view } = await suggested();
+    const waits = [await wait(), await wait(), await wait()];
+    await boss.patch(`${url}/procedures/${waits[1]}`, { status: 'INACTIVE' });
+    const hidden = { status: 'INACTIVE' as const, deleted_at: new Date() };
+    await api.db.manager.update(Procedure, waits[2]!, hidden);
+    const unrelated = await make.procedure(business.id, { group_id: other_id });
+    expect((await decide(user, id, add())).status).toBe(204);
+    const group_id = (await view())!.result!.group!.id;
+    for (const procedure of waits) {
+      expect(await placed(procedure)).toEqual({ group_id, suggestion_id: null });
+    }
+    expect((await placed(unrelated.id)).group_id).toBe(other_id);
+    const { body } = await boss.get(`${url}/procedures/${waits[0]}`);
+    expect(body).toMatchObject({ status: 'ACTIVE', group: { id: group_id }, suggestion: null });
+  });
+
+  it('move to an existing group of another category', async () => {
+    const user = await admin();
+    const { id, wait, url, user: boss } = await suggested();
+    const procedure = await wait();
+    const group = await make.group();
+    await decide(user, id, { action: 'USE_EXISTING', target_id: group.id });
+    expect((await boss.get(`${url}/procedures/${procedure}`)).body).toMatchObject({
+      group: { id: group.id },
+      category: { id: group.category_id },
+    });
+  });
+
+  it('move to the group "other" of a category, added or existing', async () => {
+    const user = await admin();
+    const [added, existing] = [await suggested('CATEGORY'), await suggested('CATEGORY')];
+    const [first, second] = [await added.wait(), await existing.wait()];
+    await decide(user, added.id, add());
+    const category = (await added.view())!.result!.category;
+    const [other] = await groupsOf(category.id);
+    expect(await placed(first)).toEqual({ group_id: other!.id, suggestion_id: null });
+
+    await decide(user, existing.id, { action: 'USE_EXISTING', target_id: category.id });
+    expect(await placed(second)).toEqual({ group_id: other!.id, suggestion_id: null });
+  });
+
+  it('stay when the category of the answer has no group "other"', async () => {
+    const user = await admin();
+    const { id, other_id, wait } = await suggested('CATEGORY');
+    const procedure = await wait();
+    const target_id = (await make.category()).id;
+    const response = await decide(user, id, { action: 'USE_EXISTING', target_id });
+    expect(answer(response)).toEqual([422, 'RESULT_NOT_AVAILABLE']);
+    expect((await stored(id)).status).toBe('PENDING');
+    expect(await placed(procedure)).toEqual({ group_id: other_id, suggestion_id: id });
+  });
+
+  it('stay when the answer is refused', async () => {
+    const user = await admin();
+    const { id, other_id, wait } = await suggested();
+    const procedure = await wait();
+    expect(answer(await decide(user, id, add('other')))).toEqual([409, 'SLUG_TAKEN']);
+    expect(await placed(procedure)).toEqual({ group_id: other_id, suggestion_id: id });
+  });
+
+  it('stay active in "other" after a rejection, with the reason', async () => {
+    const user = await admin();
+    const { id, other_id, wait, url, user: boss } = await suggested();
+    const procedure = await wait();
+    await decide(user, id, { action: 'REJECT', reason: 'Too rare' });
+    expect((await boss.get(`${url}/procedures/${procedure}`)).body).toMatchObject({
+      status: 'ACTIVE',
+      group_id: other_id,
+      suggestion: { id, status: 'REJECTED', reason: 'Too rare' },
+    });
+  });
+
+  it('are found by the name of the new group, and visits stay as they were', async () => {
+    const user = await admin();
+    const { id, business, wait } = await suggested();
+    const procedure = await api.db.manager.findOneByOrFail(Procedure, { id: await wait() });
+    const visit = await make.appointment(
+      {
+        business: await api.db.manager.findOneByOrFail(Business, { id: business.id }),
+        employee: await make.employee(business.id),
+        procedure,
+        client: await make.client(business.id),
+      },
+      new Date(Date.now() + 86_400_000).toISOString(),
+    );
+    const row = () => api.db.manager.findOneByOrFail(Appointment, { id: visit.id });
+    const before = await row();
+    const finds = async () =>
+      (
+        (await api.db.query(
+          `SELECT 1 FROM business_search
+           WHERE business_id = $1 AND words @@ CAST('''japanese'':*' AS tsquery)`,
+          [business.id],
+        )) as unknown[]
+      ).length > 0;
+    expect(await finds()).toBe(false);
+    await decide(user, id, add());
+    expect(await finds()).toBe(true);
+    expect(await row()).toEqual(before);
+  });
+
+  it('are moved also when they are saved at the same moment', async () => {
+    const user = await admin();
+    for (let round = 0; round < 5; round++) {
+      const { id, other_id, business, url, user: boss, view } = await suggested();
+      const existing = await make.procedure(business.id, { group_id: other_id });
+      const body = { suggestion_id: id, name: 'New', duration_min: 30, price_type: 'FREE' };
+      const [created, updated, decided] = await Promise.all([
+        boss.post(`${url}/procedures`, body),
+        boss.patch(`${url}/procedures/${existing.id}`, { suggestion_id: id }),
+        decide(user, id, add()),
+      ]);
+      expect([created.status, updated.status, decided.status]).toEqual([201, 200, 204]);
+      const expected = { group_id: (await view())!.result!.group!.id, suggestion_id: null };
+      expect(await placed((created.body as { id: string }).id)).toEqual(expected);
+      expect(await placed(existing.id)).toEqual(expected);
+    }
   });
 });
 

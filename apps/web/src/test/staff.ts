@@ -1,4 +1,9 @@
-import type { CatalogTree, StaffEmployee, StaffProcedure } from '@salonhub/shared';
+import type {
+  CatalogSuggestion,
+  CatalogTree,
+  StaffEmployee,
+  StaffProcedure,
+} from '@salonhub/shared';
 import { answers, business, category_id } from './business';
 import { user } from './render';
 
@@ -38,6 +43,7 @@ export const french: StaffProcedure = {
   category: { id: category_id, name: { en: 'Nail services', ua: 'Нігті' } },
   group: { id: groups.manicure, name: { en: 'Manicure', ua: 'Манікюр' } },
   employee_ids: [],
+  suggestion: null,
 };
 export const haircut: StaffProcedure = {
   ...french,
@@ -51,6 +57,38 @@ export const haircut: StaffProcedure = {
   category: { id: hair_id, name: { en: 'Hair', ua: 'Волосся' } },
   group: { id: groups.haircuts, name: { en: 'Haircuts', ua: 'Стрижки' } },
 };
+
+/** Suggestions that wait: a group for nails, and a category closest to hair. */
+export const laser: CatalogSuggestion = {
+  id: id(31),
+  kind: 'GROUP',
+  category: french.category,
+  nearest_category: null,
+  name: 'Японський манікюр',
+  comment: null,
+  status: 'PENDING',
+  reason: null,
+  result: null,
+  created_at: '2026-01-01T00:00:00.000Z',
+};
+export const tattoo: CatalogSuggestion = {
+  ...laser,
+  id: id(32),
+  kind: 'CATEGORY',
+  category: null,
+  nearest_category: haircut.category,
+  name: 'Tattoo',
+};
+/** A procedure in "Other" that is linked to the suggestion of a group. */
+export const linked = (
+  status: 'PENDING' | 'REJECTED' = 'PENDING',
+  reason: string | null = null,
+): StaffProcedure => ({
+  ...french,
+  group_id: groups.nails_other,
+  group: { id: groups.nails_other, name: { en: 'Other', ua: 'Інше' } },
+  suggestion: { id: laser.id, kind: 'GROUP', name: laser.name, status, reason },
+});
 
 export const week = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: '10:00', end: '18:00' }));
 export const anna: StaffEmployee = {

@@ -16,3 +16,4 @@ export * from './1798304400000-AdminPanel';
 export * from './1798308000000-PublicMarketplace';
 export * from './1798311600000-OnlineBooking';
 export * from './1798315200000-UkrainianByDefault';
+export * from './1798318800000-ProcedureSuggestions';
