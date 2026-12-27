@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, answers, business, category_id } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { BusinessInfo } from './BusinessInfo';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -40,7 +41,7 @@ describe('BusinessInfo', () => {
     api.patch.mockResolvedValue({ ...full, name: 'New name' });
     await type('Business name', 'New name');
     await save();
-    expect(await screen.findByRole('status')).toHaveTextContent('Changes saved');
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
     expect(api.patch).toHaveBeenCalledWith(`/businesses/${business.id}`, {
       type: 'SALON',
       name: 'New name',
@@ -63,7 +64,7 @@ describe('BusinessInfo', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Solo master' }));
     expect(screen.getByText(hint)).toBeVisible();
     await save();
-    expect(await screen.findByRole('status')).toBeVisible();
+    expect(await findToast('success')).toBeVisible();
     expect(api.patch.mock.calls[0]![1]).toMatchObject({ type: 'MASTER' });
     expect(screen.getByRole('radio', { name: 'Solo master' })).toBeChecked();
   });
@@ -146,7 +147,9 @@ describe('BusinessInfo', () => {
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await type('Business name', 'New name');
     await save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Business name')).toHaveValue('New name');
   });
 
@@ -157,6 +160,7 @@ describe('BusinessInfo', () => {
     await save();
     expect(await screen.findByRole('alert')).toHaveTextContent('already taken');
     expect(screen.getByLabelText('Web address')).toBeInvalid();
+    expect(toasts('error')).toEqual([]);
   });
 
   it('keeps a category that is no longer offered', async () => {
@@ -182,7 +186,7 @@ describe('changes of an approved business', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('clients will not find');
     expect(api.patch).not.toHaveBeenCalled();
     await press('Save and send');
-    expect(await screen.findByRole('status')).toHaveTextContent('is waiting for approval');
+    expect(await findToast('success')).toHaveTextContent('is waiting for approval');
     expect(api.patch.mock.calls[0]![1]).toMatchObject({ description: 'New text' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -203,7 +207,7 @@ describe('changes of an approved business', () => {
     api.patch.mockResolvedValue(approved);
     await type('Website', 'https://anna.example');
     await save();
-    expect(await screen.findByRole('status')).toHaveTextContent(/^Changes saved$/);
+    expect(await findToast('success')).toHaveTextContent(/^Changes saved$/);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -214,7 +218,9 @@ describe('changes of an approved business', () => {
     await save();
     await screen.findByRole('dialog');
     await press('Save and send');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Business name')).toHaveValue('New name');
   });

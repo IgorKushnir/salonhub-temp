@@ -1,13 +1,11 @@
 'use client';
 
 import type { BookingOptions, CreateGuestAppointmentInput } from '@salonhub/shared';
-import { ApiError } from '@salonhub/shared/api';
-import { Button, Notice, Typography } from '@salonhub/shared/components';
+import { Button, Typography } from '@salonhub/shared/components';
 import { useMeQuery } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { LoadFailed } from '@/components/LoadFailed';
 import { getPathname, Link } from '@/i18n/navigation';
-import { useErrorMessage } from '@/lib/form-errors';
 import { fullName } from '@/lib/person-name';
 import { useSignedIn } from '@/lib/session';
 import { GuestBooking, type GuestData } from './GuestBooking';
@@ -43,8 +41,6 @@ export function ContactStep(props: ContactStepProps) {
   const { options, by_account, onBack } = props;
   const t = useTranslations('booking');
   const signed_in = useSignedIn();
-  const is_session_over = by_account.error instanceof ApiError && by_account.error.isUnauthorized;
-  const errorMessage = useErrorMessage();
 
   return (
     <section className="flex flex-col gap-6">
@@ -56,13 +52,11 @@ export function ContactStep(props: ContactStepProps) {
       </div>
       {signed_in ? (
         <SignedIn
-          error={errorMessage(by_account.error)}
           is_pending={by_account.is_pending}
           onConfirm={by_account.send}
         />
       ) : signed_in === false ? (
         <>
-          <Notice tone="error">{is_session_over ? t('session_over') : undefined}</Notice>
           <SignInLinks options={options} address={props.address} />
           {options.guest_booking ? <GuestBooking {...props} /> : null}
         </>
@@ -72,11 +66,9 @@ export function ContactStep(props: ContactStepProps) {
 }
 
 function SignedIn({
-  error,
   is_pending,
   onConfirm,
 }: {
-  error: string | undefined;
   is_pending: boolean;
   onConfirm: () => void;
 }) {
@@ -99,7 +91,6 @@ function SignedIn({
         {phone ? <p className="m-0">{phone}</p> : null}
         {email ? <p className="m-0 break-words">{email}</p> : null}
       </div>
-      <Notice tone="error">{error}</Notice>
       <Button size="l" full disabled={is_pending} onClick={onConfirm}>
         {t('confirm')}
       </Button>

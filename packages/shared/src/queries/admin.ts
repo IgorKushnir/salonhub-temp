@@ -23,7 +23,9 @@ import {
 import type { User } from '../schemas/identity';
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
+import { INVITE_NOT_VALID } from './invite';
 import { queryKeys } from './keys';
+import type { ToastMeta } from './toast';
 import { PAGES } from './pages';
 
 /** Takes one item out of a loaded list at once, so that it is not shown while the list reloads. */
@@ -75,6 +77,12 @@ export function useDecideBusinessMutation(id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      success: (_, decision) =>
+        (decision as ReviewDecisionInput).action === 'APPROVE'
+          ? 'business_approved'
+          : 'business_rejected',
+    },
     mutationFn: (decision: ReviewDecisionInput) =>
       api.post<AdminBusinessDetails>(`/admin/businesses/${id}/decision`, decision),
     onSuccess: (details) => {
@@ -104,11 +112,14 @@ export function useAdminSuggestionsQuery() {
   });
 }
 
-export function useDecideSuggestionMutation() {
+export function useDecideSuggestionMutation({
+  successMessage,
+}: Pick<ToastMeta, 'successMessage'> = {}) {
   const api = useApi();
   const queryClient = useQueryClient();
   const reloadCatalog = () => void queryClient.invalidateQueries({ queryKey: queryKeys.catalogs });
   return useMutation({
+    meta: { successMessage, fieldCodes: ['SLUG_TAKEN'] },
     mutationFn: ({ id, decision }: { id: string; decision: SuggestionDecisionInput }) =>
       api.post<void>(`/admin/catalog-suggestions/${id}/decision`, decision),
     onSuccess: (_, { id }) => {
@@ -135,6 +146,7 @@ export function useRemoveAdminMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'admin_removed' },
     mutationFn: (id: string) => api.delete<void>(`/admin/admins/${id}`),
     onSuccess: (_, id) =>
       queryClient.setQueryData<Admin[]>(queryKeys.admins, (admins) =>
@@ -161,6 +173,7 @@ export function useCreateAdminInviteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'admin_invite_created' },
     mutationFn: (input: CreateAdminInviteInput) =>
       api.post<CreatedAdminInvite>('/admin/invites', input),
     onSuccess: (created) =>
@@ -182,6 +195,7 @@ export function useRevokeAdminInviteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'admin_invite_revoked' },
     mutationFn: (id: string) => api.delete<void>(`/admin/invites/${id}`),
     onSuccess: (_, id) =>
       queryClient.setQueryData<AdminInvite[]>(queryKeys.adminInvites, (invites) =>
@@ -208,6 +222,7 @@ export function useAcceptAdminInviteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'admin_joined', ...INVITE_NOT_VALID },
     mutationFn: (token: string) => api.post<void>('/admin-invites/accept', { token }),
     onSuccess: () => {
       // At once, because the panel opens next and asks for the right.

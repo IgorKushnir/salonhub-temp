@@ -11,6 +11,7 @@ import {
   Modal,
   Notice,
   PasswordInput,
+  useToast,
 } from '@salonhub/shared/components';
 import { useProviderLoginMutation } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
@@ -26,17 +27,17 @@ export function ProviderSignIn() {
   const tValidation = useTranslations('validation');
   const locale = useLocale();
   const errorMessage = useErrorMessage();
+  const toast = useToast();
+  const [googleFailed, setGoogleFailed] = useState(false);
   const signIn = useProviderLoginMutation();
   /** The request that waits for the password; the provider's window is not opened again. */
   const [pending, setPending] = useState<ProviderLoginInput | null>(null);
   const [password, setPassword] = useState('');
   const [passwordMissing, setPasswordMissing] = useState(false);
-  const [providerFailed, setProviderFailed] = useState(false);
 
   if (!providers.google && !providers.apple) return null;
 
   const send = (input: ProviderLoginInput) => {
-    setProviderFailed(false);
     signIn.mutate(input, {
       onSuccess: ({ tokens }) => storeTokens(tokens),
       onError: (error) => {
@@ -55,14 +56,10 @@ export function ProviderSignIn() {
     setPasswordMissing(!password);
     if (pending && password) send({ ...pending, password });
   };
-  const onError = () => setProviderFailed(true);
-  const linkRequired =
-    signIn.error instanceof ApiError && signIn.error.code === 'ACCOUNT_LINK_REQUIRED';
-  const message = providerFailed
-    ? errorMessage(new Error())
-    : linkRequired
-      ? undefined
-      : errorMessage(signIn.error);
+  // No request was sent in either case. Google reports only that its script did not load, on
+  // opening the page, so that stays in the page. Apple reports a failed click.
+  const onGoogleError = () => setGoogleFailed(true);
+  const onAppleError = () => toast.error(errorMessage(new Error())!);
 
   return (
     <section aria-label={t('title')} className="flex flex-col items-center gap-4">
@@ -73,7 +70,7 @@ export function ProviderSignIn() {
             clientId={providers.google}
             locale={htmlLang[locale]}
             onToken={(id_token) => send({ provider: 'GOOGLE', id_token, locale })}
-            onError={onError}
+            onError={onGoogleError}
           />
         ) : null}
         {providers.apple ? (
@@ -82,11 +79,11 @@ export function ProviderSignIn() {
             label={t('apple')}
             disabled={signIn.isPending}
             onToken={(id_token, name) => send({ provider: 'APPLE', id_token, locale, ...name })}
-            onError={onError}
+            onError={onAppleError}
           />
         ) : null}
       </div>
-      {pending ? null : <Notice tone="error">{message}</Notice>}
+      <Notice tone="error">{googleFailed ? errorMessage(new Error()) : undefined}</Notice>
       <Modal
         open={pending !== null}
         onClose={close}
@@ -105,7 +102,6 @@ export function ProviderSignIn() {
             onChange={(event) => setPassword(event.target.value)}
             error={passwordMissing ? tValidation('password_required') : undefined}
           />
-          <Notice tone="error">{message}</Notice>
           <Button type="submit" size="l" full disabled={signIn.isPending}>
             {t('link_submit')}
           </Button>

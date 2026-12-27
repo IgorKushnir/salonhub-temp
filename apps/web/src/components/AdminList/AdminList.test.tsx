@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer } from '@/test/business';
 import { renderApp, user } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { AdminList } from './AdminList';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -79,7 +80,9 @@ describe('AdminList', () => {
     api.delete.mockRejectedValue(new ApiError('x', { status: 403, code: 'FORBIDDEN' }));
     await userEvent.click(within(row('Petro')).getByRole('button', { name: 'Remove' }));
     await confirm('Remove');
-    expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission');
+    expect(await findToast('error')).toHaveTextContent('You do not have permission');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Petro')).toBeVisible();
   });

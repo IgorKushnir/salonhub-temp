@@ -1,13 +1,12 @@
 'use client';
 
 import type { Admin } from '@salonhub/shared';
-import { Badge, Button, ConfirmModal, Notice } from '@salonhub/shared/components';
+import { Badge, Button, ConfirmModal } from '@salonhub/shared/components';
 import { useMeQuery } from '@salonhub/shared/queries';
 import { useAdminsQuery, useRemoveAdminMutation } from '@salonhub/shared/queries/admin';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { LoadFailed } from '@/components/LoadFailed';
-import { useErrorMessage } from '@/lib/form-errors';
 import { fullName } from '@/lib/person-name';
 import { AdminInvites } from './AdminInvites';
 
@@ -27,7 +26,6 @@ function Admins() {
   const me = useMeQuery();
   const admins = useAdminsQuery();
   const remove = useRemoveAdminMutation();
-  const errorMessage = useErrorMessage();
   const [removing, setRemoving] = useState<Admin | null>(null);
 
   if (!admins.data) {
@@ -55,7 +53,6 @@ function Admins() {
           </li>
         ))}
       </ul>
-      <Notice tone="error">{errorMessage(remove.error)}</Notice>
       <ConfirmModal
         open={removing !== null}
         onClose={() => setRemoving(null)}

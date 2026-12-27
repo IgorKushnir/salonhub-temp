@@ -19,6 +19,7 @@ import type {
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import type { ErrorToastOptions, ToastMeta } from './toast';
 import { PAGES } from './pages';
 import { FRESH } from './staff-cache';
 
@@ -104,9 +105,14 @@ export function visitsChanged(queryClient: QueryClient, business_id: string) {
  * Loads everything again also after a refusal: it usually means that somebody else has changed the
  * visit or taken the time.
  */
-function useVisitMutation<T>(business_id: string, save: (input: T) => Promise<StaffAppointment>) {
+function useVisitMutation<T>(
+  business_id: string,
+  save: (input: T) => Promise<StaffAppointment>,
+  meta: ToastMeta,
+) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta,
     mutationFn: save,
     onSuccess: (saved) =>
       void queryClient.setQueryData(queryKeys.appointment(business_id, saved.id), saved),
@@ -122,20 +128,29 @@ function useVisitMutation<T>(business_id: string, save: (input: T) => Promise<St
 
 export function useCreateAppointmentMutation(business_id: string) {
   const api = useApi();
-  return useVisitMutation(business_id, (input: CreateManualAppointmentInput) =>
-    api.post<StaffAppointment>(`/businesses/${business_id}/appointments`, input),
+  return useVisitMutation(
+    business_id,
+    (input: CreateManualAppointmentInput) =>
+      api.post<StaffAppointment>(`/businesses/${business_id}/appointments`, input),
+    { success: 'visit_created' },
   );
 }
 
 export function useUpdateAppointmentMutation(business_id: string, id: string) {
   const api = useApi();
-  return useVisitMutation(business_id, (input: UpdateAppointmentInput) =>
-    api.patch<StaffAppointment>(`/businesses/${business_id}/appointments/${id}`, input),
+  return useVisitMutation(
+    business_id,
+    (input: UpdateAppointmentInput) =>
+      api.patch<StaffAppointment>(`/businesses/${business_id}/appointments/${id}`, input),
+    { success: 'visit_saved' },
   );
 }
 
 /** For any visit of a list, so it takes the id with the status. */
-export function useUpdateAppointmentStatusMutation(business_id: string) {
+export function useUpdateAppointmentStatusMutation(
+  business_id: string,
+  options?: ErrorToastOptions,
+) {
   const api = useApi();
   return useVisitMutation(
     business_id,
@@ -143,5 +158,13 @@ export function useUpdateAppointmentStatusMutation(business_id: string) {
       api.patch<StaffAppointment>(`/businesses/${business_id}/appointments/${id}/status`, {
         status,
       }),
+    {
+      success: (_, variables) => {
+        const { status } = variables as { status: AppointmentStatus };
+        if (status === 'CANCELLED') return 'visit_cancelled';
+        return status === 'NO_SHOW' ? 'visit_no_show' : 'visit_completed';
+      },
+      ...options,
+    },
   );
 }

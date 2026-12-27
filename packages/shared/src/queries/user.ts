@@ -11,7 +11,11 @@ export function useMeQuery() {
 }
 
 /** Creates an account and signs in. */
-export const useRegisterMutation = () => useSignInMutation<RegisterUserInput>('/users');
+export const useRegisterMutation = () =>
+  useSignInMutation<RegisterUserInput>('/users', {
+    success: 'registered',
+    fieldCodes: ['EMAIL_TAKEN', 'PHONE_TAKEN'],
+  });
 
 export function useUpdateMeMutation() {
   const api = useApi();
@@ -24,5 +28,8 @@ export function useUpdateMeMutation() {
 
 export function useDeleteMeMutation() {
   const api = useApi();
-  return useMutation({ mutationFn: () => api.delete<void>('/users/me') });
+  return useMutation({
+    meta: { success: 'account_deleted' },
+    mutationFn: () => api.delete<void>('/users/me'),
+  });
 }

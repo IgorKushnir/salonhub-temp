@@ -3,6 +3,7 @@ import { queryKeys, useApi } from '@salonhub/shared/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InviteJoin } from '@/components/InviteJoin';
 import { apiClient, clearTokens, storeTokens } from '@/lib/api';
@@ -17,12 +18,20 @@ function Probe() {
   return <p>{typeof api.get}</p>;
 }
 
+const Intl = ({ children }: { children: ReactNode }) => (
+  <NextIntlClientProvider locale="en" messages={en}>
+    {children}
+  </NextIntlClientProvider>
+);
+
 describe('Providers', () => {
   it('provides the query client and api client', () => {
     render(
-      <Providers>
-        <Probe />
-      </Providers>,
+      <Intl>
+        <Providers>
+          <Probe />
+        </Providers>
+      </Intl>,
     );
     expect(screen.getByText('function')).toBeInTheDocument();
   });
@@ -35,9 +44,11 @@ describe('Providers', () => {
       return null;
     }
     render(
-      <Providers>
-        <Capture />
-      </Providers>,
+      <Intl>
+        <Providers>
+          <Capture />
+        </Providers>
+      </Intl>,
     );
     queryClient!.setQueryData(queryKeys.me, user);
     act(() => clearTokens());

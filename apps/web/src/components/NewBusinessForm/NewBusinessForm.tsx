@@ -19,7 +19,6 @@ import { useRouter } from '@/i18n/navigation';
 import {
   isSlugTaken,
   TAKEN,
-  useErrorMessage,
   useFieldError,
   useFocusFirstError,
 } from '@/lib/form-errors';
@@ -38,7 +37,6 @@ function Form() {
   const tFields = useTranslations('fields');
   const router = useRouter();
   const create = useCreateBusinessMutation();
-  const errorMessage = useErrorMessage();
   const { handleSubmit, watch, setValue, setError, register, formState } = useForm<
     CreateBusinessInput,
     unknown,
@@ -103,9 +101,6 @@ function Form() {
         onChange={(id) => setValue('category_id', id, update)}
         error={fieldError('category_id')}
       />
-      <Notice tone="error">
-        {isSlugTaken(create.error) ? undefined : errorMessage(create.error)}
-      </Notice>
       <Button type="submit" size="l" full disabled={create.isPending}>
         {t('submit')}
       </Button>

@@ -30,6 +30,7 @@ export function useCreateProcedureMutation(business_id: string) {
   const api = useApi();
   const cache = useStaffCache<StaffProcedure>('procedures', business_id);
   return useMutation({
+    meta: { success: 'procedure_created' },
     mutationFn: (input: CreateProcedureInput) =>
       api.post<StaffProcedure>(`/businesses/${business_id}/procedures`, input),
     onSuccess: cache.created,
@@ -50,6 +51,7 @@ export function useDeleteProcedureMutation(business_id: string, id: string) {
   const api = useApi();
   const cache = useStaffCache<StaffProcedure>('procedures', business_id);
   return useMutation({
+    meta: { success: 'procedure_deleted' },
     mutationFn: () => api.delete<void>(`/businesses/${business_id}/procedures/${id}`),
     onSuccess: () => cache.deleted(id),
   });

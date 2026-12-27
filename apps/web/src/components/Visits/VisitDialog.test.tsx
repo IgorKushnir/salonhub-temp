@@ -6,6 +6,7 @@ import { VisitList } from '@/components/VisitList';
 import { storeTokens } from '@/lib/api';
 import { answer, business, workingHour } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { anna, olha } from '@/test/staff';
 import {
   client,
@@ -105,7 +106,7 @@ describe('a new visit', () => {
       starts_at: '2026-01-09T10:00:00.000Z',
       comment: 'First time',
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('The visit is recorded');
+    expect(await findToast('success')).toHaveTextContent('The visit is recorded');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(paramsOf(api.get, 'appointments')).toHaveLength(2);
     // Fills in the whole form, which takes long on a busy computer.
@@ -367,7 +368,7 @@ describe('an opened visit', () => {
     expect(api.patch).toHaveBeenCalledExactlyOnceWith(`${url}/appointments/${visit.id}`, {
       starts_at: '2026-01-09T13:00:00.000Z',
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('The visit is saved');
+    expect(await findToast('success')).toHaveTextContent('The visit is saved');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -450,7 +451,7 @@ describe('an opened visit', () => {
     expect(api.patch).toHaveBeenCalledWith(`${url}/appointments/${started.id}/status`, {
       status: 'NO_SHOW',
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('marked as a no-show');
+    expect(await findToast('success')).toHaveTextContent('marked as a no-show');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -498,12 +499,15 @@ describe('an opened visit', () => {
     const { api } = await edit(started);
     api.patch.mockRejectedValueOnce(new ApiError('Network Error'));
     await press('Complete');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     api.patch.mockResolvedValue(started);
     await userEvent.type(screen.getByRole('textbox', { name: /^Comment/ }), '!');
     await press('Save');
     expect(await screen.findByText('The visit is saved')).toBeVisible();
-    expect(screen.queryByText(/Something went wrong/)).not.toBeInTheDocument();
+    // Only the earlier toast, which has not run out yet.
+    expect(toasts('error')).toHaveLength(1);
   });
 
   it('shows an employee the client without a search', async () => {

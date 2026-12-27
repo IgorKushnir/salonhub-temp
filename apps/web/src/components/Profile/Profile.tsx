@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { RequireSignIn } from '@/components/RequireSignIn';
 import { clearTokens } from '@/lib/api';
-import { useErrorMessage } from '@/lib/form-errors';
 import { ProfileForm } from './ProfileForm';
 
 export function Profile() {
@@ -28,7 +27,6 @@ function Account({ onLeave }: { onLeave: () => void }) {
   const me = useMeQuery();
   const logout = useLogoutMutation();
   const remove = useDeleteMeMutation();
-  const errorMessage = useErrorMessage();
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -57,7 +55,6 @@ function Account({ onLeave }: { onLeave: () => void }) {
         <Button size="l" full variant="destructive-outline" onClick={() => setConfirming(true)}>
           {t('delete')}
         </Button>
-        <Notice tone="error">{errorMessage(remove.error)}</Notice>
       </div>
       <ConfirmModal
         open={confirming}

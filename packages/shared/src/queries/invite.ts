@@ -35,6 +35,7 @@ export function useCreateInviteMutation(business_id: string, employee_id: string
   const api = useApi();
   const cache = useInviteCache(business_id, employee_id);
   return useMutation({
+    meta: { success: 'invite_created' },
     mutationFn: () =>
       api.post<CreatedInvite>(`/businesses/${business_id}/employees/${employee_id}/invite`),
     onSuccess: (created) => cache.change(() => EmployeeInviteSchema.parse(created)),
@@ -47,12 +48,19 @@ export function useRevokeInviteMutation(business_id: string, employee_id: string
   const api = useApi();
   const cache = useInviteCache(business_id, employee_id);
   return useMutation({
+    meta: { success: 'invite_revoked' },
     mutationFn: () =>
       api.delete<void>(`/businesses/${business_id}/employees/${employee_id}/invite`),
     onSuccess: () => cache.change((invite) => invite && { ...invite, status: 'REVOKED' }),
     onError: cache.reload,
   });
 }
+
+/** A link that cannot be used is told by the page itself. */
+export const INVITE_NOT_VALID = {
+  silentCodes: ['INVITE_NOT_VALID'],
+  silentStatuses: [400, 404],
+} as const;
 
 /** What is behind a link. A POST, so that the token does not get into the address of a request. */
 export function useInvitePreviewQuery(token: string) {
@@ -71,6 +79,7 @@ export function useAcceptInviteMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'joined', ...INVITE_NOT_VALID },
     mutationFn: (token: string) => api.post<AcceptedInvite>('/invites/accept', { token }),
     onSuccess: ({ business_id }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.myBusinesses });

@@ -22,7 +22,6 @@ import { LoadFailed } from '@/components/LoadFailed';
 import { Link, useRouter } from '@/i18n/navigation';
 import { type BookingAddress, readBooking, writeBooking } from '@/lib/booking-address';
 import { isSameInstant, lastDate, monthPeriod } from '@/lib/booking-times';
-import { useErrorMessage } from '@/lib/form-errors';
 import { fullName } from '@/lib/person-name';
 import { useSingleRequest } from '@/lib/single-request';
 import { useNow } from '@/lib/use-now';
@@ -47,7 +46,6 @@ const OUTDATED: (string | null)[] = [
 export function BookingPage({ options }: { options: BookingOptions }) {
   const t = useTranslations('booking');
   const router = useRouter();
-  const errorMessage = useErrorMessage();
   const { business, procedure, employees } = options;
   const { timezone } = business;
   const now = useNow();
@@ -72,7 +70,6 @@ export function BookingPage({ options }: { options: BookingOptions }) {
   /** A time the API refused, also when the list still contains it. */
   const [refused, setRefused] = useState<string | null>(null);
   const [is_other_employee, setOtherEmployee] = useState(false);
-  const [problem, setProblem] = useState<string>();
 
   const employee = employees.find(({ id }) => id === address.employee_id) ?? null;
   const starts_at = address.starts_at === done ? null : address.starts_at;
@@ -141,14 +138,16 @@ export function BookingPage({ options }: { options: BookingOptions }) {
         go({ is_contacts: false });
       } else forget();
     } else if (error instanceof ApiError && OUTDATED.includes(error.code)) {
-      setProblem(errorMessage(error));
       go({ is_contacts: false });
       router.refresh();
     }
   }
 
   // They live here and not in the contact step: the answer counts also after the client has left it.
-  const by_account = useBookMutation(booked_procedure);
+  const by_account = useBookMutation(booked_procedure, {
+    errorMessage: (error) =>
+      error instanceof ApiError && error.isUnauthorized ? t('session_over') : undefined,
+  });
   const by_guest = useGuestBookMutation(booked_procedure);
   const sendByAccount = useSingleRequest(by_account);
   const sendByGuest = useSingleRequest(by_guest);
@@ -169,13 +168,13 @@ export function BookingPage({ options }: { options: BookingOptions }) {
 
   if (booked) return <Confirmation options={options} visit={booked} />;
 
+  // A refused request is told by its toast. This is for a time that loaded data shows as taken.
   const notice =
-    problem ??
-    (is_taken
+    is_taken && starts_at !== refused
       ? is_other_employee && employee
         ? t('not_free_with', { name: fullName(employee) })
         : t('taken')
-      : undefined);
+      : undefined;
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
@@ -224,7 +223,6 @@ export function BookingPage({ options }: { options: BookingOptions }) {
                 employee={employee}
                 onEmployee={(employee_id) => {
                   setOtherEmployee(true);
-                  setProblem(undefined);
                   setRefused(null);
                   go({ employee_id, starts_at, is_contacts: false });
                 }}
@@ -240,13 +238,11 @@ export function BookingPage({ options }: { options: BookingOptions }) {
                 onDay={(date) => {
                   setPickedDay(date);
                   setMonth(startOfMonth(date));
-                  setProblem(undefined);
                   go({ starts_at: null, is_contacts: false });
                 }}
                 starts_at={is_free ? starts_at : null}
                 onTime={(time) => {
                   setOtherEmployee(false);
-                  setProblem(undefined);
                   setRefused(null);
                   setDone(null);
                   go({ starts_at: new Date(time).toISOString(), is_contacts: false });

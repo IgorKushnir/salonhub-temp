@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTokens, storeTokens } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { AdminInviteJoin } from './AdminInviteJoin';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -58,7 +59,9 @@ describe('AdminInviteJoin', () => {
   it('explains that the link is for a different email', async () => {
     render({ accept: refused('INVITE_OTHER_EMAIL') });
     await accept();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sign in with the address');
+    expect(await findToast('error')).toHaveTextContent('Sign in with the address');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
   });
 
@@ -75,5 +78,6 @@ describe('AdminInviteJoin', () => {
     render({ accept: refused('INVITE_NOT_VALID') });
     await accept();
     expect(await screen.findByRole('alert')).toHaveTextContent('This link is not valid');
+    expect(toasts('error')).toEqual([]);
   });
 });

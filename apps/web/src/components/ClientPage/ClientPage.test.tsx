@@ -6,6 +6,7 @@ import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { client, finished, NOW, pageOf, paramsOf, visit, visitAnswers } from '@/test/visits';
 import { ClientPage } from './ClientPage';
 
@@ -104,7 +105,7 @@ describe('the page of a client', () => {
     expect(await screen.findByText('No upcoming visits')).toBeVisible();
     expect(await screen.findByText('33')).toBeVisible();
     expect(screen.getByRole('table', { name: 'Past visits' })).toHaveTextContent('Cancelled');
-    expect(screen.getByRole('status')).toHaveTextContent('The visit is cancelled');
+    expect(await findToast('success')).toHaveTextContent('The visit is cancelled');
   });
 
   it('starts a new visit with this client', async () => {
@@ -125,7 +126,7 @@ describe('the page of a client', () => {
     expect(api.patch).toHaveBeenCalledExactlyOnceWith(`${url}/clients/${client.id}`, {
       notes: 'New',
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('Changes saved');
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
   });
 
   it('keeps the note after a failure', async () => {
@@ -135,7 +136,9 @@ describe('the page of a client', () => {
     const note = screen.getByRole('textbox', { name: 'Private note' });
     await userEvent.type(note, '!');
     await press('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(note).toHaveValue('Allergic to acetone!');
   });
 
@@ -192,7 +195,8 @@ describe('deleting a client', () => {
     );
     await press('Delete the client');
     await press('Delete');
-    const alert = await screen.findByRole('alert');
+    const alert = await findToast('error');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(alert).toHaveTextContent('Visits: 2');
     expect(alert).toHaveTextContent('January 9, 2026');
     expect(router.replace).not.toHaveBeenCalled();

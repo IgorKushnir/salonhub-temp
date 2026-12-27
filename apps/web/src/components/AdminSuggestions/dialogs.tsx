@@ -10,7 +10,7 @@ import {
   type UseExistingFormInput,
   UseExistingFormSchema,
 } from '@salonhub/shared';
-import { Button, Field, Input, Modal, Notice, Select, Textarea } from '@salonhub/shared/components';
+import { Button, Field, Input, Modal, Select, Textarea } from '@salonhub/shared/components';
 import { useCatalogQuery } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, type RefObject, useEffect, useState } from 'react';
@@ -19,7 +19,6 @@ import { LoadFailed } from '@/components/LoadFailed';
 import {
   isSlugTaken,
   TAKEN,
-  useErrorMessage,
   useFieldError,
   useFocusFirstError,
 } from '@/lib/form-errors';
@@ -32,7 +31,7 @@ export interface AnswerDialogProps {
   onSend: (decision: SuggestionDecisionInput) => void;
 }
 
-interface FrameProps extends Omit<AnswerDialogProps, 'onSend'> {
+interface FrameProps extends Omit<AnswerDialogProps, 'onSend' | 'error'> {
   title: string;
   submitLabel: string;
   destructive?: boolean;
@@ -43,7 +42,6 @@ interface FrameProps extends Omit<AnswerDialogProps, 'onSend'> {
 
 function Frame({
   suggestion,
-  error,
   pending,
   onClose,
   title,
@@ -55,7 +53,6 @@ function Frame({
 }: FrameProps) {
   const t = useTranslations('admin_suggestions');
   const tBusiness = useTranslations('business');
-  const errorMessage = useErrorMessage();
   return (
     <Modal open onClose={onClose} title={title} closeLabel={tBusiness('close')}>
       <form
@@ -69,7 +66,6 @@ function Frame({
       >
         <p className="m-0 text-center break-words">{t('suggested', { name: suggestion.name })}</p>
         {children}
-        <Notice tone="error">{isSlugTaken(error) ? undefined : errorMessage(error)}</Notice>
         <Button
           type="submit"
           size="l"

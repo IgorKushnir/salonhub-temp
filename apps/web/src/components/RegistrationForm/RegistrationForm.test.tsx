@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTokens, tokenStore } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { RegistrationForm } from './RegistrationForm';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -55,6 +56,7 @@ describe('RegistrationForm', () => {
       news_subscribed: true,
     });
     expect(tokenStore.get()).toBe('access');
+    expect(await findToast('success')).toHaveTextContent('Your account is created');
   });
 
   it('leaves the birthday and the consent out by default', async () => {
@@ -100,6 +102,7 @@ describe('RegistrationForm', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByLabelText('First name')).toHaveValue('Anna');
     expect(tokenStore.get()).toBeNull();
+    expect(toasts('error')).toEqual([]);
   });
 
   describe('opened from an invite of an employee', () => {

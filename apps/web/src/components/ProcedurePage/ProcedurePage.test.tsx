@@ -7,6 +7,7 @@ import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import {
   anna,
   french,
@@ -185,7 +186,9 @@ describe('NewProcedure', () => {
     api.post.mockRejectedValue(new ApiError('x', { status: 422, code: 'GROUP_NOT_AVAILABLE' }));
     await fill();
     await press('Create');
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available');
+    expect(await findToast('error')).toHaveTextContent('no longer available');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Name')).toHaveValue(' Classic ');
     expect(router.replace).not.toHaveBeenCalled();
   });
@@ -335,7 +338,9 @@ describe('suggesting a category or group', () => {
     await choose('Category', 'Hair');
     await press('Suggest a group');
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'haircuts{Enter}');
-    expect(await dialog().findByRole('alert')).toHaveTextContent('already in the list');
+    expect(await findToast('error')).toHaveTextContent('already in the list');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await userEvent.click(dialog().getByRole('button', { name: 'Choose “Haircuts”' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Group' })).toHaveTextContent('Haircuts');
@@ -350,7 +355,9 @@ describe('suggesting a category or group', () => {
     await choose('Category', 'Hair');
     await press('Suggest a category');
     await userEvent.type(dialog().getByLabelText('Suggested name'), 'Zoo{Enter}');
-    expect(await dialog().findByRole('alert')).toHaveTextContent(text);
+    expect(await findToast('error')).toHaveTextContent(text);
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 
@@ -425,7 +432,9 @@ describe('waiting suggestions', () => {
     await fill();
     await choose('Group', waitingGroup);
     await press('Create');
-    expect(await screen.findByRole('alert')).toHaveTextContent('can no longer be used');
+    expect(await findToast('error')).toHaveTextContent('can no longer be used');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('are shown as the choice of a stored procedure, and stay when it is saved', async () => {
@@ -542,7 +551,9 @@ describe('EditProcedure', () => {
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.click(screen.getByRole('switch', { name: 'Active' }));
     await press('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(api.patch.mock.calls[0]![1]).toMatchObject({ status: 'INACTIVE' });
     expect(screen.getByRole('switch', { name: 'Active' })).not.toBeChecked();
   });
@@ -593,7 +604,9 @@ describe('deleting a procedure', () => {
     api.delete.mockRejectedValue(new ApiError('Network Error'));
     await press('Delete procedure');
     await press('Delete');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
   });
 });

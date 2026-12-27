@@ -34,7 +34,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from '@/i18n/navigation';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { useProcedureText } from '@/lib/procedure-text';
 import { fullName, useVisitText } from '@/lib/visit-text';
 import { ClientField, type KnownClient } from './ClientField';
@@ -100,7 +100,6 @@ export function VisitForm({
   const locale = useLocale();
   const visitText = useVisitText(business);
   const procedureText = useProcedureText(business.currency);
-  const errorMessage = useErrorMessage();
   const [saved] = useState(visit);
   const create = useCreateAppointmentMutation(business.id);
   const update = useUpdateAppointmentMutation(business.id, saved?.id ?? '');
@@ -405,7 +404,6 @@ export function VisitForm({
         rows={3}
         error={errors.comment ? tValidation('visit_comment') : undefined}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
       <Button type="submit" size="l" full disabled={save.isPending || Boolean(saved && !dirty)}>
         {saved ? tBusiness('save') : t('create')}
       </Button>

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, answers, business } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { Discounts } from './Discounts';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -64,7 +65,7 @@ describe('Discounts', () => {
         { name: 'Loyal', type: 'FIXED_AMOUNT', size: 20000 },
       ],
     });
-    expect(await screen.findByText('Saved')).toBeInTheDocument();
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
   });
 
   it('shows a failure to load the list with a way to try again', async () => {

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answer, answers, business } from '@/test/business';
 import { renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { BusinessApproval } from './BusinessApproval';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -99,7 +100,9 @@ describe('BusinessApproval', () => {
     api.post.mockRejectedValue(new ApiError('x', { status: 422, code: 'NOT_READY_FOR_REVIEW' }));
     answer(api.get, answers({ ...business, missing_for_review: ['active_procedure'] }));
     await userEvent.click(sendButton()!);
-    expect(await screen.findByRole('alert')).toHaveTextContent('needed for approval is missing');
+    expect(await findToast('error')).toHaveTextContent('needed for approval is missing');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('link', { name: 'At least one active procedure' })).toBeVisible(),
     );
@@ -191,7 +194,9 @@ describe('hiding and showing', () => {
     api.post.mockRejectedValue(new ApiError('x', { status: 500 }));
     await userEvent.click(hideButton()!);
     await userEvent.click(screen.getByRole('button', { name: 'Hide' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(publicPage()).toBeVisible();
     expect(hideButton()).toBeEnabled();
@@ -202,7 +207,9 @@ describe('hiding and showing', () => {
     api.post.mockRejectedValue(new ApiError('x', { status: 409, code: 'HIDDEN_BY_ADMIN' }));
     answer(api.get, answers(hiddenByAdmin));
     await userEvent.click(showButton()!);
-    expect(await screen.findByRole('alert')).toHaveTextContent('only SalonHub can show it again');
+    expect(await findToast('error')).toHaveTextContent('only SalonHub can show it again');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() => expect(region()).toHaveTextContent(`Reason: ${REASON}`));
     expect(showButton()).not.toBeInTheDocument();
   });

@@ -178,7 +178,6 @@
     "contacts_hint": "Changing the email and phone is not available yet",
     "locale_hint": "Used for messages from SalonHub",
     "save": "Save",
-    "saved": "Changes saved",
     "load_failed": "Could not load the profile",
     "retry": "Try again",
     "logout": "Log out",
@@ -207,7 +206,6 @@
     },
     "slug_hint": "Latin letters, digits and hyphens. It will be part of the link to your page",
     "save": "Save",
-    "saved": "Changes saved",
     "load_failed": "Could not load the data",
     "retry": "Try again",
     "not_found": "This business was not found",
@@ -285,8 +283,7 @@
     "website": "Website",
     "approval_title": "Send the changes for approval?",
     "approval_text": "A new name, description or main category needs the approval of SalonHub. Until then clients will not find your business. Booked visits stay.",
-    "approval_confirm": "Save and send",
-    "saved_waiting": "Changes saved. The business is waiting for approval"
+    "approval_confirm": "Save and send"
   },
   "business_hours": {
     "title": "Working hours",
@@ -419,7 +416,6 @@
     "name": "Suggested name",
     "comment": "Comment for SalonHub",
     "send": "Send",
-    "sent": "Sent. After an approval the procedure moves there by itself.",
     "choose_existing": "Choose “{name}”"
   },
   "employees": {
@@ -585,17 +581,10 @@
       "NO_SHOW": "No-show",
       "CANCELLED": "Cancel the visit"
     },
-    "done": {
-      "COMPLETED": "The visit is completed",
-      "NO_SHOW": "The visit is marked as a no-show",
-      "CANCELLED": "The visit is cancelled"
-    },
     "cancel_title": "Cancel this visit?",
     "cancel_text": "{client}, {date}. The time will be free again. The client will not be told automatically, so contact them.",
     "keep": "Keep the visit",
-    "already_changed": "Somebody has already changed this visit. Now you see its current status.",
-    "created": "The visit is recorded",
-    "saved": "The visit is saved"
+    "already_changed": "Somebody has already changed this visit. Now you see its current status."
   },
   "visit": {
     "new_title": "New visit",
@@ -734,7 +723,6 @@
     "add": "Add discount",
     "save": "Save",
     "saving": "Saving…",
-    "saved": "Saved",
     "empty": "No discounts yet",
     "name_invalid": "Enter a name",
     "size_invalid": "Enter a size: a percent from 1 to 100, or an amount above 0",
@@ -830,9 +818,7 @@
     "approve_text": "“{name}” will be visible to clients at once.",
     "reject_title": "Reject this business?",
     "reject_reason": "What has to change",
-    "reject_hint": "The owner will read this text",
-    "approved": "The business is approved. Clients can see it now.",
-    "rejected": "The business is rejected. The owner can read the reason."
+    "reject_hint": "The owner will read this text"
   },
   "admin_suggestions": {
     "title": "Suggestions for the catalog",
@@ -1105,10 +1091,47 @@
     "EMPLOYEE": "Employees",
     "save": "Save",
     "saving": "Saving…",
-    "saved": "Saved",
     "amount_invalid": "Enter a whole number of at least 1",
     "too_long": "The longest reminder is 7 days",
     "duplicate": "This time is already set",
     "channel_required": "Choose at least one channel"
+  },
+  "toast": {
+    "close": "Close notification",
+    "saved": "Changes saved",
+    "saved_waiting": "Changes saved. The business is waiting for approval",
+    "registered": "Your account is created",
+    "signed_out": "You are logged out",
+    "account_deleted": "Your account is deleted",
+    "business_created": "The business is created",
+    "business_deleted": "The business is deleted",
+    "business_sent": "Sent for approval",
+    "business_hidden": "The business is hidden",
+    "business_shown": "The business is public again",
+    "business_approved": "The business is approved. Clients can see it now.",
+    "business_rejected": "The business is rejected. The owner can read the reason.",
+    "procedure_created": "The procedure is created",
+    "procedure_deleted": "The procedure is deleted",
+    "suggestion_sent": "Sent. After an approval the procedure moves there by itself.",
+    "employee_created": "The employee is added",
+    "employee_deleted": "The employee is deleted",
+    "invite_created": "The invite link is created",
+    "invite_revoked": "The invite is revoked",
+    "client_created": "The client is added",
+    "client_deleted": "The client is deleted",
+    "visit_created": "The visit is recorded",
+    "visit_saved": "The visit is saved",
+    "visit_completed": "The visit is completed",
+    "visit_no_show": "The visit is marked as a no-show",
+    "visit_cancelled": "The visit is cancelled",
+    "admin_invite_created": "The invite link is created",
+    "admin_invite_revoked": "The invite is revoked",
+    "admin_removed": "The admin is removed",
+    "admin_joined": "You are an admin now",
+    "joined": "You have joined the business",
+    "favorite_added": "Added to favorites",
+    "favorite_removed": "Removed from favorites",
+    "booked": "Your visit is booked",
+    "code_sent": "The code is sent"
   }
 }

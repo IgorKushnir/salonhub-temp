@@ -7,7 +7,6 @@ import {
   Button,
   Checkbox,
   Input,
-  Notice,
   PasswordInput,
   PhoneInput,
 } from '@salonhub/shared/components';
@@ -20,7 +19,7 @@ import { InviteFailed } from '@/components/InviteFailed';
 import { ProviderSignIn } from '@/components/ProviderSignIn';
 import { Link } from '@/i18n/navigation';
 import { storeTokens } from '@/lib/api';
-import { TAKEN, useErrorMessage, useFieldError } from '@/lib/form-errors';
+import { TAKEN, useFieldError } from '@/lib/form-errors';
 import { inviteTokenOf } from '@/lib/invite-link';
 
 const TAKEN_FIELDS = { EMAIL_TAKEN: 'email', PHONE_TAKEN: 'phone' } as const;
@@ -52,7 +51,6 @@ function Registration({ invitedEmail }: { invitedEmail?: string }) {
   const locale = useLocale();
   const query = useRedirectQuery();
   const registration = useRegisterMutation();
-  const errorMessage = useErrorMessage();
   const { register, handleSubmit, watch, setValue, setError, formState } =
     useForm<RegisterFormInput>({
       resolver: zodResolver(RegisterFormSchema),
@@ -142,9 +140,6 @@ function Registration({ invitedEmail }: { invitedEmail?: string }) {
         >
           {tFields('news_subscribed')}
         </Checkbox>
-        <Notice tone="error">
-          {takenField(registration.error) ? undefined : errorMessage(registration.error)}
-        </Notice>
         <Button type="submit" size="l" full disabled={registration.isPending}>
           {t('submit')}
         </Button>

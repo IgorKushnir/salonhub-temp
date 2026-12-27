@@ -12,7 +12,6 @@ import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
 import { QueryLoader } from '@/components/QueryLoader';
 import { useRouter } from '@/i18n/navigation';
-import { useErrorMessage } from '@/lib/form-errors';
 import { ProcedureForm } from './ProcedureForm';
 
 export function NewProcedure({ business_id }: { business_id: string }) {
@@ -83,13 +82,11 @@ function DeleteProcedure({
   const t = useTranslations('procedure_form');
   const router = useRouter();
   const remove = useDeleteProcedureMutation(business_id, id);
-  const errorMessage = useErrorMessage();
   return (
     <DeleteButton
       label={t('delete')}
       title={t('delete_title')}
       text={t('delete_text', { name })}
-      error={errorMessage(remove.error)}
       mutation={remove}
       onDeleted={() =>
         router.replace({

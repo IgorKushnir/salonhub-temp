@@ -8,10 +8,9 @@ import {
   useDecideSuggestionMutation,
 } from '@salonhub/shared/queries/admin';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LoadFailed } from '@/components/LoadFailed';
 import { MoreButton } from '@/components/Visits/MoreButton';
-import { useErrorMessage } from '@/lib/form-errors';
 import { useInstantText } from '@/lib/instant-text';
 import { AddDialog, RejectDialog, UseExistingDialog } from './dialogs';
 
@@ -32,12 +31,15 @@ export function AdminSuggestions() {
   const t = useTranslations('admin_suggestions');
   const tAdmin = useTranslations('admin');
   const list = useAdminSuggestionsQuery();
-  const decide = useDecideSuggestionMutation();
-  const errorMessage = useErrorMessage();
+  /** Names of the answered suggestions by id: a second answer can be sent before the first ends. */
+  const names = useRef(new Map<string, string>());
+  const decide = useDecideSuggestionMutation({
+    successMessage: (variables) =>
+      t('answered', { name: names.current.get((variables as { id: string }).id)! }),
+  });
   const [opened, setOpened] = useState<{ suggestion: AdminSuggestion; answer: Answer } | null>(
     null,
   );
-  const [answered, setAnswered] = useState<string | null>(null);
 
   if (!list.data) {
     return list.isError ? <LoadFailed onRetry={() => void list.refetch()} /> : null;
@@ -46,28 +48,24 @@ export function AdminSuggestions() {
   const suggestions = pages.flatMap((page) => page.items);
   const open = (suggestion: AdminSuggestion, answer: Answer) => {
     decide.reset();
-    setAnswered(null);
     setOpened({ suggestion, answer });
   };
-  const send = ({ id, name }: AdminSuggestion, decision: SuggestionDecisionInput) =>
+  const send = ({ id, name }: AdminSuggestion, decision: SuggestionDecisionInput) => {
+    names.current.set(id, name);
     decide.mutate(
       { id, decision },
       {
-        onSuccess: () => {
-          setAnswered(name);
-          setOpened(null);
-        },
+        onSuccess: () => setOpened(null),
         onError: (error) => {
           if (isGone(error)) setOpened(null);
         },
       },
     );
+  };
   const Dialog = opened && DIALOGS[opened.answer];
 
   return (
     <div className="flex flex-col gap-4">
-      {answered ? <Notice tone="success">{t('answered', { name: answered })}</Notice> : null}
-      {isGone(decide.error) ? <Notice tone="error">{errorMessage(decide.error)}</Notice> : null}
       {suggestions.length ? (
         <>
           <Typography color="secondary" className="text-center">

@@ -10,7 +10,6 @@ import {
 } from '../../schemas/discount';
 import { Button } from '../Button';
 import { DiscountRowEditor, type DiscountRowLabels } from '../DiscountRowEditor';
-import { Notice } from '../Notice';
 
 export interface DiscountListLabels extends DiscountRowLabels {
   add: string;
@@ -27,8 +26,6 @@ export interface DiscountListEditorProps {
   initial: SaveDiscountsInput['discounts'];
   onSave: (input: SaveDiscountsInput) => void;
   saving?: boolean;
-  /** Message of a failed save. */
-  error?: string;
   labels: DiscountListLabels;
 }
 
@@ -37,7 +34,6 @@ export function DiscountListEditor({
   initial,
   onSave,
   saving = false,
-  error,
   labels,
 }: DiscountListEditorProps) {
   const form = useForm<SaveDiscountsInput>({
@@ -102,7 +98,6 @@ export function DiscountListEditor({
           {labels.add}
         </Button>
       </div>
-      {error ? <Notice tone="error">{error}</Notice> : null}
       <Button type="submit" variant="primary-bold" disabled={saving}>
         {saving ? labels.saving : labels.save}
       </Button>

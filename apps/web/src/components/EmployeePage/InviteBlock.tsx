@@ -1,12 +1,11 @@
 'use client';
 
 import type { OwnedBusinessDetails, StaffEmployee } from '@salonhub/shared';
-import { Button, Notice, Typography } from '@salonhub/shared/components';
+import { Button, Typography } from '@salonhub/shared/components';
 import { useCreateInviteMutation, useRevokeInviteMutation } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { InviteLink } from '@/components/InviteLink';
 import { getPathname } from '@/i18n/navigation';
-import { useErrorMessage } from '@/lib/form-errors';
 import { useInstantText } from '@/lib/instant-text';
 
 /** Gives the employee access with their own account. */
@@ -19,7 +18,6 @@ export function InviteBlock({
 }) {
   const t = useTranslations('invites');
   const locale = useLocale();
-  const errorMessage = useErrorMessage();
   const until = useInstantText(business.timezone);
   const create = useCreateInviteMutation(business.id, employee.id);
   const revoke = useRevokeInviteMutation(business.id, employee.id);
@@ -52,7 +50,6 @@ export function InviteBlock({
             }
           />
         ) : null}
-        <Notice tone="error">{errorMessage(create.error ?? revoke.error)}</Notice>
         <div className="flex flex-wrap gap-4">
           <Button
             variant="primary-outline"

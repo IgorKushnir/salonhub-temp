@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { WeekField } from '@/components/WeekField';
-import { useErrorMessage, useFocusFirstError } from '@/lib/form-errors';
+import { useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 import { toWeek } from '@/lib/week';
 
@@ -30,7 +30,6 @@ function HoursForm({ business }: { business: OwnedBusinessDetails }) {
   const t = useTranslations('business_hours');
   const tBusiness = useTranslations('business');
   const save = useSetWorkingHoursMutation(business.id);
-  const errorMessage = useErrorMessage();
   const form = useForm({
     resolver: zodResolver(SetWorkingHoursSchema),
     defaultValues: toForm(business.working_hours),
@@ -38,7 +37,7 @@ function HoursForm({ business }: { business: OwnedBusinessDetails }) {
   });
   const { handleSubmit, watch, setValue, formState } = form;
   const formRef = useFocusFirstError(formState);
-  const { errors, isSubmitted, isDirty } = formState;
+  const { errors, isSubmitted } = formState;
   // The contract lets a request leave out some fields; the form always has them (see `toForm`).
   const days = watch('days') as WorkingDay[];
 
@@ -60,8 +59,6 @@ function HoursForm({ business }: { business: OwnedBusinessDetails }) {
         }
         isInvalid={(i) => Boolean(errors.days?.[i])}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {tBusiness('save')}
       </Button>

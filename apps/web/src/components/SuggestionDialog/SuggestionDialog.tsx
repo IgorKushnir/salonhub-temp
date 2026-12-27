@@ -10,11 +10,11 @@ import {
   type CatalogTree,
 } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
-import { Button, Field, Input, Modal, Notice, Select, Textarea } from '@salonhub/shared/components';
+import { Button, Field, Input, Modal, Select, Textarea } from '@salonhub/shared/components';
 import { useCreateCatalogSuggestionMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 
 export interface SuggestionDialogProps {
   business_id: string;
@@ -45,7 +45,6 @@ export function SuggestionDialog({
   const tFields = useTranslations('fields');
   const tBusiness = useTranslations('business');
   const create = useCreateCatalogSuggestionMutation(business_id);
-  const errorMessage = useErrorMessage();
   // The parent of a group, or the closest category to a new one.
   const parent = kind === 'GROUP' ? 'category_id' : 'nearest_category_id';
   const chosen = catalog.some(({ id }) => id === category_id) ? category_id : '';
@@ -120,7 +119,6 @@ export function SuggestionDialog({
           rows={3}
           error={fieldError('comment')}
         />
-        <Notice tone="error">{errorMessage(create.error)}</Notice>
         {found ? (
           <Button full variant="primary-outline" onClick={() => onChoose(found)}>
             {t('choose_existing', { name: found.name })}

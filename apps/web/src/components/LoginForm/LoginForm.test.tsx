@@ -6,6 +6,7 @@ import { clearTokens, refreshTokenStore, storeTokens, tokenStore } from '@/lib/a
 import * as redirects from '@/lib/redirect';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { LoginForm } from './LoginForm';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -37,6 +38,8 @@ describe('LoginForm', () => {
       password: 'password1',
     });
     expect([tokenStore.get(), refreshTokenStore.get()]).toEqual(['access', 'refresh']);
+    // A sign-in is not announced.
+    expect([...toasts('success'), ...toasts('error')]).toEqual([]);
   });
 
   it('returns to the page the person came from', async () => {
@@ -66,9 +69,11 @@ describe('LoginForm', () => {
     const { api } = renderApp(<LoginForm />);
     api.post.mockRejectedValue(new ApiError('x', { status: 401, code: 'INVALID_CREDENTIALS' }));
     await submit('anna@example.com');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findToast('error')).toHaveTextContent(
       'The email or the password is wrong',
     );
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveValue('anna@example.com');
     expect(tokenStore.get()).toBeNull();
   });

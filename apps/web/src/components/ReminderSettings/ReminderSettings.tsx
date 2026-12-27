@@ -28,7 +28,6 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
-import { useErrorMessage } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 
 /** The visit reminders page: reminders, channels and team copies. Owner and managers only. */
@@ -75,14 +74,13 @@ function Form({
 }) {
   const t = useTranslations('appointment_reminders');
   const save = useSaveReminderSettingsMutation(business_id);
-  const errorMessage = useErrorMessage();
   const form = useForm<ReminderFormInput, unknown, ReminderFormOutput>({
     resolver: zodResolver(ReminderFormSchema),
     defaultValues: toForm(saved),
     shouldFocusError: false,
   });
-  const { handleSubmit, watch, setValue, formState, reset } = form;
-  const { errors, isSubmitted, isDirty } = formState;
+  const { handleSubmit, watch, setValue, formState } = form;
+  const { errors, isSubmitted } = formState;
   const change = { shouldDirty: true, shouldValidate: isSubmitted };
   const reminders = watch('reminders');
   const channels = watch('channels');
@@ -178,8 +176,6 @@ function Form({
           </section>
         </>
       ) : null}
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{t('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {save.isPending ? t('saving') : t('save')}
       </Button>

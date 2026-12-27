@@ -19,6 +19,9 @@ export function useSetFavoriteMutation(business_id: string) {
   const queryClient = useQueryClient();
   const queryKey = queryKeys.favorite(business_id);
   return useMutation({
+    meta: {
+      success: (_, is_favorite) => (is_favorite ? 'favorite_added' : 'favorite_removed'),
+    },
     mutationFn: (is_favorite: boolean) =>
       is_favorite
         ? api.put<void>(`/favorites/${business_id}`)

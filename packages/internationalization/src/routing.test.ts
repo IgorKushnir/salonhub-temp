@@ -146,6 +146,13 @@ describe('internationalization', () => {
         },
       ],
       [
+        '/businesses/[business_id]/appointment-reminders',
+        {
+          en: '/businesses/[business_id]/appointment-reminders',
+          ua: '/biznesy/[business_id]/nahadyvannia-pro-vizyt',
+        },
+      ],
+      [
         '/businesses/[business_id]/booking-settings',
         {
           en: '/businesses/[business_id]/booking-settings',

@@ -16,7 +16,6 @@ import {
   Button,
   ConfirmModal,
   Input,
-  Notice,
   PhoneInput,
   RadioGroup,
   Textarea,
@@ -31,7 +30,6 @@ import { CategoryField } from '@/components/CategoryField';
 import {
   isSlugTaken,
   TAKEN,
-  useErrorMessage,
   useFieldError,
   useFocusFirstError,
 } from '@/lib/form-errors';
@@ -74,7 +72,6 @@ function InfoForm({ business }: { business: OwnedBusinessDetails }) {
   const tFields = useTranslations('fields');
   const tValidation = useTranslations('validation');
   const save = useUpdateBusinessMutation(business.id);
-  const errorMessage = useErrorMessage();
   const form = useForm<BusinessInfoFormInput, unknown, BusinessInfoFormOutput>({
     resolver: zodResolver(BusinessInfoFormSchema),
     defaultValues: toForm(business),
@@ -82,7 +79,7 @@ function InfoForm({ business }: { business: OwnedBusinessDetails }) {
   });
   const { register, handleSubmit, watch, setValue, setError, formState } = form;
   const formRef = useFocusFirstError(formState);
-  const { errors, isSubmitted, isDirty } = formState;
+  const { errors, isSubmitted } = formState;
   const fieldError = useFieldError(errors);
   const update = { shouldValidate: isSubmitted, shouldDirty: true };
   const type = watch('type');
@@ -203,12 +200,6 @@ function InfoForm({ business }: { business: OwnedBusinessDetails }) {
           />
         ))}
       </section>
-      <Notice tone="error">{isSlugTaken(save.error) ? undefined : errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? (
-        <Notice tone="success">
-          {business.status === 'PENDING_REVIEW' ? t('saved_waiting') : tBusiness('saved')}
-        </Notice>
-      ) : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {tBusiness('save')}
       </Button>

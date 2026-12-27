@@ -4,7 +4,7 @@ import {
   type CreateAdminInviteInput,
   CreateAdminInviteSchema,
 } from '@salonhub/shared';
-import { Button, ConfirmModal, Input, Notice, Typography } from '@salonhub/shared/components';
+import { Button, ConfirmModal, Input, Typography } from '@salonhub/shared/components';
 import {
   useAdminInvitesQuery,
   useCreateAdminInviteMutation,
@@ -16,7 +16,7 @@ import { useForm } from 'react-hook-form';
 import { InviteLink } from '@/components/InviteLink';
 import { LoadFailed } from '@/components/LoadFailed';
 import { getPathname } from '@/i18n/navigation';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { useInstantText } from '@/lib/instant-text';
 
 export function AdminInvites() {
@@ -27,7 +27,6 @@ export function AdminInvites() {
   const invites = useAdminInvitesQuery();
   const create = useCreateAdminInviteMutation();
   const revoke = useRevokeAdminInviteMutation();
-  const errorMessage = useErrorMessage();
   const [revoking, setRevoking] = useState<AdminInvite | null>(null);
   const { register, handleSubmit, reset, formState } = useForm<CreateAdminInviteInput>({
     resolver: zodResolver(CreateAdminInviteSchema),
@@ -65,7 +64,6 @@ export function AdminInvites() {
             hint={t('email_hint')}
             error={fieldError('email')}
           />
-          <Notice tone="error">{errorMessage(create.error)}</Notice>
           <Button type="submit" size="l" full disabled={create.isPending}>
             {t('create')}
           </Button>
@@ -105,7 +103,6 @@ export function AdminInvites() {
             </li>
           ))}
         </ul>
-        <Notice tone="error">{errorMessage(revoke.error)}</Notice>
       </section>
       <ConfirmModal
         open={revoking !== null}

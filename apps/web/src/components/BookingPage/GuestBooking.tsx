@@ -13,7 +13,6 @@ import { ApiError } from '@salonhub/shared/api';
 import {
   Button,
   Input,
-  Notice,
   OtpInput,
   PhoneInput,
   Typography,
@@ -125,7 +124,6 @@ function ContactForm({
 }) {
   const t = useTranslations('booking');
   const tFields = useTranslations('fields');
-  const errorMessage = useErrorMessage();
   const { register, handleSubmit, watch, setValue, formState } = useForm<
     GuestContactFormInput,
     unknown,
@@ -166,7 +164,6 @@ function ContactForm({
         onChange={(phone) => setValue('phone', phone, { shouldValidate: formState.isSubmitted })}
         error={fieldError('phone')}
       />
-      <Notice tone="error">{errorMessage(request.error)}</Notice>
       <Button type="submit" size="l" full disabled={request.isPending}>
         {t('get_code')}
       </Button>
@@ -233,12 +230,6 @@ function CodeStep({
         }}
         error={is_code_refused ? errorMessage(by_guest.error) : fieldError('code')}
       />
-      <Notice tone="error">
-        {is_code_refused
-          ? undefined
-          : (errorMessage(by_guest.error) ??
-            (was_sent_before ? undefined : errorMessage(request.error)))}
-      </Notice>
       <Button type="submit" size="l" full disabled={by_guest.is_pending}>
         {t('confirm')}
       </Button>

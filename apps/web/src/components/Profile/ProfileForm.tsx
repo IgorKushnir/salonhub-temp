@@ -7,7 +7,6 @@ import {
   Checkbox,
   Field,
   Input,
-  Notice,
   PhoneInput,
   Select,
 } from '@salonhub/shared/components';
@@ -15,7 +14,7 @@ import { useUpdateMeMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { BirthdayInput } from '@/components/BirthdayInput';
-import { useErrorMessage, useFieldError } from '@/lib/form-errors';
+import { useFieldError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 
 const toForm = (user: User): UpdateUserInput => ({
@@ -31,14 +30,11 @@ export function ProfileForm({ user }: { user: User }) {
   const tFields = useTranslations('fields');
   const tLanguage = useTranslations('language');
   const save = useUpdateMeMutation();
-  const errorMessage = useErrorMessage();
   const form = useForm<UpdateUserInput>({
     resolver: zodResolver(UpdateUserSchema),
     defaultValues: toForm(user),
   });
   const { register, handleSubmit, watch, setValue, formState } = form;
-  // Read on every render: react-hook-form tracks only what the last render has read.
-  const { isDirty } = formState;
   const fieldError = useFieldError(formState.errors);
   const update = { shouldValidate: formState.isSubmitted, shouldDirty: true };
 
@@ -90,8 +86,6 @@ export function ProfileForm({ user }: { user: User }) {
       >
         {tFields('news_subscribed')}
       </Checkbox>
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{t('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {t('save')}
       </Button>

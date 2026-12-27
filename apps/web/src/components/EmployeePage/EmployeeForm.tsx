@@ -91,10 +91,10 @@ export function EmployeeForm({ business, procedures, employee, rights }: Employe
   const tRole = useTranslations('role');
   const tHours = useTranslations('business_hours');
   const router = useRouter();
-  const create = useCreateEmployeeMutation(business.id);
-  const update = useUpdateEmployeeMutation(business.id, employee?.id ?? '');
-  const save = employee ? update : create;
   const errorMessage = useEmployeeErrorMessage(business.timezone);
+  const create = useCreateEmployeeMutation(business.id, { errorMessage });
+  const update = useUpdateEmployeeMutation(business.id, employee?.id ?? '', { errorMessage });
+  const save = employee ? update : create;
 
   const form = useForm<EmployeeFormInput, unknown, EmployeeFormOutput>({
     resolver: zodResolver(EmployeeFormSchema),
@@ -103,7 +103,7 @@ export function EmployeeForm({ business, procedures, employee, rights }: Employe
   });
   const { register, handleSubmit, watch, setValue, formState } = form;
   const formRef = useFocusFirstError(formState);
-  const { errors, isSubmitted, isDirty } = formState;
+  const { errors, isSubmitted } = formState;
   const fieldError = useFieldError(errors);
   const change = { shouldValidate: isSubmitted, shouldDirty: true };
 
@@ -289,8 +289,6 @@ export function EmployeeForm({ business, procedures, employee, rights }: Employe
         onChange={openTab}
         invalidLabel={t('has_errors')}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {update.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
       {rights.details || rights.hours ? (
         <Button type="submit" size="l" full disabled={save.isPending}>
           {employee ? tBusiness('save') : t('create')}

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { answer, catalog, category_id } from '@/test/business';
 import { renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { AdminSuggestions } from './AdminSuggestions';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -77,7 +78,7 @@ describe('AdminSuggestions', () => {
     api.post.mockResolvedValue('');
     answer(api.get, answersOf(tattoo));
     await send('Add');
-    expect(await screen.findByRole('status')).toHaveTextContent('Лазер');
+    expect(await findToast('success')).toHaveTextContent('Лазер');
     expect(api.post).toHaveBeenCalledExactlyOnceWith(
       `/admin/catalog-suggestions/${laser.id}/decision`,
       {
@@ -114,6 +115,23 @@ describe('AdminSuggestions', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('already taken');
     }
     expect(screen.getByLabelText(UA)).toHaveValue('Тату');
+    expect(toasts('error')).toEqual([]);
+  });
+
+  it('names the suggestion that was answered, also when another one was sent meanwhile', async () => {
+    const { api } = await open();
+    const finish: (() => void)[] = [];
+    api.post.mockImplementation(() => new Promise<void>((resolve) => finish.push(resolve)));
+    await choose(laser, 'Reject');
+    await userEvent.type(screen.getByRole('textbox'), 'Too rare');
+    await send('Reject');
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+    await choose(tattoo, 'Reject');
+    await userEvent.type(screen.getByRole('textbox'), 'Too rare');
+    await send('Reject');
+    await waitFor(() => expect(finish).toHaveLength(2));
+    finish[0]!();
+    expect(await findToast('success')).toHaveTextContent(laser.name);
   });
 
   it('points to an existing group of any category', async () => {
@@ -125,7 +143,7 @@ describe('AdminSuggestions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Group' }));
     await userEvent.click(await screen.findByRole('option', { name: /Laser removal/ }));
     await send('Save');
-    await screen.findByRole('status');
+    await findToast('success');
     expect(api.post.mock.lastCall![1]).toEqual({ action: 'USE_EXISTING', target_id: group.id });
   });
 
@@ -137,7 +155,9 @@ describe('AdminSuggestions', () => {
     expect(screen.queryByRole('option', { name: /Laser/ })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('option', { name: 'Hair' }));
     await send('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer in the catalog');
+    expect(await findToast('error')).toHaveTextContent('no longer in the catalog');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeVisible();
   });
 
@@ -150,7 +170,7 @@ describe('AdminSuggestions', () => {
     expect(api.post).not.toHaveBeenCalled();
     await userEvent.type(screen.getByLabelText('Reason'), 'Too rare');
     await send('Reject');
-    await screen.findByRole('status');
+    await findToast('success');
     expect(api.post.mock.lastCall![1]).toEqual({ action: 'REJECT', reason: 'Too rare' });
   });
 
@@ -161,7 +181,9 @@ describe('AdminSuggestions', () => {
     await choose(laser, 'Reject');
     await userEvent.type(screen.getByLabelText('Reason'), 'No');
     await send('Reject');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Somebody has already answered');
+    expect(await findToast('error')).toHaveTextContent('Somebody has already answered');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Лазер' })).not.toBeInTheDocument(),

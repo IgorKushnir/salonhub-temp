@@ -20,6 +20,7 @@ import {
 } from '@/test/booking';
 import { router } from '@/test/navigation';
 import { authResult, renderApp, user as account } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { BookingPage } from './BookingPage';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -257,6 +258,7 @@ describe('the address', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('no longer free');
     expect(radio('12:00')).toBeVisible();
     expect(query().has('step')).toBe(false);
+    expect(toasts('error')).toEqual([]);
   });
 
   it.each(['2026-01-04T08:00:00.000Z', '2027-01-04T08:00:00.000Z'])(
@@ -418,9 +420,12 @@ describe('with an account', () => {
     expect(summary().getByText('Free')).toBeVisible();
   });
 
-  it.each(['TIME_NOT_AVAILABLE', 'OVERLAP_CONFLICT'])(
+  it.each([
+    ['TIME_NOT_AVAILABLE', 'no longer free'],
+    ['OVERLAP_CONFLICT', 'already taken'],
+  ])(
     'returns to the free times when somebody was faster: %s',
-    async (code) => {
+    async (code, text) => {
       start({
         search: chosen('contacts'),
         prepare: ({ post }) =>
@@ -430,7 +435,9 @@ describe('with an account', () => {
           }),
       });
       await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent('no longer free');
+      expect(await findToast('error')).toHaveTextContent(text);
+      // Nothing is left in the page itself.
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(await screen.findByRole('radio', { name: '12:00' })).toBeVisible();
       await waitFor(() =>
         expect(screen.queryByRole('radio', { name: '10:00' })).not.toBeInTheDocument(),
@@ -445,7 +452,9 @@ describe('with an account', () => {
       prepare: ({ post }) => post.mockRejectedValue(refusal(409, 'BOOKING_LIMIT_REACHED')),
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('5 upcoming visits');
+    expect(await findToast('error')).toHaveTextContent('5 upcoming visits');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(button('Book the visit')).toBeEnabled();
   });
 
@@ -462,7 +471,9 @@ describe('with an account', () => {
           .mockResolvedValueOnce(bookedVisit(TEN)),
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     // Returning to the page does not load the free times in this step.
     act(() => void window.dispatchEvent(new Event('visibilitychange')));
     await userEvent.click(button('Book the visit'));
@@ -478,7 +489,9 @@ describe('with an account', () => {
       prepare: ({ post }) => post.mockRejectedValue(refusal(422, 'EMPLOYEE_NOT_AVAILABLE')),
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available');
+    expect(await findToast('error')).toHaveTextContent('no longer available');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -493,7 +506,9 @@ describe('with an account', () => {
         }),
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Your session has ended');
+    expect(await findToast('error')).toHaveTextContent('Your session has ended');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toBeVisible();
     expect(query().get('starts_at')).toBe(TEN);
     expect(summary().getByText('10:00–11:00')).toBeVisible();
@@ -674,6 +689,7 @@ describe('as a visitor', () => {
     expect(screen.getByText(/A code was sent to \+380671112233 a short time ago/)).toBeVisible();
     expect(button(/^Send again in (50:00|49:5\d)$/)).toBeDisabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(toasts('error')).toEqual([]);
   });
 
   it('says when the code could not be sent', async () => {
@@ -683,7 +699,9 @@ describe('as a visitor', () => {
     });
     await fill();
     await userEvent.click(button('Get code'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('could not be sent');
+    expect(await findToast('error')).toHaveTextContent('could not be sent');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(button('Get code')).toBeEnabled();
   });
 
@@ -699,6 +717,7 @@ describe('as a visitor', () => {
       expect(field('Code from the SMS')).toHaveAccessibleDescription(expect.stringContaining(text)),
     );
     expect(button(/^Send again/)).toBeVisible();
+    expect(toasts('error')).toEqual([]);
     // It was about the earlier value.
     await userEvent.type(field('Code from the SMS'), '{Backspace}');
     expect(screen.queryByText(new RegExp(text))).not.toBeInTheDocument();

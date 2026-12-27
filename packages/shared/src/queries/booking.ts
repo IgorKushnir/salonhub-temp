@@ -9,6 +9,7 @@ import type {
 } from '../schemas/booking';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import type { ErrorToastOptions } from './toast';
 
 /** The procedure whose booking page is open. */
 export interface BookedProcedure {
@@ -63,10 +64,11 @@ const afterFailure =
   };
 
 /** Books for the signed-in user. */
-export function useBookMutation(procedure: BookedProcedure) {
+export function useBookMutation(procedure: BookedProcedure, options?: ErrorToastOptions) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'booked', ...options },
     mutationFn: (input: CreateOnlineAppointmentInput) =>
       api.post<ClientAppointment>('/bookings', input),
     onError: afterFailure(queryClient, procedure),
@@ -77,6 +79,7 @@ export function useBookMutation(procedure: BookedProcedure) {
 export function useGuestCodeMutation() {
   const api = useApi();
   return useMutation({
+    meta: { success: 'code_sent', silentCodes: ['CODE_ALREADY_SENT'] },
     mutationFn: (input: RequestBookingCodeInput) => api.post<void>('/bookings/guest/code', input),
   });
 }
@@ -86,6 +89,7 @@ export function useGuestBookMutation(procedure: BookedProcedure) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'booked', fieldCodes: ['CODE_WRONG', 'CODE_EXPIRED'] },
     mutationFn: (input: CreateGuestAppointmentInput) =>
       api.post<ClientAppointment>('/bookings/guest', input),
     onError: afterFailure(queryClient, procedure),
