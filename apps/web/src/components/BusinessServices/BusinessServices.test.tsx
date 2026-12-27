@@ -6,9 +6,11 @@ import { cutGroup, hairNode, image, service, services } from '@/test/market';
 import { renderApp } from '@/test/render';
 import { BusinessServices } from './BusinessServices';
 
-const open = (procedures: PublicProcedure[], has_phones = true, locale?: 'ua') =>
+vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
+
+const open = (procedures: PublicProcedure[], locale?: 'ua') =>
   renderApp(
-    <BusinessServices procedures={procedures} currency="UAH" has_phones={has_phones} />,
+    <BusinessServices slug="anna" procedures={procedures} currency="UAH" />,
     undefined,
     locale,
   );
@@ -27,7 +29,7 @@ describe('BusinessServices', () => {
     expect(screen.getByText('1 hour 30 min')).toBeVisible();
     expect(screen.getByText('from 850.00 UAH')).toBeVisible();
     cleanup();
-    open([procedure], true, 'ua');
+    open([procedure], 'ua');
     expect(screen.getByText('1 год 30 хв')).toBeVisible();
     expect(screen.getByText('від 850.00 UAH')).toBeVisible();
   });
@@ -134,19 +136,26 @@ describe('BusinessServices', () => {
     });
   });
 
-  it('cannot be booked yet, and says so', async () => {
-    const { api } = open(services(1));
-    const book = screen.getByRole('button', { name: 'Book: Service 1' });
-    expect(book).toBeDisabled();
-    expect(book).toHaveAccessibleDescription(
-      'Online booking is coming soon. For now, visits are booked by phone.',
-    );
-    await userEvent.click(book);
-    expect(api.post).not.toHaveBeenCalled();
-  });
+  describe('booking', () => {
+    const note = () => screen.queryByRole('note');
 
-  it('does not mention a phone that does not exist', () => {
-    open(services(1), false);
-    expect(screen.getByRole('note')).toHaveTextContent(/^Online booking is coming soon\.$/);
+    it('leads to the booking page of each service, and names it', () => {
+      open(services(2));
+      const links = screen.getAllByRole('link', { name: /^Book: / });
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(
+        services(2).map(({ id }) => `/business/anna/book/${id}`),
+      );
+      expect(screen.getByRole('link', { name: 'Book: Service 2' })).toHaveTextContent('Book');
+      // Everything can be booked online.
+      expect(note()).not.toBeInTheDocument();
+    });
+
+    it('has no button for a service that is booked with the salon, and says so', () => {
+      open([service(1), service(2, { is_bookable: false })]);
+      expect(names()).toHaveLength(2);
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: /Book/ })).not.toBeInTheDocument();
+      expect(note()).toHaveTextContent('booked directly with the salon');
+    });
   });
 });

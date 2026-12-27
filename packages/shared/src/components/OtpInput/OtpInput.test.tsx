@@ -17,6 +17,11 @@ describe('OtpInput', () => {
     expect(boxes()).toEqual(['1', '2', '3', '4', '5', '6']);
   });
 
+  it('takes the focus when a step asks for it', () => {
+    render(<OtpInput label="Code" value="" onChange={() => {}} autoFocus />);
+    expect(screen.getByLabelText('Code')).toHaveFocus();
+  });
+
   it('fills every box from a pasted code', async () => {
     render(<Controlled />);
     await userEvent.click(screen.getByLabelText('Code'));

@@ -15,7 +15,7 @@ export const AUTH_PROVIDERS = ['GOOGLE', 'APPLE'] as const;
 export const AuthProviderSchema = z.enum(AUTH_PROVIDERS);
 export type AuthProvider = z.infer<typeof AuthProviderSchema>;
 
-export const OTP_PURPOSES = ['LOGIN', 'VERIFY_CONTACT'] as const;
+export const OTP_PURPOSES = ['LOGIN', 'VERIFY_CONTACT', 'BOOKING'] as const;
 export const OtpPurposeSchema = z.enum(OTP_PURPOSES);
 export type OtpPurpose = z.infer<typeof OtpPurposeSchema>;
 

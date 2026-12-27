@@ -132,5 +132,7 @@ export const PublicProcedureSchema = procedure
     category: CatalogNodeSchema,
     group: CatalogNodeSchema,
     images: z.array(PublicImageSchema).max(MAX_PROCEDURE_IMAGES),
+    /** Offered online and performed by somebody who can be booked. */
+    is_bookable: z.boolean(),
   });
 export type PublicProcedure = z.infer<typeof PublicProcedureSchema>;

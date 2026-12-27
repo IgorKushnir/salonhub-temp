@@ -1,10 +1,10 @@
 import { AppointmentSchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BusinessAccessService } from '../business/business-access.service';
 import { ClientService } from '../client/client.service';
 import { toConflict } from '../common/filters/database-exception.filter';
-import { Appointment, Client, Employee, Procedure } from '../database/entities';
+import { Appointment, Client, Employee, Procedure, type User } from '../database/entities';
 import { NotificationService } from '../notification/notification.service';
 import { connect, expectSqlState, uniquePhone, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
@@ -15,6 +15,15 @@ beforeAll(async () => {
   db = await connect();
 });
 afterAll(() => db?.destroy());
+
+describe('creator of a visit', () => {
+  it('may be missing only when it was booked online', async () => {
+    const salon = await make.salon();
+    const at = '2026-03-02T10:00:00Z';
+    await expectSqlState(make.appointment(salon, at, { created_by: null }), '23514');
+    await make.appointment(salon, at, { created_by: null, source: 'ONLINE' });
+  });
+});
 
 describe('no double booking', () => {
   it('refuses overlaps up to the end of the buffer', async () => {
@@ -134,8 +143,9 @@ describe('clients', () => {
 
   it('are matched by user, then phone, then email, else created', async () => {
     const business_id = (await make.business()).id;
-    const resolve = (user: Awaited<ReturnType<typeof make.user>>) =>
-      service().findOrCreateForUser(db.manager, business_id, user);
+    // The search locks the record, so it needs a transaction.
+    const resolve = async (user: User, id = business_id) =>
+      (await db.transaction((manager) => service().findOrCreateForUser(manager, id, user)))!;
 
     const newcomer = await make.user(contact());
     const created = await resolve(newcomer);
@@ -157,11 +167,7 @@ describe('clients', () => {
     });
 
     // The same person has a separate record in another business.
-    const other = await service().findOrCreateForUser(
-      db.manager,
-      (await make.business()).id,
-      newcomer,
-    );
+    const other = await resolve(newcomer, (await make.business()).id);
     expect(other.id).not.toBe(created.id);
     expect(await db.manager.findOneBy(Client, { id: byEmail.id })).toMatchObject({ user_id: null });
   });
@@ -171,9 +177,26 @@ describe('clients', () => {
     const { phone } = contact();
     const taken = await make.client(business_id, { phone, user_id: (await make.user()).id });
     const user = await make.user({ phone });
-    const client = await service().findOrCreateForUser(db.manager, business_id, user);
-    expect(client.id).not.toBe(taken.id);
-    expect(client.phone).toBeNull();
+    const client = await db.transaction((manager) =>
+      service().findOrCreateForUser(manager, business_id, user),
+    );
+    expect(client!.id).not.toBe(taken.id);
+    expect(client!.phone).toBeNull();
+  });
+
+  it('are left alone when they were deleted at this moment', async () => {
+    const business_id = (await make.business()).id;
+    const { phone } = contact();
+    const { id } = await make.client(business_id, { phone });
+    const user = await make.user({ phone });
+    const found = db.transaction(async (manager) => {
+      // Has seen the client before the deletion.
+      const seen = await manager.findOneByOrFail(Client, { id });
+      vi.spyOn(manager, 'findOneBy').mockResolvedValueOnce(seen);
+      await db.manager.update(Client, id, { phone: null, deleted_at: new Date() });
+      return service().findOrCreateForUser(manager, business_id, user);
+    });
+    expect(await found).toBeNull();
   });
 
   it('cannot keep or get personal data once they are deleted', async () => {

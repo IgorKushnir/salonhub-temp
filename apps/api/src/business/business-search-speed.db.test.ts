@@ -4,6 +4,8 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { connect, recreateDatabase, testDatabaseUrl } from '../test/database';
 import { markets } from '../test/market';
 import { PublicBusinessService } from './public-business.service';
+import { BusinessAccessService } from './business-access.service';
+import { ProcedureService } from '../procedure/procedure.service';
 
 // Its own database, because so many rows would slow down the tests that run next to it.
 const url = testDatabaseUrl('_test_search');
@@ -51,7 +53,10 @@ it('uses the index, and is fast with 20,000 businesses of ten procedures', async
   });
   await db.query('VACUUM ANALYZE');
 
-  const service = new PublicBusinessService(db);
+  const service = new PublicBusinessService(
+    db,
+    new ProcedureService(db, new BusinessAccessService(db)),
+  );
   const search = async (q: string) => {
     let ms = Infinity;
     let total = 0;

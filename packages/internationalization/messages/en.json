@@ -123,7 +123,14 @@
     "INVITE_OTHER_EMAIL": "This link was sent to a different email. Sign in with the address it was sent to and open the link again.",
     "UNIQUE_CONFLICT": "Somebody did the same at this moment. Check the result and try again",
     "HIDDEN_BY_ADMIN": "An administrator has hidden the business, so only SalonHub can show it again",
-    "BUSINESS_NOT_PUBLISHED": "This business is not public now, so it cannot be saved"
+    "BUSINESS_NOT_PUBLISHED": "This business is not public now, so it cannot be saved",
+    "TIME_NOT_AVAILABLE": "This time is no longer free. Choose another one",
+    "BOOKING_LIMIT_REACHED": "You already have 5 upcoming visits booked online in this salon. To book more, contact the salon",
+    "CODE_WRONG": "The code is wrong. Check it and try again",
+    "CODE_EXPIRED": "This code no longer works. Get a new one",
+    "CODE_ALREADY_SENT": "A code was sent to this number a short time ago. A new one can be sent later",
+    "CODE_NOT_SENT": "The code could not be sent. Try again",
+    "GUEST_BOOKING_UNAVAILABLE": "Booking without an account is not available now. Log in or register"
   },
   "login": {
     "title": "Log in to your account",
@@ -614,7 +621,8 @@
     "discard": "Close",
     "stay": "Continue editing",
     "save_first": "Save or undo the changes to use these actions",
-    "wish_taken": "{time} is not free for this procedure. Choose another time"
+    "wish_taken": "{time} is not free for this procedure. Choose another time",
+    "booked_by_guest": "Booked online without an account, {date}"
   },
   "clients": {
     "title": "Clients",
@@ -671,7 +679,7 @@
   },
   "booking_settings": {
     "title": "Booking settings",
-    "staff": "The limits are for clients who book online, and will apply once online booking is available. Your team can record a visit at any free time.",
+    "staff": "The limits are for clients who book online. Your team can record a visit at any free time.",
     "lead": "Minimum time before a visit",
     "lead_hint": {
       "60": "Almost at once",
@@ -850,6 +858,9 @@
     "staff_appointment_created": "New appointment at {business}: {client}, {time}.",
     "staff_appointment_cancelled": "Appointment cancelled at {business}: {client}, {time}."
   },
+  "Sms": {
+    "code": "{code} is your SalonHub code to book a visit. If you did not ask for it, ignore this message."
+  },
   "home": {
     "title": "SalonHub: beauty salons and masters near you",
     "description": "Find a beauty salon or a master in your city. Compare services, prices and reviews, and contact them directly.",
@@ -945,8 +956,6 @@
     "show_more": "Show more ({count})",
     "book": "Book",
     "book_service": "Book: {name}",
-    "booking_soon": "Online booking is coming soon.",
-    "booking_by_phone": "Online booking is coming soon. For now, visits are booked by phone.",
     "description": "About",
     "team": "Team",
     "reviews": "Reviews",
@@ -969,6 +978,58 @@
     "copy_failed": "The link could not be copied. Copy it here:",
     "not_found_title": "This page was not found",
     "not_found_text": "The business does not exist or is not public now.",
-    "find_others": "Look for other businesses"
+    "find_others": "Look for other businesses",
+    "booked_directly": "Services without a button are booked directly with the salon.",
+    "not_bookable_text": "This service cannot be booked online now, or the business is not public."
+  },
+  "booking": {
+    "meta_title": "{procedure}: book online | {business} | SalonHub",
+    "title": "Book: {procedure}",
+    "summary": "Your visit",
+    "procedure": "Service",
+    "employee": "Employee",
+    "date_time": "Date and time",
+    "duration": "Duration",
+    "price_by_employee": "The price depends on the employee",
+    "choose_employee": "Choose an employee",
+    "employee_required": "Choose an employee",
+    "employee_first": "Choose an employee to see the free days",
+    "choose_day": "Choose a day",
+    "choose_time": "Choose a time: {date}",
+    "morning": "Morning",
+    "day": "Day",
+    "evening": "Evening",
+    "time_required": "Choose a day and a time",
+    "time_zone": "Times are shown in the time zone of the salon: {zone}",
+    "continue": "Continue",
+    "loading": "Loading the free times",
+    "load_failed": "Could not load the free times",
+    "day_full": "{date}: there are no free times left",
+    "month_full": "There are no free times this month",
+    "show_next_month": "Show the next month",
+    "last_month_full": "There are no free times this month, and later dates cannot be booked yet",
+    "last_month_full_call": "There are no free times this month, and later dates cannot be booked yet. You can call the salon:",
+    "taken": "The chosen time is no longer free. Choose another one",
+    "not_free_with": "{name} is not free at the chosen time. Choose another one",
+    "contacts": "Your contacts",
+    "change_time": "Change the time",
+    "your_contacts": "The salon will get these contacts",
+    "loading_contacts": "Loading your contacts",
+    "confirm": "Book the visit",
+    "session_over": "Your session has ended, and nothing was booked. Continue in one of these ways",
+    "with_account": "With an account",
+    "with_account_text": "You will return to the chosen time",
+    "log_in": "Log in",
+    "register": "Register",
+    "without_account": "With a phone number only",
+    "get_code": "Get code",
+    "code_sent": "We sent a code to {phone}",
+    "code_sent_before": "A code was sent to {phone} a short time ago",
+    "change_number": "Change number",
+    "resend": "Send again",
+    "resend_in": "Send again in {time}",
+    "booked_title": "Your visit is booked",
+    "booked_changes": "To change or cancel the visit, contact the salon",
+    "to_business": "To the page of the salon"
   }
 }

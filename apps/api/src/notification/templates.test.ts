@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderNotification, resolveLocale } from './templates';
+import { renderCode, renderNotification, resolveLocale } from './templates';
 
 const reminder = {
   template: 'appointment_reminder' as const,
@@ -9,6 +9,13 @@ const reminder = {
     timezone: 'Europe/Kyiv',
   },
 };
+
+describe('message with a code', () => {
+  it('names the site in the language of the page', () => {
+    expect(renderCode('en', '012345')).toMatch(/^012345 is your SalonHub code/);
+    expect(renderCode('ua', '012345')).toMatch(/^012345 — ваш код SalonHub/);
+  });
+});
 
 describe('notification templates', () => {
   it('uses the language of the recipient and the business time', () => {

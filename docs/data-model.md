@@ -80,7 +80,14 @@ their nullability with the contracts, so the two cannot drift apart.
 - Changes of the staff, the procedures and the clients of one business run one after another:
   `BusinessAccessService.enter` locks the business row until the end of the transaction. Bookings
   do not wait for them or for each other (`enterBooking`). `AppointmentService` takes its locks
-  always in the same order: business, appointment, employees by id, procedure, clients.
+  always in the same order: business, appointment, employees by id, procedure, clients. An online
+  booking takes the code of the guest or the user before all of them.
+- `appointments.created_by` is empty only for a visit that a guest booked online, without an account
+  (`ck_appointments_creator`). Online bookings and the public free times use the same rule,
+  `freeDays`, so only times that were offered can be booked.
+- `otp_codes` keep an argon2 hash, never the code. A code belongs to one phone and one `purpose`. A
+  code with the purpose `BOOKING` is used up together with the visit, so it survives a refused
+  booking. Codes that expired more than a day ago are removed when anyone requests a new one.
 - Shapes that contain hashes (`UserRecordSchema`, ...) are exported only from
   `@salonhub/shared/server`. Never import it in web or mobile code.
 

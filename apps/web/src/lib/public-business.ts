@@ -1,4 +1,4 @@
-import { SlugSchema } from '@salonhub/shared';
+import { SlugSchema, UuidSchema } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
 import { publicQueries } from '@salonhub/shared/queries/public';
 import { notFound } from 'next/navigation';
@@ -18,6 +18,14 @@ async function orNotFound<T>(answer: Promise<T>): Promise<T> {
 export async function loadBusiness(slug: string) {
   if (!SlugSchema.safeParse(slug).success) notFound();
   return orNotFound(load(publicQueries.business(serverApi, slug)));
+}
+
+/** What can be booked: not found unless the procedure is offered online by somebody. */
+export async function loadBookingOptions(slug: string, procedure_id: string) {
+  if (!SlugSchema.safeParse(slug).success || !UuidSchema.safeParse(procedure_id).success) {
+    notFound();
+  }
+  return orNotFound(load(publicQueries.booking(serverApi, slug, procedure_id)));
 }
 
 export const loadReviews = (slug: string) =>

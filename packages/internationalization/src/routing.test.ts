@@ -30,6 +30,10 @@ describe('internationalization', () => {
       en: '/business/[slug]',
       ua: '/biznes/[slug]',
     });
+    expect(pathnames['/business/[slug]/book/[procedure_id]']).toEqual({
+      en: '/business/[slug]/book/[procedure_id]',
+      ua: '/biznes/[slug]/zapys/[procedure_id]',
+    });
   });
 
   it('localizes the account pathnames', () => {

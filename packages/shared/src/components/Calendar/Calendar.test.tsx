@@ -60,6 +60,45 @@ describe('Calendar', () => {
     expect(within(screen.getByText('January 2027').parentElement!.parentElement!).getAllByRole('button', { pressed: true })).toHaveLength(1);
   });
 
+  describe('with limits', () => {
+    const limited = { minMonth: '2026-12-13', maxMonth: '2027-01-20', today: '2026-12-13' };
+
+    it('explains days that cannot be chosen and does not choose them', async () => {
+      const onChange = vi.fn();
+      const isDisabled = (date: string) => date !== '2026-12-14';
+      render(<Calendar value={null} onChange={onChange} isDisabled={isDisabled} {...labels} {...limited} />);
+      const day = screen.getByRole('button', { name: /December 15, 2026/ });
+      expect(day).toHaveAttribute('aria-disabled', 'true');
+      day.focus();
+      expect(day).toHaveFocus();
+      await userEvent.click(day);
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).not.toHaveBeenCalled();
+      const free = screen.getByRole('button', { name: /December 14, 2026/ });
+      expect(free).not.toHaveAttribute('aria-disabled');
+      await userEvent.click(free);
+      expect(onChange).toHaveBeenCalledWith('2026-12-14');
+    });
+
+    it('does not leave the allowed months', async () => {
+      render(<Calendar value={null} onChange={() => {}} {...labels} {...limited} />);
+      expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+      expect(screen.getByText('January 2027')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next month' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Previous month' })).toBeEnabled();
+    });
+
+    it('shows the month it is given', async () => {
+      const onMonthChange = vi.fn();
+      render(<Calendar value="2026-12-13" month="2027-01-01" onMonthChange={onMonthChange} onChange={() => {}} {...labels} />);
+      expect(screen.getByText('January 2027')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+      expect(onMonthChange).toHaveBeenCalledWith('2027-02-01');
+      expect(screen.getByText('January 2027')).toBeInTheDocument();
+    });
+  });
+
   it('localizes month and weekday names', () => {
     render(<Calendar value="2026-12-13" locale="uk" onChange={() => {}} {...labels} />);
     expect(screen.getByText('Грудень 2026')).toBeInTheDocument();

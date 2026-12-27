@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { ApiClient } from '../api';
+import type { BookingOptions } from '../schemas/booking';
 import type { BusinessCard, PublicBusinessDetails } from '../schemas/business-details';
 import type { CatalogTree } from '../schemas/catalog';
 import type {
@@ -33,6 +34,16 @@ export const publicQueries = {
       queryKey: queryKeys.publicBusiness(slug),
       queryFn: () =>
         api.get<PublicBusinessDetails>(`/businesses/by-slug/${encodeURIComponent(slug)}`),
+      meta,
+    }),
+  /** What can be chosen for a visit. "Not found" when the procedure cannot be booked online. */
+  booking: (api: ApiClient, slug: string, procedure_id: string) =>
+    queryOptions({
+      queryKey: queryKeys.bookingOptions(slug, procedure_id),
+      queryFn: () =>
+        api.get<BookingOptions>(
+          `/businesses/by-slug/${encodeURIComponent(slug)}/procedures/${procedure_id}/booking`,
+        ),
       meta,
     }),
   reviews: (api: ApiClient, slug: string) =>

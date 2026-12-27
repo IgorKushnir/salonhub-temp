@@ -14,4 +14,10 @@ describe('BusinessNotFound', () => {
     expect(screen.getByRole('heading', { name: title })).toBeVisible();
     expect(screen.getByRole('link', { name: link })).toHaveAttribute('href', '/salons');
   });
+
+  it('explains that a service cannot be booked online', () => {
+    renderApp(<BusinessNotFound is_booking />);
+    expect(screen.getByText(/cannot be booked online/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Look for other businesses' })).toBeVisible();
+  });
 });

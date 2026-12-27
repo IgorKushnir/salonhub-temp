@@ -2,7 +2,7 @@ import type { AnchorHTMLAttributes } from 'react';
 import { vi } from 'vitest';
 
 /** Replacement of `@/i18n/navigation`: `vi.mock('@/i18n/navigation', () => import('@/test/navigation'))`. */
-export const router = { replace: vi.fn(), push: vi.fn() };
+export const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
 export const useRouter = () => router;
 /** The internal path of the page, without its values. */
 export const usePathname = vi.fn(() => '/');

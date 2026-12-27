@@ -18,6 +18,7 @@ import { factories } from '../test/factories';
 import { BusinessAccessService } from './business-access.service';
 import { BusinessService } from './business.service';
 import { PublicBusinessService } from './public-business.service';
+import { ProcedureService } from '../procedure/procedure.service';
 
 let db: DataSource;
 const make = factories(() => db);
@@ -180,9 +181,10 @@ describe('BusinessService', () => {
     await place(1, 'PUBLISHED', elsewhere.id);
 
     const search = async (query: object) => {
-      const result = await new PublicBusinessService(db).search(
-        BusinessQuerySchema.parse({ city: city.slug, ...query }),
-      );
+      const result = await new PublicBusinessService(
+        db,
+        new ProcedureService(db, new BusinessAccessService(db)),
+      ).search(BusinessQuerySchema.parse({ city: city.slug, ...query }));
       return { ids: result.items.map((item) => item.id), total: result.total };
     };
     const around = { ...KYIV, radius_m: 3000 };

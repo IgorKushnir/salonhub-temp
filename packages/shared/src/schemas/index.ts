@@ -1,5 +1,6 @@
 export * from './admin';
 export * from './appointment';
+export * from './booking';
 export * from './business';
 export * from './business-details';
 export * from './catalog';

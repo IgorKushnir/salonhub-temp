@@ -8,7 +8,7 @@ Defines the public page of a business, what anyone can read about it, and how it
 
 A client opens the page of a business from a list, a search engine or a link. The top shows its name, type, category, address, rating and photos. Below are the services with prices, durations and images, then the description, the team and the reviews. Next to them are a map, the contacts and the working hours. The rating and number of reviews come only from published reviews.
 
-A long list of services can be searched and filtered. Images open in a larger view. Online booking is not available yet, so the page says that visits are booked by phone.
+A long list of services can be searched and filtered. Images open in a larger view. "Book" at a service opens its booking page. Services that cannot be booked online have no button, and a note says that they are booked directly with the salon.
 
 The client can share the page or save the business as a favorite. When a business changes its web address, the old one keeps leading to its page.
 
@@ -16,6 +16,7 @@ A business that is not published has no public page.
 
 Related parts:
 
+- [Booking page](../../appointment/online-booking/spec.md)
 - [Business listing and public visibility](../business-listing/spec.md)
 - [Hiding and showing a business](../business-publication/spec.md)
 - [Search results](../../marketplace/search-results/spec.md)
@@ -172,20 +173,24 @@ The page SHALL open a chosen image of a procedure or of the business in a larger
 - **WHEN** the set has one image
 - **THEN** it opens without buttons for the previous and next one
 
-### Requirement: Booking not available yet
-The page SHALL show a disabled "Book" button on each procedure and a note at the services that online booking is coming soon and visits are booked by phone. The note MUST NOT mention the phone when the business has none.
+### Requirement: Book a procedure
+The page SHALL link "Book" on each procedure that can be booked online to its booking page. Other procedures MUST have no button, and when there are any, a note MUST say that they are booked directly with the salon.
 
-#### Scenario: Button
+#### Scenario: Book
 - **WHEN** a client chooses "Book"
-- **THEN** nothing happens and no request is sent
+- **THEN** the booking page of this procedure opens in the same language
+
+#### Scenario: Not offered online
+- **WHEN** a procedure is not offered online or no active bookable employee performs it
+- **THEN** it is listed without a button
+
+#### Scenario: Everything online
+- **WHEN** all procedures can be booked online
+- **THEN** there is no note
 
 #### Scenario: Screen reader
-- **WHEN** a screen reader reads the button
-- **THEN** it is announced as unavailable together with the note
-
-#### Scenario: No phones
-- **WHEN** the business has no phones
-- **THEN** the note says only that online booking is coming soon
+- **WHEN** a screen reader reads the links
+- **THEN** each one names its procedure
 
 ### Requirement: Map on the public page
 The page SHALL show a map with a pin at the location of the business. The address and the link to directions MUST be usable without the map.

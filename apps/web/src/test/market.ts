@@ -97,6 +97,7 @@ export const service = (
   category: nailsNode,
   group: manicureGroup,
   images: [],
+  is_bookable: true,
   ...changes,
 });
 export const services = (count: number) =>

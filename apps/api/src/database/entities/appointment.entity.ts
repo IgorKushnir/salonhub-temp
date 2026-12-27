@@ -33,6 +33,8 @@ import { User } from './user.entity';
   'ck_appointments_snapshot',
   '"price" >= 0 AND "duration_min" > 0 AND "buffer_after_min" >= 0',
 )
+// Only a guest, who books online, leaves no creator.
+@Check('ck_appointments_creator', `"created_by" IS NOT NULL OR "source" = 'ONLINE'`)
 @Exclusion(
   'appointments_no_overlap',
   `USING gist ("employee_id" WITH =, tstzrange("starts_at", "buffer_end_at", '[)') WITH &&) WHERE ("status" <> 'CANCELLED')`,
@@ -58,7 +60,7 @@ export class Appointment {
   @Column({ type: 'text', default: 'SCHEDULED' }) status!: AppointmentStatus;
   @Column({ type: 'text' }) source!: AppointmentSource;
   @Column({ type: 'text', nullable: true }) comment!: string | null;
-  @Column({ type: 'uuid' }) created_by!: string;
+  @Column({ type: 'uuid', nullable: true }) created_by!: string | null;
   @BelongsTo(() => User, 'created_by', 'RESTRICT') creator?: User;
   @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
 }

@@ -136,10 +136,12 @@ export function EditVisitDialog({
                 <VisitDetails business={business} visit={saved} />
               )}
               <p className="m-0 text-center text-sm break-words text-text-secondary">
-                {t('created_by', {
-                  name: text.creator(saved.creator),
-                  date: text.date(saved.created_at),
-                })}
+                {saved.creator
+                  ? t('created_by', {
+                      name: text.creator(saved.creator),
+                      date: text.date(saved.created_at),
+                    })
+                  : t('booked_by_guest', { date: text.date(saved.created_at) })}
               </p>
             </div>
           )}

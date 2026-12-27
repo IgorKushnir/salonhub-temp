@@ -11,6 +11,8 @@ export interface OtpInputProps {
   error?: string;
   length?: number;
   disabled?: boolean;
+  /** For a step that has just replaced another one. */
+  autoFocus?: boolean;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function OtpInput({
   error,
   length = 6,
   disabled,
+  autoFocus,
   className = '',
 }: OtpInputProps) {
   const id = useId();
@@ -59,6 +62,7 @@ export function OtpInput({
           autoComplete="one-time-code"
           value={value}
           disabled={disabled}
+          autoFocus={autoFocus}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           onFocus={() => setFocused(true)}
