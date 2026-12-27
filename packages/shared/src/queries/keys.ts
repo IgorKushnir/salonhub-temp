@@ -6,6 +6,10 @@ export const queryKeys = {
   /** Businesses of others where the user works. */
   workingBusinesses: ['businesses', 'working'] as const,
   discounts: (business_id: string) => ['businesses', business_id, 'discounts'] as const,
+  reminderSettings: (business_id: string) =>
+    ['businesses', business_id, 'reminder-settings'] as const,
+  reminderChannels: (business_id: string) =>
+    ['businesses', business_id, 'reminder-channels'] as const,
   procedures: (business_id: string) => ['businesses', business_id, 'procedures'] as const,
   procedure: (business_id: string, id: string) =>
     ['businesses', business_id, 'procedures', id] as const,

@@ -16,5 +16,6 @@ export * from './health';
 export * from './invite';
 export * from './marketplace';
 export * from './procedure';
+export * from './reminders';
 export * from './session';
 export * from './user';

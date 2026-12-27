@@ -83,5 +83,7 @@ export const answers = (current = business, ...others: OwnedBusinessDetails[]) =
   [`/businesses/${current.id}/procedures`]: [],
   [`/businesses/${current.id}/employees`]: [],
   [`/businesses/${current.id}/discounts`]: [],
+  [`/businesses/${current.id}/reminder-settings`]: { offsets: [], channels: [], copy_to_roles: [] },
+  [`/businesses/${current.id}/reminder-channels`]: [],
   [`/businesses/${current.id}/catalog-suggestions`]: [],
 });

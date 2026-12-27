@@ -132,7 +132,8 @@
     "CODE_EXPIRED": "This code no longer works. Get a new one",
     "CODE_ALREADY_SENT": "A code was sent to this number a short time ago. A new one can be sent later",
     "CODE_NOT_SENT": "The code could not be sent. Try again",
-    "GUEST_BOOKING_UNAVAILABLE": "Booking without an account is not available now. Log in or register"
+    "GUEST_BOOKING_UNAVAILABLE": "Booking without an account is not available now. Log in or register",
+    "REMINDER_CHANNEL_UNAVAILABLE": "A channel without a provider cannot be turned on"
   },
   "login": {
     "title": "Log in to your account",
@@ -264,7 +265,11 @@
     "calendar": "Calendar",
     "calendar_hint": "Visits by day and week",
     "discounts": "Discounts",
-    "discounts_count": "{count, plural, =0 {Not set up yet} one {# discount} other {# discounts}}"
+    "discounts_count": "{count, plural, =0 {Not set up yet} one {# discount} other {# discounts}}",
+    "reminders": "Reminders",
+    "reminders_on": "On",
+    "reminders_off": "Off",
+    "reminders_first": "First one {time} before the visit"
   },
   "business_info": {
     "title": "Business info",
@@ -1065,5 +1070,45 @@
     "booked_title": "Your visit is booked",
     "booked_changes": "To change or cancel the visit, contact the salon",
     "to_business": "To the page of the salon"
+  },
+  "appointment_reminders": {
+    "title": "Visit reminders",
+    "intro": "Remind clients about their visit in advance.",
+    "switch": "Visit reminders",
+    "switch_hint": "Send clients a reminder before their visit.",
+    "amount": "Send",
+    "unit": "Unit",
+    "add": "Add reminder",
+    "remove": "Remove reminder {position}",
+    "full": "Up to three reminders per visit.",
+    "units": {
+      "MINUTES": "{count, plural, one {# minute} other {# minutes}}",
+      "HOURS": "{count, plural, one {# hour} other {# hours}}",
+      "DAYS": "{count, plural, one {# day} other {# days}}"
+    },
+    "unit_names": {
+      "MINUTES": "minutes",
+      "HOURS": "hours",
+      "DAYS": "days"
+    },
+    "channels": "Channels",
+    "channels_hint": "Choose how clients get the reminder.",
+    "all_channels": "All channels",
+    "EMAIL": "Email",
+    "SMS": "SMS",
+    "unavailable": "Not available yet: no provider is connected",
+    "copy": "Copy for the team",
+    "copy_hint": "Choose who in the team also gets the reminder. It is sent through the same channels as to the client.",
+    "send_all": "Send to all",
+    "OWNER": "Owner",
+    "MANAGER": "Managers",
+    "EMPLOYEE": "Employees",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "amount_invalid": "Enter a whole number of at least 1",
+    "too_long": "The longest reminder is 7 days",
+    "duplicate": "This time is already set",
+    "channel_required": "Choose at least one channel"
   }
 }
