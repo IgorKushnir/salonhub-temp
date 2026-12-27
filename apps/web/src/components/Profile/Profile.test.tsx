@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTokens, refreshTokenStore, storeTokens, tokenStore } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { authResult, renderApp, user } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { Profile } from './Profile';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -70,7 +71,7 @@ describe('Profile', () => {
     await userEvent.type(screen.getByLabelText('First name'), 'Olha');
     await userEvent.clear(screen.getByLabelText('Birthday (optional)'));
     await press('Save');
-    expect(await screen.findByRole('status')).toHaveTextContent('Changes saved');
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
     expect(api.patch).toHaveBeenCalledWith('/users/me', {
       first_name: 'Olha',
       last_name: 'Koval',
@@ -85,7 +86,9 @@ describe('Profile', () => {
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.type(screen.getByLabelText('First name'), 'X');
     await press('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByLabelText('First name')).toHaveValue('AnnaX');
   });
 
@@ -95,6 +98,7 @@ describe('Profile', () => {
     await press('Log out');
     await signedOutToHome();
     expect(api.post).toHaveBeenCalledWith('/auth/logout');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
   });
 
   it('deletes the account only after confirmation', async () => {
@@ -109,6 +113,7 @@ describe('Profile', () => {
     await press('Delete');
     await signedOutToHome();
     expect(api.delete).toHaveBeenCalledWith('/users/me');
+    expect(await findToast('success')).toHaveTextContent('Your account is deleted');
   });
 
   it('explains why a business owner cannot delete the account', async () => {
@@ -116,7 +121,9 @@ describe('Profile', () => {
     api.delete.mockRejectedValue(new ApiError('x', { status: 409, code: 'USER_OWNS_BUSINESS' }));
     await press('Delete account');
     await press('Delete');
-    expect(await screen.findByRole('alert')).toHaveTextContent('You own a business');
+    expect(await findToast('error')).toHaveTextContent('You own a business');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(tokenStore.get()).toBe('access');
   });
 

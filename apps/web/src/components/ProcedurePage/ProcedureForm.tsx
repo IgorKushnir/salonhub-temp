@@ -36,7 +36,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { SuggestionDialog } from '@/components/SuggestionDialog';
 import { useRouter } from '@/i18n/navigation';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 import { PerformersField } from './PerformersField';
 import { type WaitingSuggestion, waitingSuggestions } from './waiting-suggestions';
@@ -88,9 +88,7 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
   const create = useCreateProcedureMutation(business.id);
   const update = useUpdateProcedureMutation(business.id, procedure?.id ?? '');
   const save = procedure ? update : create;
-  const errorMessage = useErrorMessage();
   const [suggesting, setSuggesting] = useState<CatalogSuggestionKind | null>(null);
-  const [suggested, setSuggested] = useState(false);
   /**
    * What was chosen in this form. It stays an option while it is chosen, also when it was answered
    * in the meantime or the list cannot be loaded: the server knows what to do with it.
@@ -107,7 +105,7 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
   });
   const { register, handleSubmit, watch, setValue, formState } = form;
   const formRef = useFocusFirstError(formState);
-  const { errors, isSubmitted, isDirty } = formState;
+  const { errors, isSubmitted } = formState;
   const fieldError = useFieldError(errors);
   const change = { shouldValidate: isSubmitted, shouldDirty: true };
   const [category_id, group_id, suggestion_id, price_type, online_booking, employee_ids] = watch([
@@ -146,14 +144,12 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
 
   /** Either a group or a suggestion; `category_id` is always a category of the catalog. */
   const choose = (choice: { category_id: string; group_id?: string }) => {
-    setSuggested(false);
     setPicked(undefined);
     setValue('suggestion_id', '', change);
     setValue('category_id', choice.category_id, change);
     setValue('group_id', choice.group_id ?? '', change);
   };
   const chooseSuggestion = (suggestion: WaitingSuggestion) => {
-    setSuggested(false);
     setPicked(suggestion);
     setValue('suggestion_id', suggestion.id, change);
     setValue('category_id', suggestion.parent_id, change);
@@ -196,7 +192,6 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
       size="s"
       className="self-start text-primary"
       onClick={() => {
-        setSuggested(false);
         setSuggesting(kind);
       }}
     >
@@ -283,7 +278,6 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
           {/* A group cannot be suggested for a category that does not exist yet. */}
           {newCategory ? null : suggest('GROUP')}
         </div>
-        {suggested ? <Notice tone="success">{tSuggestions('sent')}</Notice> : null}
         <Input
           {...register('name')}
           autoComplete="off"
@@ -337,8 +331,6 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
           onChange={(ids) => setValue('employee_ids', ids, change)}
         />
         {online_booking && nobody ? <Notice>{t('nobody')}</Notice> : null}
-        <Notice tone="error">{errorMessage(save.error)}</Notice>
-        {update.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
         <Button type="submit" size="l" full disabled={save.isPending}>
           {procedure ? tBusiness('save') : t('create')}
         </Button>
@@ -354,7 +346,6 @@ export function ProcedureForm({ business, catalog, employees, procedure }: Proce
             setSuggesting(null);
             const { id, kind, name, category, nearest_category } = suggestion;
             chooseSuggestion({ id, kind, name, parent_id: (category ?? nearest_category)!.id });
-            setSuggested(true);
           }}
           onChoose={(chosen) => {
             setSuggesting(null);

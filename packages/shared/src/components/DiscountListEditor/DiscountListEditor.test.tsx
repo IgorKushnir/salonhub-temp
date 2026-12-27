@@ -61,16 +61,4 @@ describe('DiscountListEditor', () => {
     await waitFor(() => expect(screen.getByText('Enter a name')).toBeInTheDocument());
     expect(onSave).not.toHaveBeenCalled();
   });
-
-  it('shows the message of a failed save', () => {
-    render(
-      <DiscountListEditor
-        initial={initial}
-        onSave={vi.fn()}
-        error="Could not save"
-        labels={labels}
-      />,
-    );
-    expect(screen.getByText('Could not save')).toBeInTheDocument();
-  });
 });

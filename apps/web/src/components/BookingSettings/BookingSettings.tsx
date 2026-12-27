@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { HORIZONS, useBookingText } from '@/lib/booking-text';
-import { useErrorMessage, useFocusFirstError } from '@/lib/form-errors';
+import { useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 
 export function BookingSettings({ business_id }: { business_id: string }) {
@@ -52,8 +52,7 @@ function SettingsForm({ business }: { business: OwnedBusinessDetails }) {
   const t = useTranslations('booking_settings');
   const tBusiness = useTranslations('business');
   const text = useBookingText(business);
-  const save = useUpdateBusinessMutation(business.id);
-  const errorMessage = useErrorMessage();
+  const save = useUpdateBusinessMutation(business.id, { success: 'saved' });
   const stored = toForm(business);
   const form = useForm<BookingSettingsFormInput, unknown, BookingSettingsFormOutput>({
     resolver: zodResolver(BookingSettingsFormSchema),
@@ -62,7 +61,7 @@ function SettingsForm({ business }: { business: OwnedBusinessDetails }) {
   });
   const { handleSubmit, watch, setValue, formState } = form;
   const formRef = useFocusFirstError(formState);
-  const { errors, isSubmitted, isDirty } = formState;
+  const { errors, isSubmitted } = formState;
   const change = { shouldValidate: isSubmitted, shouldDirty: true };
   const [lead, other_lead, horizon] = watch(['lead', 'other_lead', 'horizon']);
 
@@ -117,8 +116,6 @@ function SettingsForm({ business }: { business: OwnedBusinessDetails }) {
         value={horizon}
         onChange={(value) => setValue('horizon', value, change)}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {tBusiness('save')}
       </Button>

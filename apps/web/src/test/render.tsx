@@ -8,6 +8,7 @@ import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { vi, type Mock } from 'vitest';
+import { Toasts } from '@/components/Toasts';
 
 export const user: User = {
   id: '3f2b8c1e-5d47-4a9b-8c6d-1e2f3a4b5c6d',
@@ -53,7 +54,9 @@ export function appTree(
   return (
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? en : ua}>
       <QueryClientProvider client={queryClient}>
-        <ApiProvider client={api as unknown as ApiClient}>{ui}</ApiProvider>
+        <ApiProvider client={api as unknown as ApiClient}>
+          <Toasts>{ui}</Toasts>
+        </ApiProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>
   );

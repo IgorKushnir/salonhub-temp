@@ -7,11 +7,10 @@ import {
   type StaffAppointment,
 } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
-import { ConfirmModal, type DropdownMenuItem, Notice } from '@salonhub/shared/components';
+import { ConfirmModal, type DropdownMenuItem } from '@salonhub/shared/components';
 import { useUpdateAppointmentStatusMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useEffect, useState } from 'react';
-import { useErrorMessage } from '@/lib/form-errors';
+import { type ReactNode, useState } from 'react';
 import { useNow } from '@/lib/use-now';
 import { useVisitText } from '@/lib/visit-text';
 import type { KnownClient } from './ClientField';
@@ -36,7 +35,6 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
   const t = useTranslations('appointments');
   const tBusiness = useTranslations('business');
   const text = useVisitText(business);
-  const errorMessage = useErrorMessage();
   const now = useNow();
   const [dialog, setDialog] = useState<{
     id?: string;
@@ -44,35 +42,19 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
     start?: VisitStart;
   } | null>(null);
   const [cancelling, setCancelling] = useState<StaffAppointment | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const change = useUpdateAppointmentStatusMutation(business.id);
+  const change = useUpdateAppointmentStatusMutation(business.id, {
+    errorMessage: (error) =>
+      error instanceof ApiError && error.code === 'ILLEGAL_STATUS_TRANSITION'
+        ? t('already_changed')
+        : undefined,
+  });
 
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(() => setMessage(null), 6000);
-    return () => clearTimeout(timer);
-  }, [message]);
-
-  const show = (next: typeof dialog) => {
-    change.reset();
-    setMessage(null);
-    setDialog(next);
-  };
-  const finished = (text: string) => {
-    setDialog(null);
-    setMessage(text);
-  };
-  const saved = (text: string) => {
-    // An earlier attempt to finish the visit may have failed.
-    change.reset();
-    finished(text);
-  };
+  const close = () => setDialog(null);
   const finish = (visit: StaffAppointment, status: AppointmentStatus) => {
-    setMessage(null);
     change.mutate(
       { id: visit.id, status },
       {
-        onSuccess: () => finished(t(`done.${status as VisitResult}`)),
+        onSuccess: close,
         onSettled: () => setCancelling(null),
       },
     );
@@ -87,23 +69,18 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
     );
   const choose = (visit: StaffAppointment, status: VisitResult) => {
     if (status !== 'CANCELLED') return finish(visit, status);
-    change.reset();
     setCancelling(visit);
   };
-  const error =
-    change.error instanceof ApiError && change.error.code === 'ILLEGAL_STATUS_TRANSITION'
-      ? t('already_changed')
-      : errorMessage(change.error);
-  const status = { results, choose, error, pending: change.isPending };
+  const status = { results, choose, pending: change.isPending };
 
   return {
-    open: ({ id }) => show({ id }),
-    create: (client, start) => show({ client, start }),
+    open: ({ id }) => setDialog({ id }),
+    create: (client, start) => setDialog({ client, start }),
     actions: (visit) => [
       {
         key: 'open',
         label: t(visit.status === 'SCHEDULED' ? 'change' : 'open'),
-        onSelect: () => show({ id: visit.id }),
+        onSelect: () => setDialog({ id: visit.id }),
       },
       ...results(visit).map((result) => ({
         key: result,
@@ -114,20 +91,14 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
     ],
     element: (
       <>
-        {message || (error && !dialog) ? (
-          <div className="sticky top-4 z-10 rounded-lg border border-border bg-white p-4 text-center shadow-xl">
-            <Notice tone="success">{message}</Notice>
-            <Notice tone="error">{dialog ? null : error}</Notice>
-          </div>
-        ) : null}
         {dialog?.id ? (
           <EditVisitDialog
             business={business}
             visit_id={dialog.id}
             status={status}
             now={now}
-            onClose={() => show(null)}
-            onSaved={() => saved(t('saved'))}
+            onClose={close}
+            onSaved={close}
           />
         ) : null}
         {dialog && !dialog.id ? (
@@ -136,8 +107,8 @@ export function useVisits(business: OwnedBusinessDetails): Visits {
             client={dialog.client}
             initial={dialog.start}
             now={now}
-            onClose={() => show(null)}
-            onSaved={() => saved(t('created'))}
+            onClose={close}
+            onSaved={close}
           />
         ) : null}
         <ConfirmModal

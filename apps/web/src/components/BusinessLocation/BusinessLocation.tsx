@@ -18,7 +18,6 @@ import {
   Field,
   MapPicker,
   type MapArea,
-  Notice,
   Select,
   Textarea,
 } from '@salonhub/shared/components';
@@ -33,7 +32,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 import { useDebounced } from '@/lib/use-debounced';
 
@@ -60,15 +59,12 @@ function LocationForm({ business }: { business: OwnedBusinessDetails }) {
   const tFields = useTranslations('fields');
   const locale = useLocale();
   const save = useSetLocationMutation(business.id);
-  const errorMessage = useErrorMessage();
   const form = useForm<LocationFormInput, unknown, LocationFormOutput>({
     resolver: zodResolver(LocationFormSchema),
     defaultValues: toForm(business.location),
     shouldFocusError: false,
   });
   const { register, handleSubmit, watch, setValue, formState } = form;
-  // Read on every render: react-hook-form tracks only what the last render has read.
-  const { isDirty } = formState;
   const formRef = useFocusFirstError(formState);
   const fieldError = useFieldError(formState.errors);
   const update = { shouldValidate: formState.isSubmitted, shouldDirty: true };
@@ -161,8 +157,6 @@ function LocationForm({ business }: { business: OwnedBusinessDetails }) {
         rows={3}
         error={fieldError('directions_note')}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !isDirty ? <Notice tone="success">{tBusiness('saved')}</Notice> : null}
       <Button type="submit" size="l" full disabled={save.isPending}>
         {tBusiness('save')}
       </Button>

@@ -122,8 +122,8 @@ function EmployeeCard({
 }: Omit<ListProps, 'employees'> & { employee: StaffEmployee }) {
   const t = useTranslations('employees');
   const tRole = useTranslations('role');
-  const update = useUpdateEmployeeMutation(business.id, employee.id);
   const errorMessage = useEmployeeErrorMessage(business.timezone);
+  const update = useUpdateEmployeeMutation(business.id, employee.id, { errorMessage });
   const rights = employeeRights(business, employee, user_id);
   const name = `${employee.first_name} ${employee.last_name}`;
   // While it is being saved the switch shows the new position; after a failure the stored one.
@@ -159,7 +159,6 @@ function EmployeeCard({
       >
         {t('bookable')}
       </Switch>
-      <Notice tone="error">{errorMessage(update.error)}</Notice>
     </article>
   );
 }

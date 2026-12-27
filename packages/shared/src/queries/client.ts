@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { ApiError } from '../api';
 import type { ClientDetails } from '../schemas/appointment';
 import type {
   Client,
@@ -15,6 +16,7 @@ import type {
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import type { ErrorToastOptions } from './toast';
 import { PAGES } from './pages';
 import { FRESH } from './staff-cache';
 
@@ -42,10 +44,17 @@ export function useClientQuery(business_id: string, id: string) {
   });
 }
 
+/** Another client has the contact: the form shows it at the field, with a link to that client. */
+const isContactTaken = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.code === 'CLIENT_PHONE_TAKEN' || error.code === 'CLIENT_EMAIL_TAKEN') &&
+  Boolean((error.data as { client_id?: string | null } | undefined)?.client_id);
+
 export function useCreateClientMutation(business_id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'client_created', isAtField: isContactTaken },
     mutationFn: (input: CreateClientInput) =>
       api.post<Client>(`/businesses/${business_id}/clients`, input),
     onSuccess: () =>
@@ -58,6 +67,7 @@ export function useUpdateClientMutation(business_id: string, id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { isAtField: isContactTaken },
     mutationFn: (input: UpdateClientInput) =>
       api.patch<Client>(`/businesses/${business_id}/clients/${id}`, input),
     onSuccess: (saved) => {
@@ -71,10 +81,15 @@ export function useUpdateClientMutation(business_id: string, id: string) {
   });
 }
 
-export function useDeleteClientMutation(business_id: string, id: string) {
+export function useDeleteClientMutation(
+  business_id: string,
+  id: string,
+  options?: ErrorToastOptions,
+) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'client_deleted', ...options },
     mutationFn: () => api.delete<void>(`/businesses/${business_id}/clients/${id}`),
     onSuccess: () => {
       // The page of the client may still be open for a moment, and would answer 404.

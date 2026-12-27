@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, answers, business } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { BookingSettings } from './BookingSettings';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -42,6 +43,13 @@ describe('BookingSettings', () => {
     expect(screen.getByRole('note')).toHaveTextContent('Your team can record a visit at any free');
   });
 
+  it('does not say that the settings of a waiting business need an approval', async () => {
+    await open({ status: 'PENDING_REVIEW' });
+    await userEvent.click(radio('3 hours'));
+    await save();
+    expect(await findToast('success')).toHaveTextContent(/^Changes saved$/);
+  });
+
   it.each([
     ['1 hour', 60],
     ['3 hours', 180],
@@ -54,7 +62,7 @@ describe('BookingSettings', () => {
       booking_min_lead_minutes: minutes,
       booking_max_horizon_days: 60,
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('Changes saved');
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
     expect(radio(name)).toBeChecked();
   });
 
@@ -123,7 +131,9 @@ describe('BookingSettings', () => {
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.click(radio('6 hours'));
     await save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(radio('6 hours')).toBeChecked();
   });
 });

@@ -10,7 +10,7 @@ import {
   type OwnedBusinessDetails,
 } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
-import { Button, Input, Notice, PhoneInput, Textarea } from '@salonhub/shared/components';
+import { Button, Input, PhoneInput, Textarea } from '@salonhub/shared/components';
 import {
   useClientQuery,
   useCreateClientMutation,
@@ -21,7 +21,7 @@ import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { QueryLoader } from '@/components/QueryLoader';
 import { Link, useRouter } from '@/i18n/navigation';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 
 export function NewClient({ business_id }: { business_id: string }) {
   return (
@@ -76,7 +76,6 @@ function ClientForm({ business, client }: ClientFormProps) {
   const create = useCreateClientMutation(business.id);
   const update = useUpdateClientMutation(business.id, client?.id ?? '');
   const save = client ? update : create;
-  const errorMessage = useErrorMessage();
   const { register, handleSubmit, watch, setValue, formState } = useForm<
     ClientFormInput,
     unknown,
@@ -167,7 +166,6 @@ function ClientForm({ business, client }: ClientFormProps) {
         maxLength={5000}
         error={fieldError('notes')}
       />
-      <Notice tone="error">{contact ? null : errorMessage(save.error)}</Notice>
       <Button type="submit" size="l" full disabled={save.isPending}>
         {client ? tBusiness('save') : t('create')}
       </Button>

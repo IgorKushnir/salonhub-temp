@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, answers, business } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { BusinessLocation } from './BusinessLocation';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -177,7 +178,7 @@ describe('BusinessLocation', () => {
     await act(async () => finish(saved));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     expect(screen.getByLabelText('How to find you')).toHaveValue('Second floor, left');
-    expect(screen.queryByText('Changes saved')).not.toBeInTheDocument();
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
   });
 
   it('says that the saved city did not load, and loads it again', async () => {
@@ -204,7 +205,9 @@ describe('BusinessLocation', () => {
     const { api } = await open(saved);
     api.put.mockRejectedValue(new ApiError('x', { status: 422, code: 'CITY_NOT_AVAILABLE' }));
     await press('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available');
+    expect(await findToast('error')).toHaveTextContent('no longer available');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(address()).toHaveValue('Main 1');
   });
 });

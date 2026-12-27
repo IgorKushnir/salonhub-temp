@@ -18,4 +18,5 @@ export * from './marketplace';
 export * from './procedure';
 export * from './reminders';
 export * from './session';
+export type * from './toast';
 export * from './user';

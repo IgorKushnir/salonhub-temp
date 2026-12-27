@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, ConfirmModal, Notice } from '@salonhub/shared/components';
+import { Button, ConfirmModal } from '@salonhub/shared/components';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -9,7 +9,6 @@ export interface DeleteButtonProps {
   title: string;
   /** What is deleted and what follows from it. */
   text: string;
-  error?: string;
   mutation: {
     mutate: (input: undefined, options: { onSuccess: () => void; onError: () => void }) => void;
     isPending: boolean;
@@ -24,7 +23,6 @@ export function DeleteButton({
   label,
   title,
   text,
-  error,
   mutation,
   onDeleted,
 }: DeleteButtonProps) {
@@ -36,7 +34,6 @@ export function DeleteButton({
       <Button size="l" full variant="destructive-outline" onClick={() => setConfirming(true)}>
         {label}
       </Button>
-      <Notice tone="error">{error}</Notice>
       <ConfirmModal
         open={confirming}
         onClose={() => setConfirming(false)}

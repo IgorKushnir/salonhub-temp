@@ -103,9 +103,7 @@ export function EditVisitDialog({
         <QueryLoader queries={[visit]} notFound={t('not_found')}>
           {(saved) => (
             <div className="flex flex-col gap-6">
-              <Notice tone="error">
-                {status.error ?? (overtaken ? tVisits('already_changed') : undefined)}
-              </Notice>
+              <Notice tone="error">{overtaken ? tVisits('already_changed') : undefined}</Notice>
               {editable ? (
                 <>
                   <Loaded business={business}>

@@ -6,6 +6,7 @@ import { clearTokens, storeTokens } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { answer, answers, business, other, workingHour } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { staffAnswers } from '@/test/staff';
 import { BusinessHome } from './BusinessHome';
 
@@ -281,7 +282,9 @@ describe('deleting a business', () => {
     api.delete.mockRejectedValue(new ApiError('x', { status: 403, code: 'FORBIDDEN' }));
     await press('Delete business');
     await press('Delete');
-    expect(await screen.findByRole('alert')).toHaveTextContent('You do not have permission');
+    expect(await findToast('error')).toHaveTextContent('You do not have permission');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: business.name })).toBeVisible();
     expect(router.replace).not.toHaveBeenCalled();

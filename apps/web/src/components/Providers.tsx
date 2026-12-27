@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { apiClient } from '@/lib/api';
 import { useSignedIn } from '@/lib/session';
+import { Toasts } from './Toasts';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -24,7 +25,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ApiProvider client={apiClient}>{children}</ApiProvider>
+      <ApiProvider client={apiClient}>
+        <Toasts>{children}</Toasts>
+      </ApiProvider>
     </QueryClientProvider>
   );
 }

@@ -20,6 +20,7 @@ import type { Location, SetLocationInput } from '../schemas/location';
 import type { Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import type { ToastMeta } from './toast';
 import { PAGES } from './pages';
 
 /** The user's own businesses in every status, newest first. */
@@ -80,6 +81,7 @@ export function useCreateBusinessMutation() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'business_created', fieldCodes: ['SLUG_TAKEN'] },
     mutationFn: (input: CreateBusinessInput) => api.post<Business>('/businesses', input),
     onSuccess: (business) => {
       queryClient.setQueryData<OwnedBusinessDetails>(queryKeys.business(business.id), {
@@ -97,10 +99,18 @@ export function useCreateBusinessMutation() {
   });
 }
 
-export function useUpdateBusinessMutation(id: string) {
+/** `success` is for a page whose values need no approval, so that it does not speak of one. */
+export function useUpdateBusinessMutation(id: string, { success }: Pick<ToastMeta, 'success'> = {}) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      success:
+        success ??
+        ((business) =>
+          (business as Business).status === 'PENDING_REVIEW' ? 'saved_waiting' : 'saved'),
+      fieldCodes: ['SLUG_TAKEN'],
+    },
     mutationFn: (input: UpdateBusinessInput) => api.patch<Business>(`/businesses/${id}`, input),
     onSuccess: (business) => {
       remember(queryClient, id, business);
@@ -135,10 +145,15 @@ export function useSetWorkingHoursMutation(id: string) {
 }
 
 /** A change of the status that the owner decides. The answer is the whole business. */
-function useStatusMutation(id: string, action: 'submit' | 'hide' | 'show') {
+function useStatusMutation(
+  id: string,
+  action: 'submit' | 'hide' | 'show',
+  success: ToastMeta['success'],
+) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success },
     mutationFn: () => api.post<OwnedBusinessDetails>(`/businesses/${id}/${action}`),
     onSuccess: (business) => remember(queryClient, id, business),
     // Refused, for example, because somebody has deleted the last procedure.
@@ -148,16 +163,20 @@ function useStatusMutation(id: string, action: 'submit' | 'hide' | 'show') {
 }
 
 /** Sends the business to the admins of SalonHub, who decide whether it becomes public. */
-export const useSubmitBusinessMutation = (id: string) => useStatusMutation(id, 'submit');
+export const useSubmitBusinessMutation = (id: string) => useStatusMutation(id, 'submit', 'business_sent');
 /** Takes a public business out of view. */
-export const useHideBusinessMutation = (id: string) => useStatusMutation(id, 'hide');
+export const useHideBusinessMutation = (id: string) => useStatusMutation(id, 'hide', 'business_hidden');
 /** Makes a hidden business public again, or sends it for approval when its texts were changed. */
-export const useShowBusinessMutation = (id: string) => useStatusMutation(id, 'show');
+export const useShowBusinessMutation = (id: string) =>
+  useStatusMutation(id, 'show', (business) =>
+    (business as Business).status === 'PENDING_REVIEW' ? 'business_sent' : 'business_shown',
+  );
 
 export function useDeleteBusinessMutation(id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'business_deleted' },
     mutationFn: () => api.delete<void>(`/businesses/${id}`),
     onSuccess: () => {
       const queryKey = queryKeys.business(id);

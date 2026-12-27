@@ -4,12 +4,12 @@ import {
   type RejectBusinessFormInput,
   RejectBusinessFormSchema,
 } from '@salonhub/shared';
-import { Button, ConfirmModal, Modal, Notice, Textarea } from '@salonhub/shared/components';
+import { Button, ConfirmModal, Modal, Textarea } from '@salonhub/shared/components';
 import { useDecideBusinessMutation } from '@salonhub/shared/queries/admin';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { Section } from './Section';
 
 export interface DecisionProps {
@@ -24,7 +24,6 @@ export function Decision({ business, loading }: DecisionProps) {
   const tBusiness = useTranslations('business');
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
   const decide = useDecideBusinessMutation(business.id);
-  const errorMessage = useErrorMessage();
   // Lives outside of the dialog, so a typed reason stays when the decision is refused.
   const form = useForm<RejectBusinessFormInput>({
     resolver: zodResolver(RejectBusinessFormSchema),
@@ -42,15 +41,9 @@ export function Decision({ business, loading }: DecisionProps) {
     setDialog(next);
   };
 
-  if (!waiting && decide.isIdle) return null;
+  if (!waiting) return null;
   return (
     <Section title={t('decision')}>
-      {decide.isSuccess ? (
-        <Notice tone="success">
-          {t(decide.variables.action === 'APPROVE' ? 'approved' : 'rejected')}
-        </Notice>
-      ) : null}
-      <Notice tone="error">{errorMessage(decide.error)}</Notice>
       {waiting ? (
         <>
           {missing.length ? (

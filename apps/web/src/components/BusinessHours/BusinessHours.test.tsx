@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, answers, business, workingHour } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { BusinessHours } from './BusinessHours';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -49,7 +50,7 @@ describe('BusinessHours', () => {
     api.put.mockResolvedValue(saved);
     await userEvent.click(day('Friday'));
     await press('Save');
-    expect(await screen.findByRole('status')).toHaveTextContent('Changes saved');
+    expect(await findToast('success')).toHaveTextContent('Changes saved');
     expect(api.put).toHaveBeenCalledWith(`/businesses/${business.id}/working-hours`, {
       days: [
         ...[1, 2, 3, 4].map((weekday) => ({
@@ -116,7 +117,9 @@ describe('BusinessHours', () => {
     api.put.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.click(day('Monday'));
     await press('Save');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(day('Monday')).not.toBeChecked();
   });
 });

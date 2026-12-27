@@ -19,6 +19,7 @@ export function useCreateCatalogSuggestionMutation(business_id: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { success: 'suggestion_sent' },
     mutationFn: (input: CreateCatalogSuggestionInput) =>
       api.post<CatalogSuggestion>(`/businesses/${business_id}/catalog-suggestions`, input),
     onSuccess: () =>

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { authResult, renderApp, user } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { anna, olha, staffAnswers } from '@/test/staff';
 import { EmployeeList } from './EmployeeList';
 
@@ -94,7 +95,9 @@ describe('EmployeeList', () => {
     const { api } = await open();
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.click(booking('Olha Bila'));
-    expect(await card('Olha Bila').findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(booking('Olha Bila')).toBeChecked();
     expect(booking('Olha Bila')).toBeEnabled();
   });

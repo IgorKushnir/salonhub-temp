@@ -6,7 +6,7 @@ import {
   type OwnedBusinessDetails,
   type ReviewRequirement,
 } from '@salonhub/shared';
-import { Badge, Button, ConfirmModal, Notice, Typography } from '@salonhub/shared/components';
+import { Badge, Button, ConfirmModal, Typography } from '@salonhub/shared/components';
 import {
   useHideBusinessMutation,
   useShowBusinessMutation,
@@ -15,7 +15,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Link } from '@/i18n/navigation';
-import { useErrorMessage } from '@/lib/form-errors';
 import { useInstantText } from '@/lib/instant-text';
 import { STATUS_TONES } from '@/lib/status-tones';
 
@@ -33,7 +32,6 @@ export function BusinessApproval({ business }: { business: OwnedBusinessDetails 
   const show = useShowBusinessMutation(business.id);
   const hide = useHideBusinessMutation(business.id);
   const [confirming, setConfirming] = useState(false);
-  const errorMessage = useErrorMessage();
   const instant = useInstantText(business.timezone);
   const { id, slug, status, my_role, submitted_at, latest_decision, missing_for_review } = business;
   const isOwner = my_role === 'OWNER';
@@ -86,7 +84,6 @@ export function BusinessApproval({ business }: { business: OwnedBusinessDetails 
       {status === 'PUBLISHED' ? (
         <Link href={{ pathname: '/business/[slug]', params: { slug } }}>{t('public_page')}</Link>
       ) : null}
-      <Notice tone="error">{errorMessage(submit.error ?? show.error ?? hide.error)}</Notice>
       {canBeSent && isOwner ? (
         <Button
           size="l"

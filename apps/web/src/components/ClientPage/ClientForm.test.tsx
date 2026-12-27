@@ -6,6 +6,7 @@ import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { client, visitAnswers } from '@/test/visits';
 import { EditClient, NewClient } from './ClientForm';
 
@@ -91,6 +92,7 @@ describe('a new client', () => {
     await save();
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
     expect(field(name)).toBeInvalid();
+    expect(toasts('error')).toEqual([]);
     expect(screen.getByRole('link', { name: 'Open the existing client' })).toHaveAttribute(
       'href',
       `${url}/${business.id}`,
@@ -140,7 +142,9 @@ describe('editing a client', () => {
     api.patch.mockRejectedValue(new ApiError('Network Error'));
     await userEvent.type(field(/^Last name/), 'a');
     await save();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(field(/^Last name/)).toHaveValue('Marchuka');
     expect(router.replace).not.toHaveBeenCalled();
   });

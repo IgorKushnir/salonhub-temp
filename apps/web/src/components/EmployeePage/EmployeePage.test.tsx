@@ -7,6 +7,7 @@ import { storeTokens } from '@/lib/api';
 import { answer, business, workingHour } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp, user } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { anna, french, haircut, olha, staffAnswers, week } from '@/test/staff';
 import { EditEmployee, NewEmployee } from './EmployeePage';
 
@@ -283,7 +284,8 @@ describe('EditEmployee', () => {
     await openTab(/Working hours/);
     await userEvent.click(day('Friday'));
     await press('Save');
-    const alert = await screen.findByRole('alert');
+    const alert = await findToast('error');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(alert).toHaveTextContent('Visits: 2');
     // In the timezone of the business.
     expect(alert).toHaveTextContent('March 2, 2026 at 10:00');
@@ -407,7 +409,8 @@ describe('deleting an employee', () => {
     api.delete.mockRejectedValue(inTheWay);
     await press('Delete employee');
     await press('Delete');
-    const alert = await screen.findByRole('alert');
+    const alert = await findToast('error');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(alert).toHaveTextContent('Visits: 2');
     expect(alert).toHaveTextContent('March 2, 2026');
     expect(router.replace).not.toHaveBeenCalled();

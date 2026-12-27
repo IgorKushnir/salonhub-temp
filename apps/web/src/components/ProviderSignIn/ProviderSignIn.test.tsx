@@ -5,16 +5,26 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearTokens, tokenStore } from '@/lib/api';
 import { providers } from '@/lib/providers';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { ProviderSignIn } from './ProviderSignIn';
 
 // The real buttons load scripts of Google and Apple; they have their own tests.
 vi.mock('@salonhub/shared/components', async (original) => ({
   ...(await original<object>()),
-  GoogleSignInButton: ({ onToken }: { onToken: (token: string) => void }) => (
-    <button onClick={() => onToken('google-token')}>Google</button>
+  GoogleSignInButton: (props: { onToken: (token: string) => void; onError: () => void }) => (
+    <>
+      <button onClick={() => props.onToken('google-token')}>Google</button>
+      <button onClick={props.onError}>Google fails</button>
+    </>
   ),
-  AppleSignInButton: ({ onToken }: { onToken: (token: string, name: object) => void }) => (
-    <button onClick={() => onToken('apple-token', { first_name: 'Ira' })}>Apple</button>
+  AppleSignInButton: (props: {
+    onToken: (token: string, name: object) => void;
+    onError: () => void;
+  }) => (
+    <>
+      <button onClick={() => props.onToken('apple-token', { first_name: 'Ira' })}>Apple</button>
+      <button onClick={props.onError}>Apple fails</button>
+    </>
   ),
 }));
 
@@ -44,6 +54,7 @@ describe('ProviderSignIn', () => {
       locale: 'en',
       first_name: 'Ira',
     });
+    expect([...toasts('success'), ...toasts('error')]).toEqual([]);
   });
 
   it('shows only configured providers', () => {
@@ -62,6 +73,8 @@ describe('ProviderSignIn', () => {
       'This email already has an account',
     );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // The question for the password is not an error.
+    expect(toasts('error')).toEqual([]);
 
     await press('Connect and log in');
     expect(screen.getByText('Enter your password')).toBeInTheDocument();
@@ -70,7 +83,7 @@ describe('ProviderSignIn', () => {
     api.post.mockRejectedValueOnce(fail(401, 'INVALID_CREDENTIALS'));
     await userEvent.type(screen.getByLabelText('Password'), 'password1');
     await press('Connect and log in');
-    expect(await screen.findByText('The email or the password is wrong')).toBeInTheDocument();
+    expect(await findToast('error')).toHaveTextContent('The email or the password is wrong');
     expect(tokenStore.get()).toBeNull();
 
     api.post.mockResolvedValueOnce(authResult);
@@ -84,10 +97,28 @@ describe('ProviderSignIn', () => {
     });
   });
 
+  // The Google button reports only that its script did not load, which nobody has asked for.
+  it('says in the page that the Google button could not be loaded', async () => {
+    renderApp(<ProviderSignIn />);
+    await press('Google fails');
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(toasts('error')).toEqual([]);
+  });
+
+  it('tells in a toast that signing in with Apple has failed', async () => {
+    const { api } = renderApp(<ProviderSignIn />);
+    await press('Apple fails');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
   it('explains other failures', async () => {
     const { api } = renderApp(<ProviderSignIn />);
     api.post.mockRejectedValue(new ApiError('x', { status: 401, code: 'INVALID_PROVIDER_TOKEN' }));
     await press('Google');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Signing in did not work');
+    expect(await findToast('error')).toHaveTextContent('Signing in did not work');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

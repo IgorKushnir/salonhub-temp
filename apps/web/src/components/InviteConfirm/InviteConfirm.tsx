@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import { InviteFailed, isInviteInvalid } from '@/components/InviteFailed';
 import { LoadFailed } from '@/components/LoadFailed';
 import { useRouter } from '@/i18n/navigation';
-import { useErrorMessage } from '@/lib/form-errors';
 import { fullName } from '@/lib/person-name';
 import { useSignedIn } from '@/lib/session';
 
@@ -33,7 +32,6 @@ export function InviteConfirm<T>({
   const t = useTranslations('invite');
   const signedIn = useSignedIn();
   const router = useRouter();
-  const errorMessage = useErrorMessage();
 
   if (isInviteInvalid(preview.error) || isInviteInvalid(accept.error)) {
     return <Notice tone="error">{notValid}</Notice>;
@@ -72,7 +70,6 @@ export function InviteConfirm<T>({
           </Button>
         </>
       ) : null}
-      <Notice tone="error">{errorMessage(accept.error)}</Notice>
     </div>
   );
 }

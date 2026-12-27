@@ -25,7 +25,7 @@ import { LoadFailed } from '@/components/LoadFailed';
 import { QueryLoader } from '@/components/QueryLoader';
 import { MoreButton, useVisits, type Visits, VisitTable } from '@/components/Visits';
 import { Link, useRouter } from '@/i18n/navigation';
-import { useErrorMessage, useFieldError, useFocusFirstError } from '@/lib/form-errors';
+import { useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 import { fullName } from '@/lib/visit-text';
 import { useVisitsInTheWayMessage } from '@/lib/visits-in-the-way';
@@ -173,7 +173,6 @@ function Notes({ business, client }: PageProps) {
   const t = useTranslations('client_page');
   const tBusiness = useTranslations('business');
   const save = useUpdateClientMutation(business.id, client.id);
-  const errorMessage = useErrorMessage();
   const form = useForm<Pick<ClientFormInput, 'notes'>, unknown, Pick<ClientFormOutput, 'notes'>>({
     resolver: zodResolver(NotesFormSchema),
     defaultValues: { notes: client.notes ?? '' },
@@ -202,10 +201,6 @@ function Notes({ business, client }: PageProps) {
         rows={6}
         error={fieldError('notes')}
       />
-      <Notice tone="error">{errorMessage(save.error)}</Notice>
-      {save.isSuccess && !formState.isDirty ? (
-        <Notice tone="success">{tBusiness('saved')}</Notice>
-      ) : null}
       <Button type="submit" size="l" className="self-start" disabled={save.isPending}>
         {tBusiness('save')}
       </Button>
@@ -216,14 +211,13 @@ function Notes({ business, client }: PageProps) {
 function DeleteClient({ business, client }: PageProps) {
   const t = useTranslations('client_page');
   const router = useRouter();
-  const remove = useDeleteClientMutation(business.id, client.id);
   const errorMessage = useVisitsInTheWayMessage('clients', business.timezone);
+  const remove = useDeleteClientMutation(business.id, client.id, { errorMessage });
   return (
     <DeleteButton
       label={t('delete')}
       title={t('delete_title')}
       text={t('delete_text', { name: fullName(client) })}
-      error={errorMessage(remove.error)}
       mutation={remove}
       onDeleted={() =>
         router.replace({

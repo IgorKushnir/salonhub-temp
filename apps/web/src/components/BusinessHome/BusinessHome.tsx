@@ -17,7 +17,6 @@ import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useBookingText } from '@/lib/booking-text';
-import { useErrorMessage } from '@/lib/form-errors';
 
 type Href = ComponentProps<typeof Link>['href'];
 
@@ -193,13 +192,11 @@ function DeleteBusiness({ business: { id, name } }: { business: OwnedBusinessDet
   const t = useTranslations('business_home');
   const router = useRouter();
   const remove = useDeleteBusinessMutation(id);
-  const errorMessage = useErrorMessage();
   return (
     <DeleteButton
       label={t('delete')}
       title={t('delete_title')}
       text={t('delete_text', { name })}
-      error={errorMessage(remove.error)}
       mutation={remove}
       onDeleted={() => router.replace('/businesses')}
     />

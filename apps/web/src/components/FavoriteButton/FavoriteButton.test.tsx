@@ -6,6 +6,7 @@ import { clearTokens, storeTokens } from '@/lib/api';
 import { minimalBusiness } from '@/test/market';
 import { router } from '@/test/navigation';
 import { appTree, authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { FavoriteButton } from './FavoriteButton';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -41,6 +42,9 @@ describe('FavoriteButton', () => {
     await userEvent.click(heart());
     await isSaved(false);
     expect(api.delete).toHaveBeenCalledExactlyOnceWith(`/favorites/${id}`);
+    await waitFor(() =>
+      expect(toasts('success')).toEqual(['Added to favorites', 'Removed from favorites']),
+    );
   });
 
   it('is filled before the API answers', async () => {
@@ -56,7 +60,9 @@ describe('FavoriteButton', () => {
     await isSaved(true);
     api.delete.mockRejectedValue(new Error('x'));
     await userEvent.click(heart());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(await findToast('error')).toHaveTextContent('Something went wrong');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await isSaved(true);
   });
 

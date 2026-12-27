@@ -85,14 +85,13 @@ function DeleteEmployee({
 }) {
   const t = useTranslations('employee_form');
   const router = useRouter();
-  const remove = useDeleteEmployeeMutation(business.id, employee.id);
   const errorMessage = useEmployeeErrorMessage(business.timezone);
+  const remove = useDeleteEmployeeMutation(business.id, employee.id, { errorMessage });
   return (
     <DeleteButton
       label={t('delete')}
       title={t('delete_title')}
       text={t('delete_text', { name: `${employee.first_name} ${employee.last_name}` })}
-      error={errorMessage(remove.error)}
       mutation={remove}
       onDeleted={() =>
         router.replace({

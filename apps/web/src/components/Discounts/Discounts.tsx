@@ -1,12 +1,11 @@
 'use client';
 
 import type { Discount, SaveDiscountsInput } from '@salonhub/shared';
-import { DiscountListEditor, Notice, Typography } from '@salonhub/shared/components';
+import { DiscountListEditor, Typography } from '@salonhub/shared/components';
 import { useDiscountsQuery, useSaveDiscountsMutation } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { BusinessSection } from '@/components/BusinessSection';
 import { LoadFailed } from '@/components/LoadFailed';
-import { useErrorMessage } from '@/lib/form-errors';
 
 /** The list of ready discounts of a business, for the owner and managers. */
 export function Discounts({ business_id }: { business_id: string }) {
@@ -28,7 +27,6 @@ function DiscountsList({ business_id }: { business_id: string }) {
 function Editor({ business_id, saved }: { business_id: string; saved: Discount[] }) {
   const t = useTranslations('discounts');
   const save = useSaveDiscountsMutation(business_id);
-  const errorMessage = useErrorMessage();
   const initial: SaveDiscountsInput['discounts'] = saved.map(({ name, type, size }) => ({
     name,
     type,
@@ -46,7 +44,6 @@ function Editor({ business_id, saved }: { business_id: string; saved: Discount[]
       <DiscountListEditor
         initial={initial}
         saving={save.isPending}
-        error={save.isError ? errorMessage(save.error) : undefined}
         onSave={(input) => save.mutate(input)}
         labels={{
           name: t('name'),
@@ -64,7 +61,6 @@ function Editor({ business_id, saved }: { business_id: string; saved: Discount[]
           duplicate: t('duplicate'),
         }}
       />
-      {save.isSuccess && !save.isPending ? <Notice>{t('saved')}</Notice> : null}
     </div>
   );
 }

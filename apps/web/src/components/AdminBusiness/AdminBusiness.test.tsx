@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { AdminBusiness } from './AdminBusiness';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -141,13 +142,13 @@ describe('AdminBusiness', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('Nails by Anna');
     expect(api.post).not.toHaveBeenCalled();
     await inDialog('Approve');
-    expect(await screen.findByRole('status')).toHaveTextContent('The business is approved');
+    expect(await findToast('success')).toHaveTextContent('The business is approved');
     expect(api.post).toHaveBeenCalledExactlyOnceWith(`${url}/decision`, {
       action: 'APPROVE',
       updated_at: details.updated_at,
     });
     expect(screen.getByText('Approved')).toBeVisible();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve|Reject/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Businesses waiting for approval' })).toHaveAttribute(
       'href',
       '/admin',
@@ -165,7 +166,7 @@ describe('AdminBusiness', () => {
     expect(api.post).not.toHaveBeenCalled();
     await userEvent.type(reason(), 'No photo');
     await inDialog('Reject');
-    expect(await screen.findByRole('status')).toHaveTextContent('The business is rejected');
+    expect(await findToast('success')).toHaveTextContent('The business is rejected');
     expect(api.post).toHaveBeenCalledExactlyOnceWith(`${url}/decision`, {
       action: 'REJECT',
       reason: 'No photo',
@@ -181,14 +182,16 @@ describe('AdminBusiness', () => {
     await press('Reject');
     await userEvent.type(reason(), 'No photo');
     await inDialog('Reject');
-    expect(await screen.findByRole('alert')).toHaveTextContent('The business was changed');
+    expect(await findToast('error')).toHaveTextContent('The business was changed');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(await screen.findByText('Swapped')).toBeVisible();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled());
     await press('Reject');
     expect(reason()).toHaveValue('No photo');
     api.post.mockResolvedValue({ ...newer, status: 'REJECTED' });
     await inDialog('Reject');
-    await screen.findByRole('status');
+    await findToast('success');
     expect(api.post.mock.lastCall![1]).toMatchObject({ updated_at: newer.updated_at });
   });
 
@@ -198,7 +201,9 @@ describe('AdminBusiness', () => {
     api.get.mockResolvedValue(published);
     await press('Approve');
     await inDialog('Approve');
-    expect(await screen.findByRole('alert')).toHaveTextContent('status has changed');
+    expect(await findToast('error')).toHaveTextContent('status has changed');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument(),
     );

@@ -6,6 +6,7 @@ import { clearTokens, storeTokens } from '@/lib/api';
 import { business } from '@/test/business';
 import { router } from '@/test/navigation';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { InviteJoin } from './InviteJoin';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -44,6 +45,7 @@ describe('InviteJoin', () => {
       }),
     );
     expect(api.post).toHaveBeenLastCalledWith('/invites/accept', { token });
+    expect(await findToast('success')).toHaveTextContent('You have joined the business');
   });
 
   it.each([
@@ -76,12 +78,15 @@ describe('InviteJoin', () => {
     render({ accept: refused('INVITE_NOT_VALID') });
     await join();
     expect(await screen.findByRole('alert')).toHaveTextContent('This link is not valid');
+    expect(toasts('error')).toEqual([]);
   });
 
   it('refuses somebody who already works there', async () => {
     render({ accept: refused('ALREADY_EMPLOYEE') });
     await join();
-    expect(await screen.findByRole('alert')).toHaveTextContent('You already work in this business');
+    expect(await findToast('error')).toHaveTextContent('You already work in this business');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
   });
 

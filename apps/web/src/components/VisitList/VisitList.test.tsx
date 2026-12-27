@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storeTokens } from '@/lib/api';
 import { answer, business } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast } from '@/test/toasts';
 import { olha } from '@/test/staff';
 import { finished, manicure, NOW, paramsOf, started, visit, visitAnswers } from '@/test/visits';
 import { VisitList } from './VisitList';
@@ -222,7 +223,7 @@ describe('finishing a visit', () => {
       `/businesses/${business.id}/appointments/${started.id}/status`,
       { status: 'COMPLETED' },
     );
-    expect(await screen.findByRole('status')).toHaveTextContent('The visit is completed');
+    expect(await findToast('success')).toHaveTextContent('The visit is completed');
     expect(await within(await table()).findByText('Completed')).toBeVisible();
   });
 
@@ -244,7 +245,7 @@ describe('finishing a visit', () => {
     await menu();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Cancel the visit' }));
     await press('Cancel the visit');
-    expect(await screen.findByRole('status')).toHaveTextContent('The visit is cancelled');
+    expect(await findToast('success')).toHaveTextContent('The visit is cancelled');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -262,9 +263,11 @@ describe('finishing a visit', () => {
     });
     await menu();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Complete' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(await findToast('error')).toHaveTextContent(
       'Somebody has already changed this visit',
     );
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(await within(await table()).findByText('Cancelled')).toBeVisible();
   });
 });

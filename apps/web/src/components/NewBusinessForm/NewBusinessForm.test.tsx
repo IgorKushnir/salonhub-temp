@@ -6,6 +6,7 @@ import { storeTokens } from '@/lib/api';
 import { router } from '@/test/navigation';
 import { answer, answers, business, category_id } from '@/test/business';
 import { authResult, renderApp } from '@/test/render';
+import { findToast, toasts } from '@/test/toasts';
 import { NewBusinessForm } from './NewBusinessForm';
 
 vi.mock('@/i18n/navigation', () => import('@/test/navigation'));
@@ -75,6 +76,7 @@ describe('NewBusinessForm', () => {
     expect(name()).toHaveValue('Anna');
     expect(screen.getByRole('radio', { name: 'Hair' })).toBeChecked();
     expect(router.replace).not.toHaveBeenCalled();
+    expect(toasts('error')).toEqual([]);
   });
 
   it('asks for a category and sends nothing', async () => {
@@ -93,7 +95,9 @@ describe('NewBusinessForm', () => {
     await userEvent.type(name(), 'Anna');
     await userEvent.click(screen.getByRole('radio', { name: 'Hair' }));
     await press('Create');
-    expect(await screen.findByRole('alert')).toHaveTextContent('no longer available');
+    expect(await findToast('error')).toHaveTextContent('no longer available');
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('offers to load the categories again', async () => {
