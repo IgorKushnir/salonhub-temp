@@ -159,6 +159,21 @@ describe('BusinessHome', () => {
     expect(card(/^Booking settings/)).toHaveTextContent(text);
   });
 
+  it('shows the reminders card to a manager, switched off by default', async () => {
+    await open({ ...business, my_role: 'MANAGER' });
+    expect(card(/^Reminders/)).toHaveAttribute(
+      'href',
+      `/businesses/${business.id}/appointment-reminders`,
+    );
+    await waitFor(() => expect(card(/^Reminders/)).toHaveTextContent('Off'));
+  });
+
+  it('does not show the reminders card to an employee', async () => {
+    await open({ ...business, my_role: 'EMPLOYEE' });
+    await waitFor(() => expect(card(/^Procedures/)).toBeVisible());
+    expect(screen.queryByRole('link', { name: /^Reminders/ })).toBeNull();
+  });
+
   it('does not ask an employee for the discounts, which they cannot see', async () => {
     const app = await open({ ...business, my_role: 'EMPLOYEE' });
     await waitFor(() => expect(card(/^Procedures/)).toBeVisible());

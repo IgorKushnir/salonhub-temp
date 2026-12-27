@@ -60,6 +60,6 @@ const services = [
         createSmsSender(config.get('SMS_SENDER'), config.get('NODE_ENV')),
     },
   ],
-  exports: services,
+  exports: [...services, SmsSender],
 })
 export class DomainModule {}

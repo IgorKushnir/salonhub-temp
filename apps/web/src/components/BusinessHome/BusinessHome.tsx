@@ -1,13 +1,14 @@
 'use client';
 
-import type { OwnedBusinessDetails } from '@salonhub/shared';
-import { InfoCard, Select, Typography } from '@salonhub/shared/components';
+import { type OwnedBusinessDetails, minutesToOffset } from '@salonhub/shared';
+import { InfoCard, ReminderHomeCard, Select, Typography } from '@salonhub/shared/components';
 import {
   useDeleteBusinessMutation,
   useDiscountsQuery,
   useEmployeesQuery,
   useMyBusinessesQuery,
   useProceduresQuery,
+  useReminderSettingsQuery,
 } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect } from 'react';
@@ -49,7 +50,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'working_hours'
       | 'booking_settings'
       | 'discounts',
-    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts'}`,
+    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts' | 'appointment-reminders'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -118,11 +119,39 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
               '/businesses/[business_id]/discounts',
               <DiscountsCount business_id={id} />,
             )}
+            <RemindersCard business_id={id} />
           </>
         ) : null}
       </div>
       {my_role === 'OWNER' ? <DeleteBusiness business={business} /> : null}
     </>
+  );
+}
+
+/** Whether visit reminders are on, and the first one. Owner and managers only. */
+function RemindersCard({ business_id }: { business_id: string }) {
+  const t = useTranslations('business_home');
+  const tReminders = useTranslations('appointment_reminders');
+  const settings = useReminderSettingsQuery(business_id);
+  const first = settings.data?.offsets[0];
+  const offset = first === undefined ? null : minutesToOffset(first);
+  return (
+    <ReminderHomeCard<Href>
+      title={t('reminders')}
+      href={{
+        pathname: '/businesses/[business_id]/appointment-reminders',
+        params: { business_id },
+      }}
+      linkComponent={Link}
+      enabled={offset !== null}
+      onText={
+        offset &&
+        t('reminders_first', {
+          time: tReminders(`units.${offset.unit}`, { count: offset.amount }),
+        })
+      }
+      offText={t('reminders_off')}
+    />
   );
 }
 
