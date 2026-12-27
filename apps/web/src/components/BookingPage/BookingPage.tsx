@@ -7,7 +7,7 @@ import {
   startOfMonth,
 } from '@salonhub/shared';
 import { ApiError } from '@salonhub/shared/api';
-import { Notice, Typography } from '@salonhub/shared/components';
+import { Button, Icon, Notice, Typography } from '@salonhub/shared/components';
 import {
   type BookedProcedure,
   isTimeTaken,
@@ -17,7 +17,7 @@ import {
 } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { LoadFailed } from '@/components/LoadFailed';
 import { Link, useRouter } from '@/i18n/navigation';
 import { type BookingAddress, readBooking, writeBooking } from '@/lib/booking-address';
@@ -50,6 +50,8 @@ export function BookingPage({ options }: { options: BookingOptions }) {
   const { timezone } = business;
   const now = useNow();
   const current_date = instantToLocal(now, timezone).date;
+  /** Of the form of the choice: its button is in the summary, outside of it. */
+  const form_id = useId();
   const [today, setToday] = useState(current_date);
   const last = lastDate(today, options.booking_max_horizon_days);
 
@@ -177,92 +179,106 @@ export function BookingPage({ options }: { options: BookingOptions }) {
       : undefined;
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
-      <header className="flex flex-col gap-2">
-        <Link href={{ pathname: '/business/[slug]', params: { slug: business.slug } }}>
-          {business.name}
-        </Link>
-        <Typography variant="title-xl" className="break-words">
-          {t('title', { procedure: procedure.name })}
-        </Typography>
-      </header>
-      <div className="grid items-start gap-8 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
-          {is_contacts && !is_taken ? (
-            is_free ? (
-              <ContactStep
-                options={options}
-                by_account={{
-                  error: by_account.error,
-                  is_pending: by_account.isPending,
-                  send: () => sendByAccount(visit(), answersOf(by_account)),
-                }}
-                by_guest={{
-                  error: by_guest.error,
-                  is_pending: by_guest.isPending,
-                  send: (contact) => sendByGuest({ ...visit(), ...contact }, answersOf(by_guest)),
-                }}
-                onForgetErrors={forgetErrors}
-                address={writeBooking(address)}
-                guest={guest}
-                onGuestChange={(changes) => setGuest((saved) => ({ ...saved, ...changes }))}
-                onBack={() => go({ is_contacts: false })}
-              />
-            ) : of_day.isError ? (
-              <LoadFailed text={t('load_failed')} onRetry={retry} />
+    <div className="bg-surface-page">
+      <main className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
+        <header className="flex flex-col items-start gap-3">
+          <Link
+            href={{ pathname: '/business/[slug]', params: { slug: business.slug } }}
+            className="inline-flex items-center gap-2 text-text-primary"
+          >
+            <Icon name="arrow-left" />
+            {business.name}
+          </Link>
+          <Typography variant="title-xl" className="break-words">
+            {t('title', { procedure: procedure.name })}
+          </Typography>
+        </header>
+        <div className="grid items-start gap-8 lg:grid-cols-3">
+          <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+            {is_contacts && !is_taken ? (
+              is_free ? (
+                <ContactStep
+                  options={options}
+                  by_account={{
+                    error: by_account.error,
+                    is_pending: by_account.isPending,
+                    send: () => sendByAccount(visit(), answersOf(by_account)),
+                  }}
+                  by_guest={{
+                    error: by_guest.error,
+                    is_pending: by_guest.isPending,
+                    send: (contact) => sendByGuest({ ...visit(), ...contact }, answersOf(by_guest)),
+                  }}
+                  onForgetErrors={forgetErrors}
+                  address={writeBooking(address)}
+                  guest={guest}
+                  onGuestChange={(changes) => setGuest((saved) => ({ ...saved, ...changes }))}
+                  onBack={() => go({ is_contacts: false })}
+                />
+              ) : of_day.isError ? (
+                <LoadFailed text={t('load_failed')} onRetry={retry} />
+              ) : (
+                <p role="status" className="m-0">
+                  {t('loading')}
+                </p>
+              )
             ) : (
-              <p role="status" className="m-0">
-                {t('loading')}
-              </p>
-            )
-          ) : (
-            <>
-              <Notice tone="error">{notice}</Notice>
-              <ChoiceStep
-                options={options}
-                employee={employee}
-                onEmployee={(employee_id) => {
-                  setOtherEmployee(true);
-                  setRefused(null);
-                  go({ employee_id, starts_at, is_contacts: false });
-                }}
-                today={today}
-                last={last}
-                month={month}
-                onMonth={setMonth}
-                free={of_month.data}
-                is_failed={is_failed}
-                onRetry={retry}
-                day={day}
-                times={of_day.data && times}
-                onDay={(date) => {
-                  setPickedDay(date);
-                  setMonth(startOfMonth(date));
-                  go({ starts_at: null, is_contacts: false });
-                }}
-                starts_at={is_free ? starts_at : null}
-                onTime={(time) => {
-                  setOtherEmployee(false);
-                  setRefused(null);
-                  setDone(null);
-                  go({ starts_at: new Date(time).toISOString(), is_contacts: false });
-                }}
-                onContinue={() => {
-                  forgetErrors();
-                  go({ is_contacts: true }, 'push');
-                }}
-              />
-            </>
-          )}
+              <>
+                <Notice tone="error">{notice}</Notice>
+                <ChoiceStep
+                  form_id={form_id}
+                  options={options}
+                  employee={employee}
+                  onEmployee={(employee_id) => {
+                    setOtherEmployee(true);
+                    setRefused(null);
+                    go({ employee_id, starts_at, is_contacts: false });
+                  }}
+                  today={today}
+                  last={last}
+                  month={month}
+                  onMonth={setMonth}
+                  free={of_month.data}
+                  is_failed={is_failed}
+                  onRetry={retry}
+                  day={day}
+                  times={of_day.data && times}
+                  onDay={(date) => {
+                    setPickedDay(date);
+                    setMonth(startOfMonth(date));
+                    go({ starts_at: null, is_contacts: false });
+                  }}
+                  starts_at={is_free ? starts_at : null}
+                  onTime={(time) => {
+                    setOtherEmployee(false);
+                    setRefused(null);
+                    setDone(null);
+                    go({ starts_at: new Date(time).toISOString(), is_contacts: false });
+                  }}
+                  onContinue={() => {
+                    forgetErrors();
+                    go({ is_contacts: true }, 'push');
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <aside className="min-w-0 lg:sticky lg:top-4">
+            <BookingSummary
+              options={options}
+              employee={employee}
+              starts_at={is_free ? starts_at : null}
+              action={
+                is_contacts && !is_taken ? null : (
+                  <Button type="submit" form={form_id} size="l" full>
+                    {t('continue')}
+                  </Button>
+                )
+              }
+            />
+          </aside>
         </div>
-        <aside className="min-w-0">
-          <BookingSummary
-            options={options}
-            employee={employee}
-            starts_at={is_free ? starts_at : null}
-          />
-        </aside>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

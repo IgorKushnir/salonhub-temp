@@ -47,10 +47,12 @@ export function ChoiceCards<V extends string = string>({
           return (
             <label
               key={option.value}
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 text-text-primary transition-colors duration-200 ease-in-out has-focus-visible:ring-2 has-focus-visible:ring-primary-200 ${
+              className={`relative flex cursor-pointer items-center gap-4 rounded-xl border bg-white p-4 pr-10 text-text-primary transition-colors duration-200 ease-in-out has-focus-visible:ring-2 has-focus-visible:ring-primary-200 ${
                 option.value === value
-                  ? 'border-primary bg-primary-50'
-                  : `bg-white ${error ? 'border-danger' : 'border-border hover:border-primary-300'}`
+                  ? 'border-success'
+                  : error
+                    ? 'border-danger'
+                    : 'border-border hover:border-primary-300'
               }`}
             >
               <input
@@ -63,6 +65,21 @@ export function ChoiceCards<V extends string = string>({
                 aria-describedby={lines.length ? `${id}-${option.value}` : undefined}
                 className="sr-only"
               />
+              {option.value === value ? (
+                <svg
+                  viewBox="0 0 20 20"
+                  aria-hidden="true"
+                  className="absolute top-2 right-2 size-5 text-success"
+                >
+                  <circle cx="10" cy="10" r="10" fill="currentColor" />
+                  <path
+                    d="m5.5 10.5 3 3 6-6.5"
+                    fill="none"
+                    className="stroke-white"
+                    strokeWidth="2"
+                  />
+                </svg>
+              ) : null}
               <CoverImage
                 src={option.image ?? null}
                 name={option.title}

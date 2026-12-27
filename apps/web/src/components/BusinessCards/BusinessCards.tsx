@@ -49,6 +49,7 @@ function Card({ business, as }: { business: Business; as?: 'h2' | 'h3' }) {
       linkComponent={Link}
       image={mediaUrl(business.image)}
       type={t(`type.${business.type}`)}
+      typeTone={business.type === 'MASTER' ? 'success-bold' : 'primary-bold'}
       category={localizeName(business.category.name, locale)}
       address={`${business.address}, ${localizeName(business.city.name, locale)}`}
       rating={rating(business)}

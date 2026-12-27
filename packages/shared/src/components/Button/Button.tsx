@@ -28,12 +28,13 @@ const variants: Record<ButtonVariant, string> = {
 
 const disabledStyle = 'cursor-default border-transparent bg-disabled text-disabled-text';
 
-export type ButtonSize = 's' | 'm' | 'l';
+export type ButtonSize = 's' | 'm' | 'l' | 'xl';
 
 const sizes: Record<ButtonSize, string> = {
   s: 'h-8 px-3 text-xs',
   m: 'h-10 px-4 text-sm',
   l: 'h-12 px-6 text-base',
+  xl: 'h-14 px-8 text-base',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -41,6 +42,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize;
   /** Stretch to the full width of the container. */
   full?: boolean;
+}
+
+/** The look of a button, also for a link that leads where a button would act. */
+export function buttonClasses({
+  variant = 'primary-bold',
+  size = 'm',
+  full = false,
+  disabled = false,
+}: Pick<ButtonProps, 'variant' | 'size' | 'full' | 'disabled'> = {}) {
+  return `items-center justify-center gap-2 rounded-lg border transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${full ? 'flex w-full' : 'inline-flex'} ${sizes[size]} ${disabled ? disabledStyle : `cursor-pointer ${variants[variant]}`}`;
 }
 
 export function Button({
@@ -56,7 +67,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled}
-      className={`items-center justify-center gap-2 rounded-lg border transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${full ? 'flex w-full' : 'inline-flex'} ${sizes[size]} ${disabled ? disabledStyle : `cursor-pointer ${variants[variant]}`} ${className}`}
+      className={`${buttonClasses({ variant, size, full, disabled })} ${className}`}
       {...props}
     />
   );

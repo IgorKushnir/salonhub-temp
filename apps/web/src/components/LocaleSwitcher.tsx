@@ -27,7 +27,7 @@ function LocaleLinks({ query }: { query?: Record<string, string> }) {
   const params = useParams();
 
   return (
-    <nav aria-label={t('label')} className="flex gap-3 text-sm">
+    <nav aria-label={t('label')} className="flex gap-1 rounded-lg border border-border p-1 text-sm">
       {routing.locales.map((locale) => (
         <Link
           key={locale}
@@ -35,7 +35,9 @@ function LocaleLinks({ query }: { query?: Record<string, string> }) {
           href={{ pathname, params, query }}
           locale={locale}
           aria-current={locale === current ? 'true' : undefined}
-          className={locale === current ? 'font-semibold text-text-primary' : undefined}
+          className={`rounded-md px-2 py-1 text-text-primary ${
+            locale === current ? 'bg-surface-muted font-semibold' : ''
+          }`}
         >
           {t(locale)}
         </Link>

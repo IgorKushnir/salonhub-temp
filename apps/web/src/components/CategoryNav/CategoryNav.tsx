@@ -20,7 +20,7 @@ export function CategoryNav({ categories, search = {}, withAll = false }: Catego
   ];
   return (
     <nav aria-label={t('categories')}>
-      <ul className="m-0 flex list-none gap-2 overflow-x-auto p-1 lg:flex-wrap">
+      <ul className="m-0 flex list-none gap-5 overflow-x-auto p-1 lg:flex-wrap lg:gap-x-6 lg:gap-y-2">
         {items.map(({ slug, name }) => {
           const current = withAll && slug === search.category;
           return (
@@ -28,8 +28,8 @@ export function CategoryNav({ categories, search = {}, withAll = false }: Catego
               <Link
                 href={searchHref({ ...search, category: slug, page: undefined })}
                 aria-current={current ? 'page' : undefined}
-                className={`flex h-10 items-center rounded-full border px-4 text-sm transition-colors duration-200 hover:bg-primary-50 ${
-                  current ? 'border-primary bg-primary-50 font-semibold' : 'border-border'
+                className={`block border-b-2 py-1 text-sm font-semibold transition-colors duration-200 hover:text-primary ${
+                  current ? 'border-primary text-primary' : 'border-transparent text-text-primary'
                 }`}
               >
                 {name}

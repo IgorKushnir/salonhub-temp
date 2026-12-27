@@ -3,6 +3,8 @@
 import { type Currency, localizeName, type PublicProcedure } from '@salonhub/shared';
 import {
   Button,
+  buttonClasses,
+  Icon,
   CoverImage,
   ImageViewer,
   Input,
@@ -85,6 +87,7 @@ export function BusinessServices({ slug, procedures, currency }: BusinessService
           type="search"
           aria-label={t('search')}
           placeholder={t('search')}
+          startAdornment={<Icon name="search" />}
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           className="min-w-0 flex-1"
@@ -113,12 +116,12 @@ export function BusinessServices({ slug, procedures, currency }: BusinessService
               <Typography variant="title-s" color="secondary">
                 {localizeName(group.node.name, locale)}
               </Typography>
-              <ul className="m-0 list-none p-0">
+              <ul className="m-0 flex list-none flex-col gap-3 p-0 pt-1">
                 {group.items.map((procedure) => (
                   <li
                     key={procedure.id}
                     hidden={!shown.has(procedure)}
-                    className="border-b border-border py-4 last:border-b-0"
+                    className="rounded-xl bg-white p-4"
                   >
                     <Service slug={slug} procedure={procedure} currency={currency} />
                   </li>
@@ -145,7 +148,12 @@ export function BusinessServices({ slug, procedures, currency }: BusinessService
         </div>
       ) : null}
       {rest > 0 ? (
-        <Button variant="primary-outline" onClick={() => setExpanded(true)}>
+        <Button
+          variant="primary-outline"
+          size="l"
+          onClick={() => setExpanded(true)}
+          className="self-center"
+        >
           {t('show_more', { count: rest })}
         </Button>
       ) : null}
@@ -202,7 +210,7 @@ function Service({
               params: { slug, procedure_id: procedure.id },
             }}
             aria-label={t('book_service', { name })}
-            className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm text-white transition-colors duration-200 hover:bg-primary-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className={`${buttonClasses()} hover:text-white`}
           >
             {t('book')}
           </Link>

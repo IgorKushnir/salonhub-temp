@@ -2,7 +2,7 @@
 
 import { htmlLang } from '@salonhub/internationalization';
 import type { Paginated, PublicBusinessDetails, PublicReview } from '@salonhub/shared';
-import { Button, Notice, Rating, Typography } from '@salonhub/shared/components';
+import { Avatar, Button, Notice, Rating, Typography } from '@salonhub/shared/components';
 import { useBusinessReviewsQuery } from '@salonhub/shared/queries';
 import type { InfiniteData } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
@@ -42,7 +42,7 @@ export function BusinessReviews({ business, first }: BusinessReviewsProps) {
         <Rating value={rating.value} label={rating.label} />
         {rating.text}
       </span>
-      <ul className="m-0 flex list-none flex-col gap-6 p-0">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {reviews.map((review) => (
           <li key={review.id}>
             <Review review={review} timezone={business.timezone} />
@@ -73,13 +73,16 @@ function Review({ review, timezone }: { review: PublicReview; timezone: string }
   }).format(new Date(review.created_at));
   const author = review.author && fullName(review.author);
   return (
-    <article className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-semibold break-words">{author || t('deleted_user')}</span>
+    <article className="flex flex-col gap-2 rounded-xl bg-white p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <Avatar name={author || t('deleted_user')} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="font-semibold break-words">{author || t('deleted_user')}</span>
+          <time dateTime={review.created_at} className="text-sm text-text-secondary">
+            {date}
+          </time>
+        </div>
         <Rating value={review.rating} label={tRating('stars', { rating: review.rating })} />
-        <time dateTime={review.created_at} className="text-sm text-text-secondary">
-          {date}
-        </time>
       </div>
       {review.text ? <p className="m-0 break-words whitespace-pre-line">{review.text}</p> : null}
       <p className="m-0 text-sm break-words text-text-secondary">{review.procedure.name}</p>
