@@ -160,6 +160,13 @@ describe('internationalization', () => {
         },
       ],
       [
+        '/businesses/[business_id]/statistics',
+        {
+          en: '/businesses/[business_id]/statistics',
+          ua: '/biznesy/[business_id]/statystyka',
+        },
+      ],
+      [
         '/businesses/[business_id]/booking-settings',
         {
           en: '/businesses/[business_id]/booking-settings',

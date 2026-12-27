@@ -19,5 +19,6 @@ export * from './procedure';
 export * from './reminders';
 export * from './reviews';
 export * from './session';
+export * from './statistics';
 export type * from './toast';
 export * from './user';

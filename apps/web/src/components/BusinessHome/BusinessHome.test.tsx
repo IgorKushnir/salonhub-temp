@@ -181,6 +181,16 @@ describe('BusinessHome', () => {
     await waitFor(() => expect(card(/^Reviews/)).toHaveTextContent('2 reviews wait for a reply'));
   });
 
+  it('links the owner to the statistics', async () => {
+    await open(business);
+    expect(card(/^Statistics/)).toHaveAttribute('href', `/businesses/${business.id}/statistics`);
+  });
+
+  it('does not show the statistics card to an employee', async () => {
+    await open({ ...business, my_role: 'EMPLOYEE' });
+    expect(screen.queryByRole('link', { name: /^Statistics/ })).not.toBeInTheDocument();
+  });
+
   it('does not show the reviews card to an employee', async () => {
     await open({ ...business, my_role: 'EMPLOYEE' });
     expect(screen.queryByRole('link', { name: /^Reviews/ })).not.toBeInTheDocument();

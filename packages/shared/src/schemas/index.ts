@@ -17,6 +17,7 @@ export * from './media';
 export * from './procedure';
 export * from './reminder';
 export * from './review';
+export * from './statistics';
 // `refineTimes` and `refineInstants` stay internal; `./records` is server-only (see ../server.ts).
 export {
   CreateShiftSchema,

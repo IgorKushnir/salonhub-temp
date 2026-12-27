@@ -17,6 +17,7 @@ import { DiscountModule } from './discount/discount.module';
 import { ReminderModule } from './reminder/reminder.module';
 import { ProcedureModule } from './procedure/procedure.module';
 import { ReviewModule } from './review/review.module';
+import { StatisticsModule } from './statistics/statistics.module';
 import { UserModule } from './user/user.module';
 import { VisitModule } from './visit/visit.module';
 
@@ -39,6 +40,7 @@ import { VisitModule } from './visit/visit.module';
     DiscountModule,
     ReminderModule,
     ReviewModule,
+    StatisticsModule,
     UserModule,
     VisitModule,
   ],

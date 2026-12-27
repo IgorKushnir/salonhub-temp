@@ -16,6 +16,9 @@ export function useDateText() {
     day: (date: string) => capitalize(format({ dateStyle: 'full' }).format(at(date))),
     range: (from: string, to: string) =>
       format({ dateStyle: 'long' }).formatRange(at(from), at(to)),
+    month: (date: string) =>
+      capitalize(format({ month: 'long', year: 'numeric' }).format(at(date))),
+    short: (date: string) => format({ day: 'numeric', month: 'short' }).format(at(date)),
     weekday: (date: string) => capitalize(format({ weekday: 'short' }).format(at(date))),
   };
 }
