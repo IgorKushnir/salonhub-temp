@@ -5,6 +5,7 @@ export * from './booking';
 export * from './business';
 export * from './calendar';
 export * from './catalog';
+export * from './discounts';
 export * from './employee';
 export * from './identity';
 export * from './procedure';

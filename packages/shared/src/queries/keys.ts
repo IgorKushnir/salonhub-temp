@@ -5,6 +5,7 @@ export const queryKeys = {
   business: (id: string) => ['businesses', id] as const,
   /** Businesses of others where the user works. */
   workingBusinesses: ['businesses', 'working'] as const,
+  discounts: (business_id: string) => ['businesses', business_id, 'discounts'] as const,
   procedures: (business_id: string) => ['businesses', business_id, 'procedures'] as const,
   procedure: (business_id: string, id: string) =>
     ['businesses', business_id, 'procedures', id] as const,

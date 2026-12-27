@@ -9,6 +9,7 @@ export * from './catalog-suggestion.entity';
 export * from './category.entity';
 export * from './city.entity';
 export * from './client.entity';
+export * from './discount.entity';
 export * from './district.entity';
 export * from './employee-invite.entity';
 export * from './employee-procedure.entity';

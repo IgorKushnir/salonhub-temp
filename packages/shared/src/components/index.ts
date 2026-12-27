@@ -14,6 +14,8 @@ export * from './ConfirmModal';
 export * from './CoverImage';
 export * from './DataTable';
 export * from './DateInput';
+export * from './DiscountListEditor';
+export * from './DiscountRowEditor';
 export * from './Divider';
 export * from './DurationInput';
 export * from './DropdownMenu';

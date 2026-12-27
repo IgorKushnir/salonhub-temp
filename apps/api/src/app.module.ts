@@ -13,6 +13,7 @@ import { DomainModule } from './domain.module';
 import { EmployeeModule } from './employee/employee.module';
 import { FavoriteModule } from './favorite/favorite.module';
 import { HealthController } from './health.controller';
+import { DiscountModule } from './discount/discount.module';
 import { ProcedureModule } from './procedure/procedure.module';
 import { UserModule } from './user/user.module';
 
@@ -32,6 +33,7 @@ import { UserModule } from './user/user.module';
     EmployeeModule,
     FavoriteModule,
     ProcedureModule,
+    DiscountModule,
     UserModule,
   ],
   controllers: [HealthController],
