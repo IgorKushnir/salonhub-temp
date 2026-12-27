@@ -453,6 +453,7 @@ describe('GET /businesses/by-slug/:slug/reviews', () => {
       items: [
         {
           id: last.id,
+          procedure: { name: 'Manicure' },
           rating: 4,
           text: null,
           reply_text: 'Thanks',
@@ -463,6 +464,7 @@ describe('GET /businesses/by-slug/:slug/reviews', () => {
         },
         {
           id: first.id,
+          procedure: { name: 'Manicure' },
           rating: 5,
           text: 'Good',
           reply_text: null,

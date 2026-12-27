@@ -16,6 +16,7 @@ export function AccountLink() {
         <>
           <AdminLink />
           <Link href="/businesses">{t('businesses')}</Link>
+          <Link href="/visits">{t('visits')}</Link>
           <Link href="/profile">{t('profile')}</Link>
         </>
       ) : (

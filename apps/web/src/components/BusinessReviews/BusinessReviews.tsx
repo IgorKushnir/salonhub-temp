@@ -82,6 +82,7 @@ function Review({ review, timezone }: { review: PublicReview; timezone: string }
         </time>
       </div>
       {review.text ? <p className="m-0 break-words whitespace-pre-line">{review.text}</p> : null}
+      <p className="m-0 text-sm break-words text-text-secondary">{review.procedure.name}</p>
       <p className="m-0 text-sm text-text-secondary">
         {t('review_employee', { name: fullName(review.employee) })}
       </p>

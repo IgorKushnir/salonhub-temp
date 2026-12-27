@@ -25,6 +25,7 @@ import { User } from './user.entity';
 /** Kept for history: everything an appointment references cannot be deleted. */
 @Entity('appointments')
 @Index(['business_id', 'starts_at'])
+@Index('ix_appointments_booker', ['created_by', 'starts_at'], { where: `"source" = 'ONLINE'` })
 @CheckIn('appointments', 'status', APPOINTMENT_STATUSES)
 @CheckIn('appointments', 'source', APPOINTMENT_SOURCES)
 @CheckIn('appointments', 'currency', SUPPORTED_CURRENCIES)

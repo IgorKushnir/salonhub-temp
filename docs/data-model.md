@@ -60,6 +60,10 @@ their nullability with the contracts, so the two cannot drift apart.
   sent ids must ignore rows with `deleted_at`. Without appointments the row is really removed.
 - Texts that people read in order, such as client names, are sorted with `COLLATE "uk-x-icu"`. The
   database itself compares letters by their codes and would put "Ірина" before "Анна".
+- A review belongs to one visit, and only the account that booked that visit online may write it
+  (`appointments.created_by`, never the client record, whose link to an account may rest on a phone
+  that was never proved). A deleted reply keeps its text and `replied_at` and sets
+  `reply_deleted_at`; responses treat it as no reply.
 - `appointments` copy price, currency, duration and buffer at booking, so later edits do not
   change history. Nothing an appointment references can be removed.
 - The catalog has two levels and is the same for everyone. Every category has a group `other`
@@ -130,6 +134,7 @@ Partial and expression indexes:
 | `uq_admin_invites_pending`            | One `PENDING` admin invite per email, regardless of letter case        |
 | `ix_businesses_pending_review`        | The list of waiting businesses, not a rule                             |
 | `ix_businesses_published`             | New businesses by `published_at`, not a rule                           |
+| `ix_appointments_booker`              | The visits a person booked online, not a rule                          |
 | `uq_users_email`, `uq_clients_email`  | Email is unique regardless of letter case                              |
 | `uq_clients_phone`, `uq_clients_user` | Unique per business when present                                       |
 | `uq_media_singleton`                  | One `LOGO`, `COVER` or `AVATAR` per owner                              |

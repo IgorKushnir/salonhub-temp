@@ -17,6 +17,7 @@ export * from './invite';
 export * from './marketplace';
 export * from './procedure';
 export * from './reminders';
+export * from './reviews';
 export * from './session';
 export type * from './toast';
 export * from './user';

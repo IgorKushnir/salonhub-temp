@@ -16,7 +16,9 @@ import { HealthController } from './health.controller';
 import { DiscountModule } from './discount/discount.module';
 import { ReminderModule } from './reminder/reminder.module';
 import { ProcedureModule } from './procedure/procedure.module';
+import { ReviewModule } from './review/review.module';
 import { UserModule } from './user/user.module';
+import { VisitModule } from './visit/visit.module';
 
 @Module({
   imports: [
@@ -36,7 +38,9 @@ import { UserModule } from './user/user.module';
     ProcedureModule,
     DiscountModule,
     ReminderModule,
+    ReviewModule,
     UserModule,
+    VisitModule,
   ],
   controllers: [HealthController],
 })

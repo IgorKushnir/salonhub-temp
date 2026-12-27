@@ -37,6 +37,7 @@ export const routing = defineRouting({
     '/login/phone': { en: '/login/phone', ua: '/vkhid/telefon' },
     '/registration': { en: '/registration', ua: '/reiestratsiia' },
     '/profile': { en: '/profile', ua: '/profil' },
+    '/visits': { en: '/visits', ua: '/vizyty' },
     '/businesses': { en: '/businesses', ua: '/biznesy' },
     '/businesses/new': { en: '/businesses/new', ua: '/biznesy/novyi' },
     '/businesses/[business_id]': {
@@ -110,6 +111,10 @@ export const routing = defineRouting({
     '/businesses/[business_id]/appointment-reminders': {
       en: '/businesses/[business_id]/appointment-reminders',
       ua: '/biznesy/[business_id]/nahadyvannia-pro-vizyt',
+    },
+    '/businesses/[business_id]/reviews': {
+      en: '/businesses/[business_id]/reviews',
+      ua: '/biznesy/[business_id]/vidhuky',
     },
     '/businesses/[business_id]/booking-settings': {
       en: '/businesses/[business_id]/booking-settings',

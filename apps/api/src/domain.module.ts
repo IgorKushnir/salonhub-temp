@@ -23,6 +23,7 @@ import { ReviewService } from './review/review.service';
 import { AvailabilityService } from './schedule/availability.service';
 import { ScheduleService } from './schedule/schedule.service';
 import { createSmsSender, SmsSender } from './sms/sms-sender';
+import { VisitService } from './visit/visit.service';
 
 const services = [
   AdminBusinessService,
@@ -46,6 +47,7 @@ const services = [
   PublicBusinessService,
   ReviewService,
   ScheduleService,
+  VisitService,
 ];
 
 /** Persistence rules of the domain. Feature modules with endpoints build on these services. */

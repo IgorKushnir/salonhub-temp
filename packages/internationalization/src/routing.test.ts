@@ -153,6 +153,13 @@ describe('internationalization', () => {
         },
       ],
       [
+        '/businesses/[business_id]/reviews',
+        {
+          en: '/businesses/[business_id]/reviews',
+          ua: '/biznesy/[business_id]/vidhuky',
+        },
+      ],
+      [
         '/businesses/[business_id]/booking-settings',
         {
           en: '/businesses/[business_id]/booking-settings',

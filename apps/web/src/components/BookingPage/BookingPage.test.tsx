@@ -325,6 +325,7 @@ describe('with an account', () => {
       expect(summary().getByText(text)).toBeVisible();
     }
     expect(screen.getByText(/contact the salon/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'My visits' })).toHaveAttribute('href', '/visits');
     expect(query().has('starts_at')).toBe(false);
     expect(query().has('step')).toBe(false);
   });
@@ -423,28 +424,25 @@ describe('with an account', () => {
   it.each([
     ['TIME_NOT_AVAILABLE', 'no longer free'],
     ['OVERLAP_CONFLICT', 'already taken'],
-  ])(
-    'returns to the free times when somebody was faster: %s',
-    async (code, text) => {
-      start({
-        search: chosen('contacts'),
-        prepare: ({ post }) =>
-          post.mockImplementation(() => {
-            free[olha.id] = [freeDay(TOMORROW, '12:00')];
-            return Promise.reject(refusal(409, code));
-          }),
-      });
-      await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
-      expect(await findToast('error')).toHaveTextContent(text);
-      // Nothing is left in the page itself.
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-      expect(await screen.findByRole('radio', { name: '12:00' })).toBeVisible();
-      await waitFor(() =>
-        expect(screen.queryByRole('radio', { name: '10:00' })).not.toBeInTheDocument(),
-      );
-      expect(query().has('step')).toBe(false);
-    },
-  );
+  ])('returns to the free times when somebody was faster: %s', async (code, text) => {
+    start({
+      search: chosen('contacts'),
+      prepare: ({ post }) =>
+        post.mockImplementation(() => {
+          free[olha.id] = [freeDay(TOMORROW, '12:00')];
+          return Promise.reject(refusal(409, code));
+        }),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Book the visit' }));
+    expect(await findToast('error')).toHaveTextContent(text);
+    // Nothing is left in the page itself.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: '12:00' })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole('radio', { name: '10:00' })).not.toBeInTheDocument(),
+    );
+    expect(query().has('step')).toBe(false);
+  });
 
   it('explains the limit of upcoming visits and stays', async () => {
     start({

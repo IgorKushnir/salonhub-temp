@@ -35,6 +35,7 @@ export class Review {
   @Column({ type: 'text', nullable: true }) text!: string | null;
   @Column({ type: 'text', nullable: true }) reply_text!: string | null;
   @Column({ type: 'timestamptz', nullable: true }) replied_at!: Date | null;
+  @Column({ type: 'timestamptz', nullable: true }) reply_deleted_at!: Date | null;
   @Column({ type: 'text', default: 'PUBLISHED' }) status!: ReviewStatus;
   @Column({ type: 'text', nullable: true }) moderation_reason!: string | null;
   @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
