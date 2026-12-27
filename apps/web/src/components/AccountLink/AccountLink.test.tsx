@@ -13,6 +13,7 @@ describe('AccountLink', () => {
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
     act(() => storeTokens(authResult.tokens));
     expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: 'My visits' })).toHaveAttribute('href', '/visits');
     expect(screen.getByRole('link', { name: 'My businesses' })).toHaveAttribute(
       'href',
       '/businesses',

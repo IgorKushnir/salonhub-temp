@@ -1,3 +1,5 @@
+import type { BusinessReview } from '../schemas/review';
+
 export interface HealthResponse {
   status: 'ok';
   service: string;
@@ -10,6 +12,9 @@ export interface Paginated<T> {
   page: number;
   page_size: number;
 }
+
+/** The reviews of a business for its staff, with the number that waits for a reply. */
+export type BusinessReviewPage = Paginated<BusinessReview> & { unanswered: number };
 
 /** Body of every error response of the API. */
 export interface ApiError {
@@ -58,6 +63,9 @@ export const TOAST_KEYS = [
   'favorite_removed',
   'booked',
   'code_sent',
+  'review_sent',
+  'reply_saved',
+  'reply_deleted',
 ] as const;
 
 export type ToastKey = (typeof TOAST_KEYS)[number];

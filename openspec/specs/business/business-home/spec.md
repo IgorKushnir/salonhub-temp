@@ -6,7 +6,7 @@ Defines the home page of one business, where the owner sees its status, what is 
 
 ### Story
 
-After creating or choosing a business, the owner lands on its home page. The top shows the name and where the business is on its way to publication. Below are cards for the sections: business info, location and working hours. Each card says whether the section is filled in, so the owner knows what is left.
+After creating or choosing a business, the owner lands on its home page. The top shows the name and where the business is on its way to publication. Below are cards for the sections: business info, location and working hours. Each card says whether the section is filled in, so the owner knows what is left. A reviews card shows the owner and managers how many reviews wait for a reply.
 
 An owner with several businesses can switch to another one without returning to the list. The owner can also delete the business here.
 
@@ -26,6 +26,7 @@ Related parts:
 - [Calendar](../../calendar/calendar-view/spec.md)
 - [Clients](../../client/client-listing/spec.md)
 - [Booking settings](../booking-settings/spec.md)
+- [Reviews](../../review/review-listing/spec.md)
 
 ### Technical details
 
@@ -72,3 +73,14 @@ The web app SHALL send a visitor who opens any business management page to login
 #### Scenario: Unknown business
 - **WHEN** a signed-in user opens the page of a business that does not exist or is not theirs
 - **THEN** the page says that the business was not found and links to the user's businesses
+
+### Requirement: Reviews card
+The home page of a business SHALL show the `OWNER` and `MANAGER` a "Reviews" card that links to the reviews page and says how many published reviews have no reply.
+
+#### Scenario: Waiting for reply
+- **WHEN** two reviews have no reply
+- **THEN** the card shows that 2 wait for a reply
+
+#### Scenario: Employee
+- **WHEN** an `EMPLOYEE` opens the home page
+- **THEN** there is no reviews card

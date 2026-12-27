@@ -37,6 +37,7 @@ export * from './PasswordInput';
 export * from './PhoneInput';
 export * from './RadioGroup';
 export * from './Rating';
+export * from './RatingInput';
 export * from './Scheduler';
 export * from './Select';
 export * from './Sidebar';

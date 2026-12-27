@@ -13,7 +13,8 @@
     "login": "Log in",
     "profile": "Profile",
     "businesses": "My businesses",
-    "admin": "Admin panel"
+    "admin": "Admin panel",
+    "visits": "My visits"
   },
   "fields": {
     "first_name": "First name",
@@ -133,7 +134,10 @@
     "CODE_ALREADY_SENT": "A code was sent to this number a short time ago. A new one can be sent later",
     "CODE_NOT_SENT": "The code could not be sent. Try again",
     "GUEST_BOOKING_UNAVAILABLE": "Booking without an account is not available now. Log in or register",
-    "REMINDER_CHANNEL_UNAVAILABLE": "A channel without a provider cannot be turned on"
+    "REMINDER_CHANNEL_UNAVAILABLE": "A channel without a provider cannot be turned on",
+    "APPOINTMENT_NOT_REVIEWABLE": "This visit cannot be reviewed",
+    "REVIEW_HIDDEN": "A hidden review cannot be answered",
+    "REPLY_NOT_DELETABLE": "This reply can no longer be deleted"
   },
   "login": {
     "title": "Log in to your account",
@@ -267,7 +271,9 @@
     "reminders": "Reminders",
     "reminders_on": "On",
     "reminders_off": "Off",
-    "reminders_first": "First one {time} before the visit"
+    "reminders_first": "First one {time} before the visit",
+    "reviews": "Reviews",
+    "reviews_waiting": "{count, plural, =0 {Nothing to answer} one {# review waits for a reply} other {# reviews wait for a reply}}"
   },
   "business_info": {
     "title": "Business info",
@@ -1055,7 +1061,8 @@
     "resend_in": "Send again in {time}",
     "booked_title": "Your visit is booked",
     "booked_changes": "To change or cancel the visit, contact the salon",
-    "to_business": "To the page of the salon"
+    "to_business": "To the page of the salon",
+    "to_visits": "My visits"
   },
   "appointment_reminders": {
     "title": "Visit reminders",
@@ -1132,6 +1139,59 @@
     "favorite_added": "Added to favorites",
     "favorite_removed": "Removed from favorites",
     "booked": "Your visit is booked",
-    "code_sent": "The code is sent"
+    "code_sent": "The code is sent",
+    "review_sent": "Your review is published",
+    "reply_saved": "The reply is saved",
+    "reply_deleted": "The reply is deleted"
+  },
+  "visits": {
+    "title": "My visits",
+    "tabs": "Visits",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "no_upcoming": "You have no upcoming visits",
+    "no_past": "You have no past visits",
+    "find": "Find a salon",
+    "status": {
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "Missed"
+    },
+    "employee": "Employee: {name}",
+    "leave_review": "Leave a review",
+    "review_title": "Your review",
+    "rating": "Rating",
+    "rating_required": "Choose from 1 to 5 stars",
+    "text": "Comment (optional)",
+    "send": "Send",
+    "your_review": "Your review",
+    "not_published": "Not published",
+    "reply": "Reply of the business",
+    "already_reviewed": "This visit already has your review",
+    "close": "Close"
+  },
+  "business_reviews": {
+    "title": "Reviews",
+    "list": "List of reviews",
+    "filter": "Reviews to show",
+    "all": "All",
+    "unanswered": "Without reply",
+    "empty": "No client has left a review yet",
+    "all_answered": "There is nothing to answer",
+    "deleted_user": "Deleted user",
+    "visit": "Visit: {date}",
+    "employee": "Employee: {name}",
+    "hidden": "Hidden by SalonHub",
+    "reply": "Your reply",
+    "write": "Reply",
+    "edit": "Edit reply",
+    "delete": "Delete reply",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "required": "Write the reply",
+    "delete_title": "Delete this reply?",
+    "delete_text": "It will disappear from your public page.",
+    "delete_confirm": "Delete"
   }
 }

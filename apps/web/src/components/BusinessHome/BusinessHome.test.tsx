@@ -169,6 +169,23 @@ describe('BusinessHome', () => {
     await waitFor(() => expect(card(/^Reminders/)).toHaveTextContent('Off'));
   });
 
+  it('shows how many reviews wait for a reply', async () => {
+    renderApp(<BusinessHome business_id={business.id} />, ({ get }) =>
+      answer(get, {
+        ...answers(business),
+        [`/businesses/${business.id}/reviews`]: { items: [], unanswered: 2 },
+      }),
+    );
+    await screen.findByRole('heading', { name: business.name });
+    expect(card(/^Reviews/)).toHaveAttribute('href', `/businesses/${business.id}/reviews`);
+    await waitFor(() => expect(card(/^Reviews/)).toHaveTextContent('2 reviews wait for a reply'));
+  });
+
+  it('does not show the reviews card to an employee', async () => {
+    await open({ ...business, my_role: 'EMPLOYEE' });
+    expect(screen.queryByRole('link', { name: /^Reviews/ })).not.toBeInTheDocument();
+  });
+
   it('does not show the reminders card to an employee', async () => {
     await open({ ...business, my_role: 'EMPLOYEE' });
     await waitFor(() => expect(card(/^Procedures/)).toBeVisible());

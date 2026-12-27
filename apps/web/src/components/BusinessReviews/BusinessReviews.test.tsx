@@ -62,6 +62,7 @@ describe('BusinessReviews', () => {
     expect(article.getByText('May 4, 2026')).toBeVisible();
     expect(article.getByRole('img', { name: '4 of 5' })).toBeVisible();
     expect(article.getByText('Employee: Olha Bondar')).toBeVisible();
+    expect(article.getByText('Manicure')).toBeVisible();
   });
 
   it('does not show the placeholder of a last name that is not known', () => {

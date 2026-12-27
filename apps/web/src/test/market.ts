@@ -112,6 +112,7 @@ export const review = (number: number, changes: Partial<PublicReview> = {}): Pub
   created_at: '2026-05-04T07:00:00.000Z',
   author: { first_name: 'Iryna', last_name: 'Melnyk' },
   employee: { first_name: 'Olha', last_name: 'Bondar' },
+  procedure: { name: 'Manicure' },
   ...changes,
 });
 export const reviewPage = (from: number, count: number, total: number, page = 1) => ({

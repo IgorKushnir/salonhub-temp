@@ -4,6 +4,7 @@ import type { BookingOptions, ClientAppointment } from '@salonhub/shared';
 import { Typography } from '@salonhub/shared/components';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { useSignedIn } from '@/lib/session';
 import { BookingSummary } from './BookingSummary';
 import { StepHeading } from './StepHeading';
 
@@ -16,6 +17,8 @@ export function Confirmation({
   visit: ClientAppointment;
 }) {
   const t = useTranslations('booking');
+  // A guest has no account, so there is no list of their visits.
+  const signedIn = useSignedIn();
   const { business, employees } = options;
   const employee = employees.find(({ id }) => id === visit.employee_id) ?? null;
   // The visit stores an amount, 0 when it is free. Whether it is the lowest one is known only from
@@ -36,6 +39,7 @@ export function Confirmation({
         terms={{ price: visit.price, price_type, duration_min: visit.duration_min }}
       />
       <Typography>{t('booked_changes')}</Typography>
+      {signedIn ? <Link href="/visits">{t('to_visits')}</Link> : null}
       <Link href={{ pathname: '/business/[slug]', params: { slug: business.slug } }}>
         {t('to_business')}
       </Link>

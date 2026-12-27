@@ -1,7 +1,8 @@
 import { ReviewSchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Business, Favorite, Review } from '../database/entities';
+import { BusinessAccessService } from '../business/business-access.service';
+import { Appointment, Business, Employee, Favorite, Review } from '../database/entities';
 import { FavoriteService } from '../favorite/favorite.service';
 import { connect, expectSqlState } from '../test/database';
 import { factories } from '../test/factories';
@@ -15,7 +16,19 @@ beforeAll(async () => {
 afterAll(() => db?.destroy());
 
 describe('ReviewService', () => {
-  const service = () => new ReviewService(db);
+  const service = () => new ReviewService(db, new BusinessAccessService(db));
+  /** A completed visit that the client of the salon booked online. */
+  const booked = (
+    salon: Awaited<ReturnType<typeof make.salon>>,
+    starts_at: string,
+    values: Parameters<typeof make.appointment>[2] = {},
+  ) =>
+    make.appointment(salon, starts_at, {
+      source: 'ONLINE',
+      created_by: salon.user.id,
+      status: 'COMPLETED',
+      ...values,
+    });
   const rating = async (id: string) => {
     const { rating_avg, reviews_count } = await db.manager.findOneByOrFail(Business, { id });
     return [rating_avg, reviews_count];
@@ -24,9 +37,7 @@ describe('ReviewService', () => {
   it('keeps the business rating in step with published reviews', async () => {
     const salon = await make.salon();
     const visits = await Promise.all(
-      ['08', '10'].map((hour) =>
-        make.appointment(salon, `2026-03-02T${hour}:00:00Z`, { status: 'COMPLETED' }),
-      ),
+      ['08', '10'].map((hour) => booked(salon, `2026-03-02T${hour}:00:00Z`)),
     );
     const [first, second] = visits.map((visit) => visit.id) as [string, string];
     const review = (appointment_id: string, stars: number) =>
@@ -57,9 +68,7 @@ describe('ReviewService', () => {
   it('counts reviews written at the same time', async () => {
     const salon = await make.salon();
     const visits = await Promise.all(
-      ['08', '10', '12', '14'].map((hour) =>
-        make.appointment(salon, `2026-03-02T${hour}:00:00Z`, { status: 'COMPLETED' }),
-      ),
+      ['08', '10', '12', '14'].map((hour) => booked(salon, `2026-03-02T${hour}:00:00Z`)),
     );
     await Promise.all(
       visits.map((visit) =>
@@ -69,35 +78,152 @@ describe('ReviewService', () => {
     expect(await rating(salon.business.id)).toEqual([4, 4]);
   });
 
-  it('accepts only the client of a completed visit', async () => {
+  it('accepts only the account that booked a visit that took place', async () => {
     const salon = await make.salon();
-    const scheduled = await make.appointment(salon, '2026-03-02T10:00:00Z');
-    const completed = await make.appointment(salon, '2026-03-02T12:00:00Z', {
-      status: 'COMPLETED',
-    });
+    const cancelled = await booked(salon, '2026-03-02T10:00:00Z', { status: 'CANCELLED' });
+    const unmarked = await booked(salon, '2026-03-02T12:00:00Z', { status: 'SCHEDULED' });
+    const entered = await make.appointment(salon, '2026-03-02T14:00:00Z', { status: 'COMPLETED' });
     const stranger = await make.user();
-    await expect(
-      service().create(salon.user.id, { appointment_id: scheduled.id, rating: 5 }),
-    ).rejects.toMatchObject({ status: 409 });
-    await expect(
-      service().create(stranger.id, { appointment_id: completed.id, rating: 5 }),
-    ).rejects.toMatchObject({ status: 403 });
+    const review = (user_id: string, appointment_id: string) =>
+      service().create(user_id, { appointment_id, rating: 5 });
+
+    await expect(review(salon.user.id, cancelled.id)).rejects.toMatchObject({ status: 409 });
+    await expect(review(stranger.id, unmarked.id)).rejects.toMatchObject({ status: 403 });
+    // Linked to the client record of the user, but entered by staff.
+    await expect(review(salon.user.id, entered.id)).rejects.toMatchObject({ status: 403 });
+    await expect(review(salon.user.id, unmarked.id)).resolves.toMatchObject({ rating: 5 });
   });
 
-  it('lets managers reply and edit the reply', async () => {
+  it('refuses people who work in the business, and deleted businesses', async () => {
     const salon = await make.salon();
-    const visit = await make.appointment(salon, '2026-03-02T10:00:00Z', { status: 'COMPLETED' });
-    const { id } = await service().create(salon.user.id, { appointment_id: visit.id, rating: 5 });
-    const read = () => db.manager.findOneByOrFail(Review, { id });
-    const reply = (role: 'MANAGER' | 'EMPLOYEE', reply_text: string) =>
-      service().reply(id, { role, employee_id: salon.employee.id }, { reply_text });
+    const visit = await booked(salon, '2026-03-02T10:00:00Z');
+    const review = () => service().create(salon.user.id, { appointment_id: visit.id, rating: 5 });
 
-    await expect(reply('EMPLOYEE', 'Hi')).rejects.toMatchObject({ status: 403 });
-    await reply('MANAGER', 'Thanks');
-    const { replied_at } = await read();
-    expect(replied_at).toBeInstanceOf(Date);
-    await reply('MANAGER', 'Thank you!');
-    expect(await read()).toMatchObject({ reply_text: 'Thank you!', replied_at });
+    const job = await make.employee(salon.business.id, { user_id: salon.user.id });
+    await expect(review()).rejects.toMatchObject({ status: 403 });
+    await db.manager.update(Employee, job.id, { is_active: false, deleted_at: new Date() });
+    await db.manager.update(Business, salon.business.id, {
+      deleted_at: new Date(),
+      status: 'HIDDEN',
+    });
+    await expect(review()).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('refuses a visit that is marked a no-show while it is being reviewed', async () => {
+    const salon = await make.salon();
+    const visit = await booked(salon, '2026-03-02T10:00:00Z', { status: 'SCHEDULED' });
+    // Staff change the status as the API does, with a lock of the business, and have not finished.
+    const staff = db.createQueryRunner();
+    await staff.startTransaction();
+    await staff.manager.findOne(Business, {
+      where: { id: salon.business.id },
+      lock: { mode: 'for_key_share' },
+    });
+    await staff.manager.update(Appointment, visit.id, { status: 'NO_SHOW' });
+
+    const refused = expect(
+      service().create(salon.user.id, { appointment_id: visit.id, rating: 1 }),
+    ).rejects.toMatchObject({ response: { code: 'APPOINTMENT_NOT_REVIEWABLE' } });
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await staff.commitTransaction();
+    await staff.release();
+    await refused;
+    expect(await rating(salon.business.id)).toEqual([0, 0]);
+  });
+
+  it('lists the newest first and filters those without a reply', async () => {
+    const salon = await make.salon();
+    const manager = await make.user();
+    await make.employee(salon.business.id, { user_id: manager.id, role: 'MANAGER' });
+    const ids: string[] = [];
+    for (const [day, stars] of [1, 2, 3].entries()) {
+      const visit = await booked(salon, `2026-03-0${day + 2}T10:00:00Z`);
+      const input = { appointment_id: visit.id, rating: stars };
+      ids.push((await service().create(salon.user.id, input)).id);
+    }
+    await service().reply(manager.id, salon.business.id, ids[1]!, { reply_text: 'Hi' });
+    const list = (unanswered: boolean) =>
+      service().listForBusiness(manager.id, salon.business.id, {
+        unanswered,
+        page: 1,
+        page_size: 20,
+      });
+    const stars = async (unanswered: boolean) =>
+      (await list(unanswered)).items.map((review) => review.rating);
+
+    expect(await stars(false)).toEqual([3, 2, 1]);
+    expect(await stars(true)).toEqual([3, 1]);
+    expect((await list(false)).unanswered).toBe(2);
+  });
+
+  it('lets managers reply, edit and delete the reply', async () => {
+    const salon = await make.salon();
+    const [manager, employee] = await Promise.all([make.user(), make.user()]);
+    await make.employee(salon.business.id, { user_id: manager.id, role: 'MANAGER' });
+    await make.employee(salon.business.id, { user_id: employee.id, role: 'EMPLOYEE' });
+    const visit = await booked(salon, '2026-03-02T10:00:00Z');
+    const { id } = await service().create(salon.user.id, { appointment_id: visit.id, rating: 5 });
+    const business = salon.business.id;
+    const read = () => db.manager.findOneByOrFail(Review, { id });
+    const reply = (user_id: string, reply_text: string, now?: Date) =>
+      service().reply(user_id, business, id, { reply_text }, now);
+    const remove = (now?: Date) => service().deleteReply(manager.id, business, id, now);
+    const list = (unanswered = false) =>
+      service().listForBusiness(manager.id, business, { unanswered, page: 1, page_size: 20 });
+    const days = (count: number) => new Date(Date.UTC(2026, 3, 1 + count));
+
+    await expect(reply(employee.id, 'Hi')).rejects.toMatchObject({ status: 403 });
+    expect(await list(true)).toMatchObject({ total: 1, unanswered: 1 });
+    await reply(manager.id, 'Thanks', days(0));
+    await reply(manager.id, 'Thank you!', days(2));
+    expect(await read()).toMatchObject({ reply_text: 'Thank you!', replied_at: days(0) });
+    expect(await list(true)).toMatchObject({ total: 0, unanswered: 0 });
+
+    await remove(days(3));
+    expect(await list()).toMatchObject({
+      unanswered: 1,
+      items: [{ reply_text: null, replied_at: null, can_delete_reply: false }],
+    });
+    const open = { page: 1, page_size: 10 };
+    expect((await service().listPublic(business, open)).items).toMatchObject([
+      { reply_text: null, replied_at: null, procedure: { name: 'Manicure' } },
+    ]);
+
+    // Posted again: shown again, and the 30 days still count from the first time.
+    await reply(manager.id, 'Again', days(4));
+    expect(await read()).toMatchObject({ reply_deleted_at: null, replied_at: days(0) });
+    await expect(remove(days(31))).rejects.toMatchObject({
+      response: { code: 'REPLY_NOT_DELETABLE' },
+    });
+    expect(await list()).toMatchObject({ items: [{ reply_text: 'Again' }] });
+  });
+
+  it('keeps replies inside the business and off hidden reviews', async () => {
+    const [salon, other] = await Promise.all([make.salon(), make.salon()]);
+    const manager = await make.user();
+    await make.employee(other.business.id, { user_id: manager.id, role: 'MANAGER' });
+    const visit = await booked(salon, '2026-03-02T10:00:00Z');
+    const { id } = await service().create(salon.user.id, { appointment_id: visit.id, rating: 1 });
+    const text = { reply_text: 'Hi' };
+
+    for (const business_id of [other.business.id, salon.business.id]) {
+      await expect(service().reply(manager.id, business_id, id, text)).rejects.toMatchObject({
+        status: 404,
+      });
+      await expect(service().deleteReply(manager.id, business_id, id)).rejects.toMatchObject({
+        status: 404,
+      });
+    }
+
+    await make.employee(salon.business.id, { user_id: manager.id, role: 'MANAGER' });
+    await service().moderate(id, { status: 'HIDDEN', reason: 'Spam' });
+    await expect(service().reply(manager.id, salon.business.id, id, text)).rejects.toMatchObject({
+      response: { code: 'REVIEW_HIDDEN' },
+    });
+    const all = { unanswered: false, page: 1, page_size: 20 };
+    const listed = await service().listForBusiness(manager.id, salon.business.id, all);
+    expect(listed).toMatchObject({ total: 1, unanswered: 0, items: [{ status: 'HIDDEN' }] });
+    expect(listed.items[0]).not.toHaveProperty('moderation_reason');
   });
 });
 

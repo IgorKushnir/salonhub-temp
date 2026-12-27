@@ -18,3 +18,4 @@ export * from './1798311600000-OnlineBooking';
 export * from './1798315200000-UkrainianByDefault';
 export * from './1798318800000-ProcedureSuggestions';
 export * from './1798322400000-Discounts';
+export * from './1798326000000-ReviewResponses';

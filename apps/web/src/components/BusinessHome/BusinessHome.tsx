@@ -9,6 +9,7 @@ import {
   useMyBusinessesQuery,
   useProceduresQuery,
   useReminderSettingsQuery,
+  useUnansweredReviewsQuery,
 } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect } from 'react';
@@ -48,8 +49,9 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
       | 'location'
       | 'working_hours'
       | 'booking_settings'
-      | 'discounts',
-    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts' | 'appointment-reminders'}`,
+      | 'discounts'
+      | 'reviews',
+    pathname: `/businesses/[business_id]/${'calendar' | 'appointments' | 'clients' | 'procedures' | 'employees' | 'info' | 'location' | 'working-hours' | 'booking-settings' | 'discounts' | 'appointment-reminders' | 'reviews'}`,
     content: ReactNode,
   ) => (
     <InfoCard<Href>
@@ -119,6 +121,7 @@ function Home({ business }: { business: OwnedBusinessDetails }) {
               <DiscountsCount business_id={id} />,
             )}
             <RemindersCard business_id={id} />
+            {card('reviews', '/businesses/[business_id]/reviews', <Waiting business_id={id} />)}
           </>
         ) : null}
       </div>
@@ -152,6 +155,13 @@ function RemindersCard({ business_id }: { business_id: string }) {
       offText={t('reminders_off')}
     />
   );
+}
+
+/** How many reviews wait for a reply. Owner and managers only. */
+function Waiting({ business_id }: { business_id: string }) {
+  const t = useTranslations('business_home');
+  const waiting = useUnansweredReviewsQuery(business_id);
+  return waiting.data === undefined ? null : t('reviews_waiting', { count: waiting.data });
 }
 
 /** Number of ready discounts. Rendered only for the owner and managers, who may read them. */

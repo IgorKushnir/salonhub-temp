@@ -1,5 +1,14 @@
 export const queryKeys = {
   health: ['health'] as const,
+  /** Every list of the visits of the signed-in user. */
+  allMyVisits: ['me', 'visits'] as const,
+  myVisits: (period: string) => ['me', 'visits', period] as const,
+  /** Every list of reviews of a business that its staff see, and the number to answer. */
+  businessReviews: (business_id: string) => ['businesses', business_id, 'reviews'] as const,
+  businessReviewList: (business_id: string, unanswered: boolean) =>
+    ['businesses', business_id, 'reviews', 'list', unanswered] as const,
+  unansweredReviews: (business_id: string) =>
+    ['businesses', business_id, 'reviews', 'unanswered'] as const,
   me: ['users', 'me'] as const,
   myBusinesses: ['businesses', 'mine'] as const,
   business: (id: string) => ['businesses', id] as const,

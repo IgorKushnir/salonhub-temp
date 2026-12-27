@@ -15,6 +15,7 @@ At the end the page confirms the visit and shows where and when it takes place a
 Related parts:
 
 - [Booking with a phone only](../guest-booking/spec.md)
+- [My visits](../client-visits/spec.md)
 - [Rules for appointments](../appointments/spec.md)
 - [Free times](../../shift/shift-availability/spec.md)
 - [Public business page](../../business/business-preview/spec.md)
