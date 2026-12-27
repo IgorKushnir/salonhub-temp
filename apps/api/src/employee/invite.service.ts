@@ -77,8 +77,8 @@ export class InviteService {
 
   /** What the owner of a link may know before joining. */
   async preview(token: string, now = new Date()): Promise<InvitePreview> {
-    const { employee } = await this.find(this.dataSource.manager, token, now);
-    return { business_name: employee.business!.name, role: employee.role };
+    const { invite, employee } = await this.find(this.dataSource.manager, token, now);
+    return { business_name: employee.business!.name, role: employee.role, email: invite.email };
   }
 
   /**

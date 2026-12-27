@@ -115,13 +115,17 @@ describe('creating an invite', () => {
 });
 
 describe('POST /invites/preview', () => {
-  it('shows the business and the role without signing in', async () => {
+  it('shows the business, the role and the invited email without signing in', async () => {
     const { user, business, employee, url, invite } = await invited({ role: 'MANAGER' });
     const { token } = await invite();
     const preview = () => api.send('post', '/invites/preview', { body: { token } });
     const response = await preview();
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ business_name: business.name, role: 'MANAGER' });
+    expect(response.body).toEqual({
+      business_name: business.name,
+      role: 'MANAGER',
+      email: 'olha@example.com',
+    });
     expect((await rows(employee.id))[0]?.status).toBe('PENDING');
     await user.delete(`${url}/invite`);
     expect(answer(await preview())).toEqual(NOT_VALID);

@@ -201,7 +201,9 @@ describe('invites', () => {
   });
 
   it('previews and accepts without the token in an address', async () => {
-    const post = vi.fn().mockResolvedValue({ business_name: 'Anna', role: 'MANAGER' });
+    const post = vi
+      .fn()
+      .mockResolvedValue({ business_name: 'Anna', role: 'MANAGER', email: 'olha@example.com' });
     const preview = setup(() => useInvitePreviewQuery('t'), { post });
     await waitFor(() => expect(preview.result.current.data).toBeDefined());
     expect(post).toHaveBeenCalledWith('/invites/preview', { token: 't' });

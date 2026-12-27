@@ -154,6 +154,7 @@
     "title": "Create an account",
     "description": "Register at SalonHub to book beauty services",
     "submit": "Register",
+    "invited_email": "Your invitation is for this email",
     "has_account": "Already have an account?",
     "login": "Log in"
   },
