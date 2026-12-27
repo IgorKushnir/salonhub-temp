@@ -145,6 +145,8 @@ export type InviteTokenInput = z.input<typeof InviteTokenInputSchema>;
 export const InvitePreviewSchema = z.object({
   business_name: textSchema(120),
   role: EmployeeRoleSchema,
+  /** The invited email, for a new account. */
+  email: EmailSchema,
 });
 export type InvitePreview = z.infer<typeof InvitePreviewSchema>;
 

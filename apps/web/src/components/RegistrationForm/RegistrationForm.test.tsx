@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(s
 
 beforeEach(() => {
   vi.clearAllMocks();
+  search.value = '';
   clearTokens();
 });
 
@@ -99,6 +100,50 @@ describe('RegistrationForm', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.getByLabelText('First name')).toHaveValue('Anna');
     expect(tokenStore.get()).toBeNull();
+  });
+
+  describe('opened from an invite of an employee', () => {
+    const token = 'token'.repeat(9);
+    const redirect = `/en/invite/${token}`;
+    const open = (preview: unknown) => {
+      search.value = new URLSearchParams({ redirect }).toString();
+      return renderApp(<RegistrationForm />, ({ post }) =>
+        post.mockImplementation((path: string) => {
+          const value = path === '/invites/preview' ? preview : authResult;
+          return value instanceof Error ? Promise.reject(value) : Promise.resolve(value);
+        }),
+      );
+    };
+    const preview = { business_name: 'Nails', role: 'EMPLOYEE', email: 'olha@example.com' };
+
+    it('registers with the invited email, which cannot be changed', async () => {
+      const { api } = open(preview);
+      const email = await screen.findByLabelText('Email');
+      expect(email).toBeDisabled();
+      expect(email).toHaveValue('olha@example.com');
+      expect(email).toHaveAccessibleDescription('Your invitation is for this email');
+      expect(api.post).toHaveBeenCalledExactlyOnceWith('/invites/preview', { token });
+      await fill({ Email: '' });
+      await submit();
+      await waitFor(() =>
+        expect(api.post).toHaveBeenLastCalledWith('/users', { ...sent, email: 'olha@example.com' }),
+      );
+    });
+
+    it('does not offer a form when the link is not valid', async () => {
+      open(new ApiError('x', { status: 409, code: 'INVITE_NOT_VALID' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('This link is not valid');
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    });
+
+    it('offers to try again when the invite could not be loaded', async () => {
+      const { api } = open(new ApiError('Network Error'));
+      const retry = await screen.findByRole('button', { name: 'Try again' });
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+      api.post.mockResolvedValue(preview);
+      await userEvent.click(retry);
+      expect(await screen.findByLabelText('Email')).toHaveValue('olha@example.com');
+    });
   });
 
   it('links to login and does not mention Makeup', () => {

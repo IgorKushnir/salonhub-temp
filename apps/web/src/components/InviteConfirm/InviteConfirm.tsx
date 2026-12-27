@@ -1,19 +1,15 @@
 'use client';
 
-import { ApiError } from '@salonhub/shared/api';
 import { Button, Notice, Typography } from '@salonhub/shared/components';
 import { useMeQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { InviteFailed, isInviteInvalid } from '@/components/InviteFailed';
 import { LoadFailed } from '@/components/LoadFailed';
 import { useRouter } from '@/i18n/navigation';
 import { useErrorMessage } from '@/lib/form-errors';
-import { isMissing } from '@/lib/is-missing';
 import { fullName } from '@/lib/person-name';
 import { useSignedIn } from '@/lib/session';
-
-const isInvalid = (error: unknown) =>
-  isMissing(error) || (error instanceof ApiError && error.code === 'INVITE_NOT_VALID');
 
 export interface InviteConfirmProps<T> {
   preview: { data: T | undefined; error: unknown; isError: boolean; refetch: () => unknown };
@@ -39,18 +35,15 @@ export function InviteConfirm<T>({
   const router = useRouter();
   const errorMessage = useErrorMessage();
 
-  if (isInvalid(preview.error) || isInvalid(accept.error)) {
+  if (isInviteInvalid(preview.error) || isInviteInvalid(accept.error)) {
     return <Notice tone="error">{notValid}</Notice>;
   }
   if (!preview.data) {
     if (!preview.isError) return null;
     return (
-      <LoadFailed
-        text={
-          preview.error instanceof ApiError && preview.error.status === 429
-            ? errorMessage(preview.error)
-            : undefined
-        }
+      <InviteFailed
+        error={preview.error}
+        notValid={notValid}
         onRetry={() => void preview.refetch()}
       />
     );

@@ -10,7 +10,7 @@ An owner or manager creates an invite for a team member and gets a link. SalonHu
 
 The person opens the link and sees the business and their role. Most invited people are new, so the page offers to create an account first, and to log in second. Then they confirm, and their account is linked to the employee record.
 
-The link works for whoever has it, so the page shows which account will join. Invites are single-use, expire and can be revoked.
+A new account gets the invited email, which the person cannot change while registering. An existing account may have another one. The link works for whoever has it, so the page shows which account will join. Invites are single-use, expire and can be revoked.
 
 Related parts:
 
@@ -22,7 +22,7 @@ Related parts:
 ### Technical details
 
 - `token`: Unguessable, single-use; only its hash is stored.
-- `email`: Email of the employee when the invite was created; not compared with the account.
+- `email`: Email of the employee when the invite was created. Shown to whoever has a valid link and used for a new account; not compared with an existing one.
 - `employee_id`: The employee record to link.
 - `status`: `PENDING`, `ACCEPTED`, `EXPIRED` or `REVOKED`.
 - `expires_at`: Issue time plus 7 days.
@@ -109,7 +109,11 @@ The web app SHALL show the business and the role behind a valid link, and link t
 
 #### Scenario: New person
 - **WHEN** a person who is not signed in chooses to create an account
-- **THEN** registration opens, and after it the invite page opens again
+- **THEN** registration opens with the invited email, which cannot be changed, and after it the invite page opens again
+
+#### Scenario: Link stops being valid before registration
+- **WHEN** registration is opened from an invite that is expired, revoked, already used or unknown
+- **THEN** the page says that the link is not valid instead of showing the form
 
 #### Scenario: Person with an account
 - **WHEN** a person who is not signed in chooses to log in

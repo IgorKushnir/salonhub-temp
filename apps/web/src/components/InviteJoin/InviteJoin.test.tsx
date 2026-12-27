@@ -21,7 +21,7 @@ const render = (answers: { preview?: unknown; accept?: unknown } = {}) =>
   renderApp(<InviteJoin token={token} />, ({ post }) =>
     post.mockImplementation((path: string) => {
       const {
-        preview = { business_name: 'Nails by Anna', role: 'MANAGER' },
+        preview = { business_name: 'Nails by Anna', role: 'MANAGER', email: 'olha@example.com' },
         accept = { business_id: business.id },
       } = answers;
       const value = path === '/invites/preview' ? preview : accept;

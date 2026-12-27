@@ -11,21 +11,42 @@ import {
   PasswordInput,
   PhoneInput,
 } from '@salonhub/shared/components';
-import { useRegisterMutation } from '@salonhub/shared/queries';
+import { useInvitePreviewQuery, useRegisterMutation } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { AfterSignIn, useRedirectQuery } from '@/components/AfterSignIn';
 import { BirthdayInput } from '@/components/BirthdayInput';
+import { InviteFailed } from '@/components/InviteFailed';
 import { ProviderSignIn } from '@/components/ProviderSignIn';
 import { Link } from '@/i18n/navigation';
 import { storeTokens } from '@/lib/api';
 import { TAKEN, useErrorMessage, useFieldError } from '@/lib/form-errors';
+import { inviteTokenOf } from '@/lib/invite-link';
 
 const TAKEN_FIELDS = { EMAIL_TAKEN: 'email', PHONE_TAKEN: 'phone' } as const;
 const takenField = (error: unknown) =>
   error instanceof ApiError ? TAKEN_FIELDS[error.code as keyof typeof TAKEN_FIELDS] : undefined;
 
+/** A person who comes from an invite registers with the invited email. */
 export function RegistrationForm() {
+  const token = inviteTokenOf(useRedirectQuery()?.redirect ?? null);
+  return (
+    <>
+      <AfterSignIn />
+      {token ? <InvitedRegistration token={token} /> : <Registration />}
+    </>
+  );
+}
+
+function InvitedRegistration({ token }: { token: string }) {
+  const t = useTranslations('invite');
+  const { data, error, isError, refetch } = useInvitePreviewQuery(token);
+  if (data) return <Registration invitedEmail={data.email} />;
+  if (!isError) return null;
+  return <InviteFailed error={error} notValid={t('not_valid')} onRetry={() => void refetch()} />;
+}
+
+function Registration({ invitedEmail }: { invitedEmail?: string }) {
   const t = useTranslations('registration');
   const tFields = useTranslations('fields');
   const locale = useLocale();
@@ -39,7 +60,7 @@ export function RegistrationForm() {
         first_name: '',
         last_name: '',
         phone: '',
-        email: '',
+        email: invitedEmail ?? '',
         news_subscribed: false,
         password: '',
         password_confirmation: '',
@@ -68,7 +89,6 @@ export function RegistrationForm() {
 
   return (
     <>
-      <AfterSignIn />
       <form noValidate onSubmit={submit} className="flex flex-col gap-6">
         <Input
           {...register('first_name')}
@@ -94,10 +114,12 @@ export function RegistrationForm() {
           error={fieldError('phone')}
         />
         <Input
-          {...register('email')}
+          // Not registered when fixed: the value stays the default one of the form.
+          {...(invitedEmail ? { value: invitedEmail, disabled: true } : register('email'))}
           type="email"
           autoComplete="email"
           label={tFields('email')}
+          hint={invitedEmail && t('invited_email')}
           error={fieldError('email')}
         />
         <PasswordInput
