@@ -76,6 +76,22 @@ describe('DropdownMenu', () => {
     expect(screen.getByRole('menu')).toHaveClass('right-0');
   });
 
+  it('marks the current choice and can do without a chevron', async () => {
+    const { container } = render(
+      <DropdownMenu
+        trigger="P"
+        chevron={false}
+        items={[{ key: 'en', label: 'English', active: true }]}
+      />,
+    );
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('menuitem', { name: 'English' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
   it('supports start alignment and a custom link component', async () => {
     const Custom = ({ children, href, className, onClick, role }: DropdownMenuLinkProps) => (
       <a data-custom role={role} href={href} className={className} onClick={onClick}>

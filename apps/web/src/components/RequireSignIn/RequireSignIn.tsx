@@ -2,7 +2,7 @@
 
 import { type ReactNode, type RefObject, useEffect } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { useSignedIn } from '@/lib/session';
+import { signingOut, useSignedIn } from '@/lib/session';
 
 export interface RequireSignInProps {
   /** Set to true when the user signs out on purpose: then the home page opens and not login. */
@@ -19,8 +19,9 @@ export function RequireSignIn({ leaving, children }: RequireSignInProps) {
   const router = useRouter();
 
   useEffect(() => {
+    if (signedIn) signingOut.current = false;
     if (signedIn !== false) return;
-    if (leaving?.current) router.replace('/');
+    if (leaving?.current || signingOut.current) router.replace('/');
     else {
       const redirect = window.location.pathname + window.location.search;
       router.replace({ pathname: '/login', query: { redirect } });

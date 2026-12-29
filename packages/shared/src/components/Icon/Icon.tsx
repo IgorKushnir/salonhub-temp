@@ -10,6 +10,13 @@ const paths = {
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6" />,
   'arrow-left': <path d="M20 12H4m0 0 6-6m-6 6 6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  user: <path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 10v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1z" />,
+  login: <path d="M10 4h10v16H10M4 12h11m0 0-4-4m4 4-4 4" />,
+  logout: <path d="M14 4H4v16h10M9 12h11m0 0-4-4m4 4-4 4" />,
+  globe: (
+    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c5 5 5 13 0 18m0-18c-5 5-5 13 0 18" />
+  ),
+  'chevron-right': <path d="m9 5 7 7-7 7" />,
   briefcase: <path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16" />,
   calendar: <path d="M4 6h16v14H4zM4 10h16M8 3v5m8-5v5" />,
   check: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm-4-9 3 3 5-6" />,

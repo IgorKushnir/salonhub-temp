@@ -20,6 +20,8 @@ export interface DropdownMenuItem {
   onSelect?: () => void;
   /** Destructive action, rendered in the danger colour. */
   danger?: boolean;
+  /** The current choice, highlighted. */
+  active?: boolean;
 }
 
 export interface DropdownMenuLinkProps {
@@ -28,15 +30,18 @@ export interface DropdownMenuLinkProps {
   tabIndex?: number;
   className?: string;
   onClick?: () => void;
+  'aria-current'?: 'true';
   children: ReactNode;
 }
 
 export interface DropdownMenuProps {
-  /** Content of the trigger button (icon, label…). A chevron is appended. */
+  /** Content of the trigger button (icon, label…). */
   trigger: ReactNode;
   /** Accessible name of the trigger when its content is not text. */
   triggerLabel?: string;
   items: DropdownMenuItem[];
+  /** Appends a chevron to the trigger. Turn it off for an icon-only button. */
+  chevron?: boolean;
   /** Which edge of the trigger the menu aligns to. */
   align?: 'start' | 'end';
   /** Router link (e.g. the localized `Link`). Defaults to a plain anchor. */
@@ -55,6 +60,7 @@ export function DropdownMenu({
   trigger,
   triggerLabel,
   items,
+  chevron = true,
   align = 'end',
   linkComponent: Link = DefaultLink,
   className = '',
@@ -132,16 +138,18 @@ export function DropdownMenu({
         className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-border bg-white px-3 text-sm text-text-primary transition-colors duration-200 ease-in-out hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         {trigger}
-        <svg
-          viewBox="0 0 10 6"
-          aria-hidden="true"
-          className={`size-2.5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <path d="M1 1l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {chevron ? (
+          <svg
+            viewBox="0 0 10 6"
+            aria-hidden="true"
+            className={`size-2.5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path d="M1 1l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : null}
       </button>
       {open ? (
         <div
@@ -155,11 +163,16 @@ export function DropdownMenu({
           {items.map((item) => {
             const color = item.danger
               ? 'text-danger hover:bg-danger-50 focus-visible:bg-danger-50'
-              : 'text-text-primary hover:bg-primary-50 focus-visible:bg-primary-50';
+              : `text-text-primary hover:bg-primary-50 focus-visible:bg-primary-50 ${
+                  item.active ? 'bg-surface-muted' : ''
+                }`;
             const content = (
               <>
                 {item.icon ? (
-                  <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-5 shrink-0 items-center justify-center"
+                  >
                     {item.icon}
                   </span>
                 ) : null}
@@ -176,6 +189,7 @@ export function DropdownMenu({
                 href={item.href}
                 role="menuitem"
                 tabIndex={-1}
+                aria-current={item.active ? 'true' : undefined}
                 onClick={select}
                 className={`${itemClass} ${color}`}
               >
@@ -185,6 +199,7 @@ export function DropdownMenu({
               <button
                 key={item.key}
                 type="button"
+                aria-current={item.active ? 'true' : undefined}
                 role="menuitem"
                 tabIndex={-1}
                 onClick={select}

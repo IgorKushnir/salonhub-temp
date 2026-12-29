@@ -1,7 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { BusinessCard } from '../schemas/business-details';
 import type { FavoriteState } from '../schemas/favorite';
+import type { Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
+import { PAGES } from './pages';
+
+/** The businesses the signed-in user has saved, the last saved first. */
+export function useMyFavoritesQuery() {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKeys.myFavorites,
+    queryFn: ({ pageParam: page }) =>
+      api.get<Paginated<BusinessCard>>('/me/favorites', { params: { page } }),
+    ...PAGES,
+    // Saved and removed on other pages meanwhile.
+    staleTime: 0,
+  });
+}
 
 /** Whether the signed-in user has saved a business; a visitor has not. */
 export function useFavoriteQuery(business_id: string, enabled: boolean) {
@@ -32,6 +48,7 @@ export function useSetFavoriteMutation(business_id: string) {
       queryClient.setQueryData<FavoriteState>(queryKey, { is_favorite });
       return { previous };
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.myFavorites }),
     onError: (_error, is_favorite, context) => {
       queryClient.setQueryData<FavoriteState>(
         queryKey,

@@ -46,14 +46,14 @@ export function InfoCard<H = string>({
 }: InfoCardProps<H>) {
   const content = (
     <>
-      <span className="flex items-center gap-2">
+      <div className="flex gap-2">
         {icon ? (
           <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center text-text-secondary">
             {icon}
           </span>
         ) : null}
         <span className="min-w-0 text-base font-semibold break-words">{title}</span>
-      </span>
+      </div>
       {children ? <span className="mt-4 block text-base">{children}</span> : null}
     </>
   );

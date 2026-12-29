@@ -137,7 +137,7 @@ export function BusinessPage({ business, reviews, url }: BusinessPageProps) {
             ) : null}
             <BusinessReviews business={business} first={reviews} />
           </div>
-          <aside className="flex min-w-0 flex-col gap-6 rounded-xl bg-white p-4 lg:sticky lg:top-4">
+          <aside className="flex min-w-0 flex-col gap-6 rounded-xl bg-white p-4 lg:sticky lg:top-22">
             <Place business={business} place={place} />
             <Contacts business={business} />
             <Section title={t('hours')}>

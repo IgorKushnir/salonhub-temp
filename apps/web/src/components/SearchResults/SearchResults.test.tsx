@@ -200,7 +200,7 @@ describe('SearchResults', () => {
     it('invites owners while nothing is published at all', () => {
       open('', { ...all, category: null });
       expect(screen.getByText(/There are no businesses on SalonHub yet/)).toBeVisible();
-      expect(href('Add a business')).toBe('/businesses/new');
+      expect(href('Add a business')).toBe('/for-business');
     });
 
     it('leads from after the last page to the first', async () => {

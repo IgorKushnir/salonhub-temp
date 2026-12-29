@@ -58,6 +58,10 @@ export const queryKeys = {
   adminInvite: (token: string) => ['admin-invites', token] as const,
   /** Private: whether the signed-in user has saved a business. */
   favorite: (business_id: string) => ['favorites', business_id] as const,
+  /** Private: the businesses the signed-in user has saved. Below `favorites`. */
+  myFavorites: ['favorites', 'mine'] as const,
+  /** Private: the reviews the signed-in user wrote. */
+  myReviews: ['me', 'reviews'] as const,
   /** What anybody may see, loaded by the public pages. */
   publicBusinesses: (query: object) => ['public', 'businesses', query] as const,
   publicBusiness: (slug: string) => ['public', 'business', slug] as const,

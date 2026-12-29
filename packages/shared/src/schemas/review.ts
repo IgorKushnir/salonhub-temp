@@ -57,6 +57,20 @@ export const PublicReviewSchema = ReviewSchema.pick({
 });
 export type PublicReview = z.infer<typeof PublicReviewSchema>;
 
+/** A review as its author sees it. A hidden one is shown to them too, without the reason. */
+export const MyReviewSchema = PublicReviewSchema.omit({ author: true }).extend({
+  status: ReviewStatusSchema,
+  visit_starts_at: DateTimeSchema,
+  business: BusinessSchema.pick({ name: true, timezone: true }).extend({
+    /** `null` when the business has no public page now. */
+    slug: BusinessSchema.shape.slug.nullable(),
+  }),
+});
+export type MyReview = z.infer<typeof MyReviewSchema>;
+
+export const MyReviewQuerySchema = PaginationSchema;
+export type MyReviewQuery = z.infer<typeof MyReviewQuerySchema>;
+
 export const CreateReviewSchema = z.strictObject({
   appointment_id: UuidSchema,
   rating: RatingSchema,

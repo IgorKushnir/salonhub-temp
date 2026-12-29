@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Appointment, Business, Client, Employee, Procedure } from '../database/entities';
+import { Appointment, Business, Client, Employee, Procedure, Review } from '../database/entities';
 import { at, onlineSalons } from '../test/booking';
 import { factories } from '../test/factories';
 import { type Api, startApi } from '../test/http';
@@ -176,5 +176,37 @@ describe('review and reply', () => {
 
     expect((await owner.delete(reply)).status).toBe(204);
     expect((await api.send('get', open)).body.items[0].reply_text).toBeNull();
+  });
+});
+
+describe('reviews of the author', () => {
+  it('need a session', async () => {
+    expect((await api.send('get', '/me/reviews')).status).toBe(401);
+  });
+
+  it('are only the own ones, hidden ones too, without the reason', async () => {
+    const { client_user, business, id } = await booked();
+    await ended(id, 30);
+    const written = await client_user.post('/reviews', {
+      appointment_id: id,
+      rating: 4,
+      text: 'Good',
+    });
+    expect(written.status).toBe(201);
+    const list = async () => (await client_user.get('/me/reviews')).body;
+    expect(await list()).toMatchObject({
+      total: 1,
+      items: [{ rating: 4, text: 'Good', status: 'PUBLISHED', business: { slug: business.slug } }],
+    });
+    expect((await (await person()).get('/me/reviews')).body.total).toBe(0);
+
+    await api.db.manager.update(Review, written.body.id, {
+      status: 'HIDDEN',
+      moderation_reason: 'Spam',
+    });
+    await api.db.manager.update(Business, business.id, { status: 'HIDDEN' });
+    const [hidden] = (await list()).items;
+    expect(hidden).toMatchObject({ status: 'HIDDEN', business: { slug: null } });
+    expect(hidden).not.toHaveProperty('moderation_reason');
   });
 });

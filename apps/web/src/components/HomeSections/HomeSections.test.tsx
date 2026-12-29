@@ -39,7 +39,7 @@ describe('HomeSections', () => {
     expect(href('Nails')).toBe('/salons/nails');
     expect(href('Salon 1')).toBe('/business/salon-1');
     expect(href('Lviv')).toBe('/lviv/salons');
-    expect(href('Add a business')).toBe('/businesses/new');
+    expect(href('Add a business')).toBe('/for-business');
   });
 
   it('calls popular only businesses with good reviews', () => {

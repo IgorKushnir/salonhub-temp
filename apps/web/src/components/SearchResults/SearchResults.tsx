@@ -12,6 +12,7 @@ import { useBusinessSearchQuery } from '@salonhub/shared/queries';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
+import { AddBusinessLink } from '@/components/AddBusinessLink';
 import { BusinessCards } from '@/components/BusinessCards';
 import type { CategoryLink } from '@/components/CategoriesProvider';
 import { CategoryNav } from '@/components/CategoryNav';
@@ -178,7 +179,7 @@ function NothingFound({ search, city, category }: Omit<ListProps, 'list'>) {
     return (
       <div className="flex flex-col items-start gap-4">
         <Notice>{t('nothing_yet')}</Notice>
-        <Link href="/businesses/new">{tSite('add_business')}</Link>
+        <AddBusinessLink>{tSite('add_business')}</AddBusinessLink>
       </div>
     );
   }

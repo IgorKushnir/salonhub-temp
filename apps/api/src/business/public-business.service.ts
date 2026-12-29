@@ -39,13 +39,15 @@ export class PublicBusinessService {
   /**
    * Published businesses by place, category and text, nearest first with `near`. Three queries
    * whatever the size of the page. An unknown city, district, category or word finds nothing.
+   * With `ids` only those businesses are looked at.
    */
-  async search(query: BusinessQuery): Promise<Paginated<BusinessCard>> {
+  async search(query: BusinessQuery, ids?: string[]): Promise<Paginated<BusinessCard>> {
     const { city, district, category, near, q, sort, page, page_size } = query;
     const values: unknown[] = [];
     const param = (value: unknown) => `$${values.push(value)}`;
 
     const where = [`"business"."status" = 'PUBLISHED'`];
+    if (ids) where.push(`"business"."id" = ANY(${param(ids)})`);
     if (city) where.push(`"city"."slug" = ${param(city)} AND "city"."is_active"`);
     if (district) {
       where.push(`"location"."district_id" IN (
