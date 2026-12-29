@@ -6,6 +6,10 @@
   body {
     @apply bg-white text-text-primary antialiased;
   }
+  /* A short page still keeps the footer low: what is left of the screen beside header and footer. */
+  main {
+    min-height: calc(100dvh - 272px);
+  }
   a {
     @apply text-primary hover:text-primary-700;
   }

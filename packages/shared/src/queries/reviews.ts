@@ -5,7 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import type { ClientVisit, CreateReviewInput, VisitPeriod } from '../schemas/review';
+import type { ClientVisit, CreateReviewInput, MyReview, VisitPeriod } from '../schemas/review';
 import type { BusinessReviewPage, Paginated } from '../types';
 import { useApi } from './api-provider';
 import { queryKeys } from './keys';
@@ -21,6 +21,19 @@ export function useMyVisitsQuery(period: VisitPeriod) {
       api.get<Paginated<ClientVisit>>('/me/visits', { params: { period, page } }),
     ...PAGES,
     // Staff change visits and answer reviews meanwhile.
+    staleTime: 0,
+  });
+}
+
+/** The reviews the signed-in user wrote, the newest first. */
+export function useMyReviewsQuery() {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: queryKeys.myReviews,
+    queryFn: ({ pageParam: page }) =>
+      api.get<Paginated<MyReview>>('/me/reviews', { params: { page } }),
+    ...PAGES,
+    // Staff answer reviews and admins hide them meanwhile.
     staleTime: 0,
   });
 }

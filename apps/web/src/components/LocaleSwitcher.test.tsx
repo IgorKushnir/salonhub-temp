@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@salonhub/internationalization/messages/en.json';
@@ -32,40 +33,45 @@ beforeEach(() => {
   search.value = '';
 });
 
+/** Renders the switcher and opens its list. */
+async function open() {
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <LocaleSwitcher />
+    </NextIntlClientProvider>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Language: English' }));
+}
+
 describe('LocaleSwitcher', () => {
-  it('keeps the page to return to after sign-in', () => {
+  it('keeps the page to return to after sign-in', async () => {
     search.value = 'redirect=%2Fen%2Finvite%2Ftoken';
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute(
+    await open();
+    expect(screen.getByRole('menuitem', { name: 'Українська' })).toHaveAttribute(
       'href',
       '/ua?redirect=%2Fen%2Finvite%2Ftoken',
     );
   });
 
-  it('keeps a search and its filters', () => {
+  it('keeps a search and its filters', async () => {
     search.value = 'q=gel&sort=new&page=2';
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute(
+    await open();
+    expect(screen.getByRole('menuitem', { name: 'Українська' })).toHaveAttribute(
       'href',
       '/ua?q=gel&sort=new&page=2',
     );
   });
 
-  it('renders a link per locale and marks the current one', () => {
-    render(
-      <NextIntlClientProvider locale="en" messages={en}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>,
+  it('shows the short name and marks the current locale', async () => {
+    await open();
+    expect(screen.getByRole('button', { name: 'Language: English' })).toHaveTextContent('Eng');
+    expect(screen.getByRole('menuitem', { name: 'English' })).toHaveAttribute(
+      'aria-current',
+      'true',
     );
-    expect(screen.getByRole('link', { name: 'English' })).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByRole('link', { name: 'Українська' })).toHaveAttribute('data-locale', 'ua');
+    expect(screen.getByRole('menuitem', { name: 'Українська' })).toHaveAttribute(
+      'data-locale',
+      'ua',
+    );
   });
 });

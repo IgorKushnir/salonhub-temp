@@ -263,7 +263,7 @@ export function BookingPage({ options }: { options: BookingOptions }) {
               </>
             )}
           </div>
-          <aside className="min-w-0 lg:sticky lg:top-4">
+          <aside className="min-w-0 lg:sticky lg:top-22">
             <BookingSummary
               options={options}
               employee={employee}

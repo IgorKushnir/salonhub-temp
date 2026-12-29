@@ -5,6 +5,9 @@ import {
   BusinessReviewSchema,
   canDeleteReply,
   canReview,
+  type MyReview,
+  type MyReviewQuery,
+  MyReviewSchema,
   type Paginated,
   type PublicReview,
   PublicReviewSchema,
@@ -80,6 +83,30 @@ export class ReviewService {
       skip: (page - 1) * page_size,
     });
     const items = reviews.map((review) => PublicReviewSchema.parse(toView(review)));
+    return { items, total, page, page_size };
+  }
+
+  /** What the account has written, hidden reviews too, newest first. */
+  async listOwn(user_id: string, { page, page_size }: MyReviewQuery): Promise<Paginated<MyReview>> {
+    const [reviews, total] = await this.dataSource.manager.findAndCount(Review, {
+      where: { user_id },
+      relations: { ...RELATIONS, business: true },
+      order: NEWEST,
+      take: page_size,
+      skip: (page - 1) * page_size,
+    });
+    const items = reviews.map((review) => {
+      const business = review.business!;
+      return MyReviewSchema.parse({
+        ...toView(review),
+        visit_starts_at: review.appointment!.starts_at.toISOString(),
+        business: {
+          name: business.name,
+          timezone: business.timezone,
+          slug: business.status === 'PUBLISHED' ? business.slug : null,
+        },
+      });
+    });
     return { items, total, page, page_size };
   }
 

@@ -16,7 +16,7 @@ describe('SiteFooter', () => {
       ['All businesses', '/salons'],
       ['Nails', '/salons/nails'],
       ['Massage', '/salons/massage'],
-      ['Add a business', '/businesses/new'],
+      ['Add a business', '/for-business'],
     ]);
   });
 

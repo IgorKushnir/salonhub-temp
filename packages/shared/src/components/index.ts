@@ -64,3 +64,6 @@ export * from './LinkGrid';
 export * from './PageHeader';
 export * from './SideMenu';
 export * from './EmptyState';
+export * from './MenuPanel';
+export * from './PromoHero';
+export * from './StepList';

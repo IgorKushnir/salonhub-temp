@@ -18,7 +18,7 @@ export function PrivatePage({ title, description, narrow = false, children }: Pr
   const [back, setBack] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   return (
-    <main className="min-h-full bg-surface-page">
+    <main className="bg-surface-page">
       <div
         className={`mx-auto flex w-full flex-col gap-6 px-4 py-8 lg:px-8 ${narrow ? 'max-w-3xl' : 'max-w-6xl'}`}
       >

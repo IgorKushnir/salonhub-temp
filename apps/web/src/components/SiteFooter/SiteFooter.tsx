@@ -1,4 +1,5 @@
 import { useTranslations } from 'next-intl';
+import { AddBusinessLink } from '@/components/AddBusinessLink';
 import type { CategoryLink } from '@/components/CategoriesProvider';
 import { Link } from '@/i18n/navigation';
 import { searchHref } from '@/lib/search';
@@ -24,9 +25,7 @@ export function SiteFooter({ categories }: { categories: CategoryLink[] }) {
             ))}
           </div>
           <div className={column}>
-            <Link href="/businesses/new" className={link}>
-              {t('add_business')}
-            </Link>
+            <AddBusinessLink className={link}>{t('add_business')}</AddBusinessLink>
           </div>
         </nav>
       </div>

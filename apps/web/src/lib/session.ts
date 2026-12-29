@@ -11,3 +11,9 @@ export function useSignedIn(): boolean | null {
     () => null,
   );
 }
+
+/**
+ * Set while the user signs out on purpose, so that a page for signed-in users opens the home page
+ * and not login.
+ */
+export const signingOut = { current: false };

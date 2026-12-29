@@ -4,11 +4,20 @@
     "description": "Find beauty salons near you"
   },
   "language": {
+    "en_short": "Eng",
+    "ua_short": "Укр",
     "label": "Language",
     "en": "English",
     "ua": "Українська"
   },
   "account": {
+    "all_businesses": "All businesses",
+    "favorites": "Favorites",
+    "reviews": "My reviews",
+    "logout": "Log out",
+    "menu": "Menu",
+    "for_client": "For clients",
+    "back": "Back",
     "label": "Account",
     "login": "Log in",
     "profile": "Profile",
@@ -954,6 +963,43 @@
     "about_contact_title": "Contact directly",
     "about_contact_text": "Phones, social networks and directions are on the page of every business.",
     "cities": "Cities"
+  },
+  "for_business": {
+    "meta_title": "SalonHub for business: clients for salons and masters",
+    "title": "Grow your beauty business with SalonHub!",
+    "intro": "Attract new clients, manage visits and show your work on SalonHub.",
+    "register": "Register a business",
+    "reach_title": "Reach more clients",
+    "reach_text": "Describe your services, take bookings, answer reviews and grow your business without the extra hassle.",
+    "problem_title": "An uneven flow of clients?",
+    "problem_text": "Without steady bookings it is hard to plan your income, and free hours in the calendar are lost.",
+    "found_title": "What if clients found you?",
+    "found_text": "They choose you by your services, photos of your work and real reviews, and book without extra calls.",
+    "page_title": "A public page of your business",
+    "page_text": "Services with prices, photos, addresses, contacts and social networks in one place.",
+    "join_title": "Join SalonHub today!",
+    "join_text": "Get a page that clients can find, and spend your time on your craft.",
+    "join_action": "Join",
+    "steps_title": "How to start with SalonHub",
+    "step_profile_title": "Create your profile",
+    "step_profile_text": "Sign up or log in, then add your business: a salon or yourself as a master, with its category.",
+    "step_details_title": "Make your page informative",
+    "step_details_text": "Add the address and working hours, a logo, a cover, photos of your work and a description.",
+    "step_services_title": "List your services",
+    "step_services_text": "Add services with prices and duration, and the team that provides them.",
+    "step_publish_title": "Send it for approval",
+    "step_publish_text": "SalonHub checks the business. Once it is approved, clients can see it."
+  },
+  "my_favorites": {
+    "title": "Favorites",
+    "empty": "You have not saved any business yet",
+    "find": "Find a salon"
+  },
+  "my_reviews": {
+    "title": "My reviews",
+    "empty": "You have not written any review yet",
+    "visits": "My visits",
+    "visit": "Visit: {date}"
   },
   "site": {
     "name": "SalonHub",

@@ -2,6 +2,7 @@ import { type BusinessCard, type CityWithCount, isPopular, localizeName } from '
 import { Banner, buttonClasses, LinkGrid, Typography } from '@salonhub/shared/components';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { AddBusinessLink } from '@/components/AddBusinessLink';
 import { BusinessCards } from '@/components/BusinessCards';
 import type { CategoryLink } from '@/components/CategoriesProvider';
 import { CategoryNav } from '@/components/CategoryNav';
@@ -55,12 +56,9 @@ export function HomeSections({ categories, newest, popular, cities }: HomeSectio
         <Banner
           title={t('owners_title')}
           action={
-            <Link
-              href="/businesses/new"
-              className={`${buttonClasses({ size: 'l' })} hover:text-white`}
-            >
+            <AddBusinessLink className={`${buttonClasses({ size: 'l' })} hover:text-white`}>
               {t('owners_action')}
-            </Link>
+            </AddBusinessLink>
           }
         >
           {t('owners_text')}
