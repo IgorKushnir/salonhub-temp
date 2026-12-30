@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { factories } from '../test/factories';
 import { type Api, randomIp, startApi } from '../test/http';
-import { type AddressCity, AddressSearch } from './address-search';
+import { AddressSearch } from './address-search';
+import type { AddressCity } from './types/address-search.types';
 
 let api: Api;
 let token: string;

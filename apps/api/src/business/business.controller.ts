@@ -14,7 +14,7 @@ import {
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { type LocationDto, SetLocationDto } from '../location/dto/location.dto';
 import { toBusinessView } from './business-view';

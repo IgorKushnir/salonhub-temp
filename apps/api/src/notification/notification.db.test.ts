@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Appointment, Notification, ReminderSettings, User } from '../database/entities';
 import { connect, uniquePhone } from '../test/database';
 import { factories } from '../test/factories';
+import { createService } from '../test/services';
 import { NotificationService } from './notification.service';
 
 let db: DataSource;
@@ -12,7 +13,7 @@ beforeAll(async () => {
   db = await connect();
 });
 afterAll(() => db?.destroy());
-const service = () => new NotificationService(db);
+const service = () => createService(db, NotificationService);
 
 const NOW = new Date('2026-03-01T08:00:00Z');
 const START = '2026-03-10T08:00:00Z';

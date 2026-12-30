@@ -8,8 +8,16 @@ import { Business } from './business.entity';
  */
 @Entity('business_slug_redirects')
 export class BusinessSlugRedirect {
-  @PrimaryColumn({ type: 'text' }) slug!: string;
-  @Index() @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'CASCADE') business?: Business;
-  @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
+  @PrimaryColumn({ type: 'text' })
+  slug!: string;
+
+  @Index()
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'CASCADE')
+  business?: Business;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
 }

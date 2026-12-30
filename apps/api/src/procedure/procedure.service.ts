@@ -1,25 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { type StaffProcedure, StaffProcedureSchema } from '@salonhub/shared';
-import { DataSource, type EntityManager, In, IsNull } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AppointmentRepository } from '../appointment/appointment.repository';
 import { BusinessAccessService } from '../business/business-access.service';
-import { findOtherGroup } from '../catalog-suggestion/other-group';
+import { CatalogSuggestionRepository } from '../catalog-suggestion/catalog-suggestion.repository';
+import { CatalogRepository } from '../catalog/catalog.repository';
 import { notFound, unprocessable } from '../common/errors';
-import {
-  Appointment,
-  CatalogSuggestion,
-  Employee,
-  EmployeeProcedure,
-  Procedure,
-  ProcedureGroup,
-} from '../database/entities';
-import { setPerformers } from '../employee/assignments';
-import { type Actor, assertCanManage } from '../employee/permissions';
+import { Procedure } from '../database/entities';
+import { EmployeeProcedureRepository } from '../employee/employee-procedure.repository';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { assertCanManage } from '../employee/permissions';
+import type { Actor } from '../employee/types/permissions.types';
 import { MediaService } from '../media/media.service';
 import type { CreateProcedureDto, UpdateProcedureDto } from './dto/procedure.dto';
+import { ProcedureRepository } from './procedure.repository';
+import type { Placement } from './types/procedure.types';
 
 const groupNotAvailable = () => unprocessable('GROUP_NOT_AVAILABLE', 'The group is not available');
-
-type Placement = Pick<Procedure, 'group_id' | 'suggestion_id'>;
 
 @Injectable()
 export class ProcedureService {
@@ -27,6 +24,12 @@ export class ProcedureService {
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
     private readonly media: MediaService,
+    private readonly procedureRepository: ProcedureRepository,
+    private readonly employeeProcedureRepository: EmployeeProcedureRepository,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly catalogRepository: CatalogRepository,
+    private readonly catalogSuggestionRepository: CatalogSuggestionRepository,
   ) {}
 
   /** All procedures in every status, ordered by category, group and name. */
@@ -47,10 +50,12 @@ export class ProcedureService {
       assertCanManage(actor);
       const { employee_ids = [], group_id, suggestion_id, ...fields } = dto;
       const placement = await this.place(manager, business_id, { group_id, suggestion_id });
-      const procedure = await manager.save(
-        manager.create(Procedure, { ...fields, ...placement, business_id }),
-      );
-      await setPerformers(manager, procedure, employee_ids);
+      const procedure = await this.procedureRepository.create(manager, {
+        ...fields,
+        ...placement,
+        business_id,
+      });
+      await this.setPerformers(manager, procedure, employee_ids);
       return this.view(manager, actor, business_id, procedure.id);
     });
   }
@@ -74,8 +79,10 @@ export class ProcedureService {
       }
       // A free procedure has no price, whether or not the request says so.
       if (fields.price_type === 'FREE') fields.price = null;
-      if (Object.keys(fields).length) await manager.update(Procedure, id, fields);
-      if (employee_ids) await setPerformers(manager, procedure, employee_ids);
+      if (Object.keys(fields).length) {
+        await this.procedureRepository.update(manager, id, fields);
+      }
+      if (employee_ids) await this.setPerformers(manager, procedure, employee_ids);
       return this.view(manager, actor, business_id, id);
     });
   }
@@ -89,13 +96,13 @@ export class ProcedureService {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
       await this.lock(manager, business_id, id);
-      if (!(await manager.existsBy(Appointment, { procedure_id: id }))) {
+      if (!(await this.appointmentRepository.existsFor(manager, { procedure_id: id }))) {
         const keys = await this.media.detachAll(manager, 'PROCEDURE', [id]);
-        await manager.delete(Procedure, id);
+        await this.procedureRepository.remove(manager, id);
         return keys;
       }
-      await manager.delete(EmployeeProcedure, { procedure_id: id });
-      await manager.update(Procedure, id, { status: 'INACTIVE', deleted_at: now });
+      await this.employeeProcedureRepository.removeByProcedure(manager, id);
+      await this.procedureRepository.update(manager, id, { status: 'INACTIVE', deleted_at: now });
       return [];
     });
     await this.media.removeFiles(files);
@@ -103,33 +110,27 @@ export class ProcedureService {
 
   /** What clients may book online: active, online, performed by a bookable employee. */
   listBookable(business_id: string): Promise<Procedure[]> {
-    return this.dataSource
-      .createQueryBuilder(Procedure, 'procedure')
-      .where('procedure.business_id = :business_id', { business_id })
-      .andWhere(`procedure.status = 'ACTIVE' AND procedure.online_booking`)
-      .andWhere((qb) => {
-        const performers = qb
-          .subQuery()
-          .select('1')
-          .from(EmployeeProcedure, 'assignment')
-          .innerJoin(Employee, 'employee', 'employee.id = assignment.employee_id')
-          .where('assignment.procedure_id = procedure.id')
-          .andWhere('employee.bookable AND employee.is_active');
-        return `EXISTS ${performers.getQuery()}`;
-      })
-      .orderBy('procedure.group_id')
-      .addOrderBy('procedure.id')
-      .getMany();
+    return this.procedureRepository.findBookable(this.dataSource.manager, business_id);
   }
 
   /** The lock also blocks new appointments of the procedure. */
   private async lock(manager: EntityManager, business_id: string, id: string): Promise<Procedure> {
-    const procedure = await manager.findOne(Procedure, {
-      where: { id, business_id, deleted_at: IsNull() },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const procedure = await this.procedureRepository.lockInBusiness(manager, business_id, id);
     if (!procedure) throw notFound('Procedure');
     return procedure;
+  }
+
+  /** Refuses employees of another business, and deleted or missing ones. */
+  private async setPerformers(
+    manager: EntityManager,
+    { id, business_id }: Procedure,
+    employee_ids: string[],
+  ): Promise<void> {
+    const found = await this.employeeRepository.countInBusiness(manager, business_id, employee_ids);
+    if (found !== employee_ids.length) {
+      throw unprocessable('OTHER_BUSINESS', 'Not every employee is available');
+    }
+    await this.employeeProcedureRepository.replacePerformers(manager, id, employee_ids);
   }
 
   /**
@@ -157,7 +158,11 @@ export class ProcedureService {
     business_id: string,
     id: string,
   ): Promise<Placement> {
-    const suggestion = await manager.findOneBy(CatalogSuggestion, { id, business_id });
+    const suggestion = await this.catalogSuggestionRepository.findInBusiness(
+      manager,
+      business_id,
+      id,
+    );
     const approved = suggestion?.status === 'APPROVED';
     const suggestion_id = approved ? null : id;
     if (suggestion?.result_group_id) {
@@ -168,14 +173,13 @@ export class ProcedureService {
     if (!category_id) {
       throw unprocessable('SUGGESTION_NOT_AVAILABLE', 'The suggestion cannot be used');
     }
-    const other = await findOtherGroup(manager, category_id);
+    const other = await this.catalogRepository.findOtherGroup(manager, category_id);
     if (!other) throw groupNotAvailable();
     return { group_id: other.id, suggestion_id };
   }
 
   private async assertGroupAvailable(manager: EntityManager, id: string): Promise<void> {
-    const where = { id, is_active: true, category: { is_active: true } };
-    if (!(await manager.existsBy(ProcedureGroup, where))) {
+    if (!(await this.catalogRepository.existsActiveGroup(manager, id))) {
       throw groupNotAvailable();
     }
   }
@@ -196,19 +200,11 @@ export class ProcedureService {
     { role }: Actor,
     where: { business_id: string; id?: string },
   ): Promise<StaffProcedure[]> {
-    const procedures = await manager.find(Procedure, {
-      where: { ...where, deleted_at: IsNull() },
-      relations: { group: { category: true }, suggestion: true },
-      order: {
-        group: { category: { sort: 'ASC', slug: 'ASC' }, sort: 'ASC', slug: 'ASC' },
-        name: 'ASC',
-        id: 'ASC',
-      },
-    });
-    const assignments = await manager.find(EmployeeProcedure, {
-      where: { procedure_id: In(procedures.map((procedure) => procedure.id)) },
-      order: { employee_id: 'ASC' },
-    });
+    const procedures = await this.procedureRepository.findOfBusiness(manager, where);
+    const assignments = await this.employeeProcedureRepository.findByProcedures(
+      manager,
+      procedures.map((procedure) => procedure.id),
+    );
     return procedures.map((procedure) =>
       StaffProcedureSchema.parse({
         ...procedure,

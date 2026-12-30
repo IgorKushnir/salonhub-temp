@@ -1,7 +1,6 @@
 import { defaultLocale, isLocale, type Locale, type NotificationTemplate } from '@salonhub/shared';
 import { createRequire } from 'node:module';
-
-type Messages = { Notifications: Record<NotificationTemplate, string>; Sms: { code: string } };
+import type { Messages } from './types/notification.types';
 
 // The texts live with all other translations. That package is not built, so TypeScript cannot
 // include its files here; its JSON is loaded at runtime instead.

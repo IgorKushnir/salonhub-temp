@@ -11,7 +11,6 @@ import { BusinessService } from './business/business.service';
 import { PublicBusinessService } from './business/public-business.service';
 import { CatalogSuggestionService } from './catalog-suggestion/catalog-suggestion.service';
 import { ClientService } from './client/client.service';
-import { DatabaseModule } from './database/database.module';
 import { EmployeeService } from './employee/employee.service';
 import { InviteService } from './employee/invite.service';
 import { FavoriteService } from './favorite/favorite.service';
@@ -21,6 +20,7 @@ import { MediaService } from './media/media.service';
 import { NotificationService } from './notification/notification.service';
 import { OtpService } from './otp/otp.service';
 import { ProcedureService } from './procedure/procedure.service';
+import { RepositoriesModule } from './repositories.module';
 import { ReviewService } from './review/review.service';
 import { AvailabilityService } from './schedule/availability.service';
 import { ScheduleService } from './schedule/schedule.service';
@@ -53,9 +53,9 @@ const services = [
   VisitService,
 ];
 
-/** Persistence rules of the domain. Feature modules with endpoints build on these services. */
+/** Rules of the domain. Feature modules with endpoints build on these services. */
 @Module({
-  imports: [DatabaseModule],
+  imports: [RepositoriesModule],
   providers: [
     ...services,
     {
@@ -76,6 +76,6 @@ const services = [
         }),
     },
   ],
-  exports: [...services, SmsSender],
+  exports: [...services, SmsSender, RepositoriesModule],
 })
 export class DomainModule {}

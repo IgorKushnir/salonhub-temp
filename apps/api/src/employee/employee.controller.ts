@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import {
   CreateEmployeeDto,

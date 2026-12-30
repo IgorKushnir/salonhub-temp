@@ -1,14 +1,5 @@
 import { type Interval, isoWeekday, localTimeToInstant, subtractIntervals } from '@salonhub/shared';
-
-interface ShiftTimes {
-  date: string;
-  start: string;
-  end: string;
-}
-interface StoredShift extends ShiftTimes {
-  id: string;
-  is_manual: boolean;
-}
+import type { ShiftTimes, StoredShift } from './types/schedule.types';
 
 /** Every `YYYY-MM-DD` from `from` to `to`, inclusive. */
 export function datesBetween(from: string, to: string): string[] {

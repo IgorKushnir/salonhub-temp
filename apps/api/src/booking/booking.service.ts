@@ -9,16 +9,14 @@ import {
 } from '@salonhub/shared';
 import { DataSource } from 'typeorm';
 import { AppointmentService } from '../appointment/appointment.service';
+import { BusinessLocationRepository } from '../business/business-location.repository';
+import { BusinessRepository } from '../business/business.repository';
 import { PublicBusinessService } from '../business/public-business.service';
 import { notFound, unavailable } from '../common/errors';
-import {
-  Business,
-  BusinessLocation,
-  EmployeeProcedure,
-  Media,
-  Procedure,
-} from '../database/entities';
+import { EmployeeProcedureRepository } from '../employee/employee-procedure.repository';
+import { MediaRepository } from '../media/media.repository';
 import { OtpService } from '../otp/otp.service';
+import { ProcedureRepository } from '../procedure/procedure.repository';
 import { AvailabilityService } from '../schedule/availability.service';
 import type { CreateGuestAppointmentDto, RequestBookingCodeDto } from './dto/booking.dto';
 
@@ -31,6 +29,11 @@ export class BookingService {
     private readonly availability: AvailabilityService,
     private readonly appointments: AppointmentService,
     private readonly otp: OtpService,
+    private readonly businessRepository: BusinessRepository,
+    private readonly businessLocationRepository: BusinessLocationRepository,
+    private readonly procedureRepository: ProcedureRepository,
+    private readonly employeeProcedureRepository: EmployeeProcedureRepository,
+    private readonly mediaRepository: MediaRepository,
   ) {}
 
   /** Also by an earlier address of the business; the answer has the current one. */
@@ -38,20 +41,12 @@ export class BookingService {
     const { business, procedure, performers } = await this.bookable(slug, procedure_id);
     const { manager } = this.dataSource;
     const [location, media] = await Promise.all([
-      manager.findOne(BusinessLocation, {
-        where: { business_id: business.id },
-        relations: { city: true, district: true },
-      }),
-      manager.find(Media, {
-        where: [
-          { owner_type: 'BUSINESS', owner_id: business.id, kind: 'LOGO' },
-          ...performers.map(({ employee_id }) => ({
-            owner_type: 'EMPLOYEE' as const,
-            owner_id: employee_id,
-          })),
-        ],
-        order: { sort: 'ASC', id: 'ASC' },
-      }),
+      this.businessLocationRepository.findWithPlace(manager, business.id),
+      this.mediaRepository.findForBookingPage(
+        manager,
+        business.id,
+        performers.map(({ employee_id }) => employee_id),
+      ),
     ]);
     if (!location) throw notFound('Business');
     const imageOf = (owner_id: string) => media.find((image) => image.owner_id === owner_id);
@@ -127,18 +122,9 @@ export class BookingService {
     const { manager } = this.dataSource;
     const business_id = await this.businesses.idOf(slug);
     const [business, procedure, performers] = await Promise.all([
-      manager.findOneBy(Business, { id: business_id, status: 'PUBLISHED' }),
-      manager.findOneBy(Procedure, {
-        id: procedure_id,
-        business_id,
-        status: 'ACTIVE',
-        online_booking: true,
-      }),
-      manager.find(EmployeeProcedure, {
-        where: { procedure_id, employee: { bookable: true, is_active: true } },
-        relations: { employee: true },
-        order: { employee: { first_name: 'ASC', last_name: 'ASC', id: 'ASC' } },
-      }),
+      this.businessRepository.findPublished(manager, business_id),
+      this.procedureRepository.findOnline(manager, business_id, procedure_id),
+      this.employeeProcedureRepository.findBookable(manager, procedure_id),
     ]);
     if (!business) throw notFound('Business');
     if (!procedure || !performers.length) throw notFound('Procedure');

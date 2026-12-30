@@ -32,11 +32,24 @@ import { CheckIn } from '../columns';
   { deferrable: 'INITIALLY IMMEDIATE' },
 )
 export class Media {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'text' }) owner_type!: MediaOwnerType;
-  @Column({ type: 'uuid' }) owner_id!: string;
-  @Column({ type: 'text' }) kind!: MediaKind;
-  @Column({ type: 'text' }) storage_key!: string;
-  @Column({ type: 'jsonb', default: [] }) variants!: MediaVariant[];
-  @Column({ type: 'integer', default: 0 }) sort!: number;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'text' })
+  owner_type!: MediaOwnerType;
+
+  @Column({ type: 'uuid' })
+  owner_id!: string;
+
+  @Column({ type: 'text' })
+  kind!: MediaKind;
+
+  @Column({ type: 'text' })
+  storage_key!: string;
+
+  @Column({ type: 'jsonb', default: [] })
+  variants!: MediaVariant[];
+
+  @Column({ type: 'integer', default: 0 })
+  sort!: number;
 }

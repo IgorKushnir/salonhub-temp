@@ -1,5 +1,6 @@
 import { DeleteObjectsCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { Logger } from '@nestjs/common';
+import type { R2Config } from './types/media.types';
 
 /** Where the files of uploaded images are kept. Anybody can read them by their key. */
 export abstract class ImageStorage {
@@ -19,13 +20,6 @@ export class DisabledImageStorage extends ImageStorage {
   remove(): Promise<void> {
     return Promise.resolve();
   }
-}
-
-export interface R2Config {
-  endpoint: string;
-  bucket: string;
-  access_key_id: string;
-  secret_access_key: string;
 }
 
 const TIMEOUT_MS = 20_000;

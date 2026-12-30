@@ -11,11 +11,6 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { MAX_IMAGE_BYTES } from '@salonhub/shared';
 import { tooLarge } from '../common/errors';
 
-/** The part of a Multer file that is used. */
-export interface ReceivedFile {
-  buffer: Buffer;
-}
-
 /** Gives the error of Multer a code, like all other errors. */
 @Catch(PayloadTooLargeException)
 class TooLargeFilter extends BaseExceptionFilter {

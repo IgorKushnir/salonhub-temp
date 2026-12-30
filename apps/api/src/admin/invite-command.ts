@@ -1,6 +1,8 @@
 import { CreateAdminInviteSchema, defaultLocale, isLocale, type Locale } from '@salonhub/shared';
 import { createRequire } from 'node:module';
 import type { DataSource } from 'typeorm';
+import { UserRepository } from '../user/user.repository';
+import { AdminInviteRepository } from './admin-invite.repository';
 import { AdminInviteService } from './admin-invite.service';
 
 export const USAGE = `Creates a link that makes a person an admin of SalonHub.
@@ -35,6 +37,10 @@ export async function inviteAdmin(
   dataSource: DataSource,
   { email, link }: ReturnType<typeof parseArguments>,
 ): Promise<string> {
-  const { token, expires_at } = await new AdminInviteService(dataSource).create(email, null);
+  const { token, expires_at } = await new AdminInviteService(
+    dataSource,
+    new AdminInviteRepository(),
+    new UserRepository(),
+  ).create(email, null);
   return `Send this link to ${email}. It is valid until ${expires_at} and is shown only once:\n${link(token)}`;
 }

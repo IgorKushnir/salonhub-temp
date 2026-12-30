@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { type AuthProvider, EmailSchema } from '@salonhub/shared';
-import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createRemoteJWKSet, errors, jwtVerify } from 'jose';
 import { unauthorized, unavailable } from '../common/errors';
+import type { ProviderIdentity, ProviderKeys } from './types/auth.types';
 
 const PROVIDERS: Record<AuthProvider, { issuer: string[]; client_id: string }> = {
   GOOGLE: {
@@ -14,20 +15,10 @@ const PROVIDERS: Record<AuthProvider, { issuer: string[]; client_id: string }> =
 
 /** The public keys that sign each provider's tokens; tests replace them with local ones. */
 export const PROVIDER_KEYS = Symbol('PROVIDER_KEYS');
-export type ProviderKeys = Record<AuthProvider, JWTVerifyGetKey>;
-
 export const remoteProviderKeys = (): ProviderKeys => ({
   GOOGLE: createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs')),
   APPLE: createRemoteJWKSet(new URL('https://appleid.apple.com/auth/keys')),
 });
-
-export interface ProviderIdentity {
-  subject: string;
-  /** Only an email the provider itself has verified. */
-  email: string | null;
-  first_name: string | null;
-  last_name: string | null;
-}
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 

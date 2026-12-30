@@ -6,7 +6,8 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, type JWTPayload, SignJWT
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module';
-import { PROVIDER_KEYS, type ProviderKeys } from '../auth/provider-token.verifier';
+import { PROVIDER_KEYS } from '../auth/provider-token.verifier';
+import type { ProviderKeys } from '../auth/types/auth.types';
 import { configureApp } from '../configure-app';
 import { testDatabaseUrl, uniquePhone, uniqueSlug } from './database';
 

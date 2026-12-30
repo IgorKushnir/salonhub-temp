@@ -1,13 +1,12 @@
 import { AppointmentSchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { BusinessAccessService } from '../business/business-access.service';
 import { ClientService } from '../client/client.service';
 import { toConflict } from '../common/filters/database-exception.filter';
 import { Appointment, Client, Employee, Procedure, type User } from '../database/entities';
-import { NotificationService } from '../notification/notification.service';
 import { connect, expectSqlState, uniquePhone, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
+import { createService } from '../test/services';
 
 let db: DataSource;
 const make = factories(() => db);
@@ -126,8 +125,7 @@ describe('appointment rows', () => {
 });
 
 describe('clients', () => {
-  const service = () =>
-    new ClientService(db, new BusinessAccessService(db), new NotificationService(db));
+  const service = () => createService(db, ClientService);
   const contact = () => ({ phone: uniquePhone(), email: `${uniqueSlug('client')}@example.com` });
 
   it('have a unique phone and email per business', async () => {

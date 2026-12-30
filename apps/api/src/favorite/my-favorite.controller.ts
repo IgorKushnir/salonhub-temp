@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import type { BusinessCard, Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { PublicBusinessService } from '../business/public-business.service';
 import { FavoriteQueryDto } from './dto/favorite.dto';
 import { FavoriteService } from './favorite.service';

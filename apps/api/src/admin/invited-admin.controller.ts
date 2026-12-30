@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { InviteTokenDto } from '../employee/dto/employee.dto';
 import { AdminInviteService } from './admin-invite.service';
 import type { AdminInvitePreviewDto } from './dto/admin.dto';

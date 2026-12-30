@@ -1,11 +1,11 @@
 import { ReviewSchema } from '@salonhub/shared';
 import type { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BusinessAccessService } from '../business/business-access.service';
 import { Appointment, Business, Employee, Favorite, Review } from '../database/entities';
 import { FavoriteService } from '../favorite/favorite.service';
 import { connect, expectSqlState } from '../test/database';
 import { factories } from '../test/factories';
+import { createService } from '../test/services';
 import { ReviewService } from './review.service';
 
 let db: DataSource;
@@ -16,7 +16,7 @@ beforeAll(async () => {
 afterAll(() => db?.destroy());
 
 describe('ReviewService', () => {
-  const service = () => new ReviewService(db, new BusinessAccessService(db));
+  const service = () => createService(db, ReviewService);
   /** A completed visit that the client of the salon booked online. */
   const booked = (
     salon: Awaited<ReturnType<typeof make.salon>>,
@@ -228,7 +228,7 @@ describe('ReviewService', () => {
 });
 
 describe('FavoriteService', () => {
-  const service = () => new FavoriteService(db);
+  const service = () => createService(db, FavoriteService);
   const page = { page: 1, page_size: 20 };
 
   it('saves a published business once and removes it', async () => {

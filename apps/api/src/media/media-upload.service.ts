@@ -2,28 +2,25 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   MAX_GALLERY_IMAGES,
   type BusinessImageQuery,
-  type MediaKind,
-  type MediaOwnerType,
   type PublicImage,
   PublicImageSchema,
 } from '@salonhub/shared';
 import { randomUUID } from 'node:crypto';
-import { DataSource, type EntityManager, IsNull } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { BusinessAccessService } from '../business/business-access.service';
 import { conflict, notFound, unavailable, unprocessable } from '../common/errors';
-import { Employee, Media, Procedure, User } from '../database/entities';
-import { type Actor, assertCanEditEmployee, assertCanManage } from '../employee/permissions';
+import { Employee } from '../database/entities';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { assertCanEditEmployee, assertCanManage } from '../employee/permissions';
+import type { Actor } from '../employee/types/permissions.types';
+import { ProcedureRepository } from '../procedure/procedure.repository';
+import { UserRepository } from '../user/user.repository';
 import type { UploadBusinessImageDto } from './dto/media.dto';
 import { toStoredImage } from './image-file';
 import { ImageStorage } from './image-storage';
-import type { ReceivedFile } from './image-upload';
+import { MediaRepository } from './media.repository';
 import { MediaService } from './media.service';
-
-interface ImagePlace {
-  owner_type: MediaOwnerType;
-  owner_id: string;
-  kind: MediaKind;
-}
+import type { ImagePlace, ReceivedFile } from './types/media.types';
 
 const ownAvatar = (owner_id: string) =>
   ({ owner_type: 'USER', owner_id, kind: 'AVATAR' }) as const satisfies ImagePlace;
@@ -38,6 +35,10 @@ export class MediaUploadService {
     private readonly access: BusinessAccessService,
     private readonly media: MediaService,
     private readonly storage: ImageStorage,
+    private readonly mediaRepository: MediaRepository,
+    private readonly userRepository: UserRepository,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly procedureRepository: ProcedureRepository,
   ) {}
 
   /** Images of the business, or of one of its procedures or employees, for its staff. */
@@ -74,11 +75,11 @@ export class MediaUploadService {
   async remove(user_id: string, business_id: string, id: string): Promise<void> {
     const key = await this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
-      const image = await manager.findOneBy(Media, { id });
+      const image = await this.mediaRepository.findById(manager, id);
       if (!image || image.owner_type === 'USER') throw notFound('Image');
       const { owner_type, owner_id } = image;
       await this.assertCanChange(manager, actor, business_id, { owner_type, owner_id });
-      await manager.delete(Media, id);
+      await this.mediaRepository.remove(manager, id);
       return image.storage_key;
     });
     await this.media.removeFiles([key]);
@@ -92,10 +93,7 @@ export class MediaUploadService {
   uploadOwn(user_id: string, file?: ReceivedFile): Promise<PublicImage> {
     return this.store(ownAvatar(user_id), file, async (manager) => {
       // The lock keeps two avatars, or an avatar and the deletion of the account, apart.
-      const user = await manager.findOne(User, {
-        where: { id: user_id, deleted_at: IsNull() },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const user = await this.userRepository.lockActive(manager, user_id);
       if (!user) throw notFound('User');
       return 0;
     });
@@ -103,10 +101,10 @@ export class MediaUploadService {
 
   async removeOwn(user_id: string, id: string): Promise<void> {
     const { manager } = this.dataSource;
-    const image = await manager.findOneBy(Media, { id, ...ownAvatar(user_id) });
+    const image = await this.mediaRepository.findAvatar(manager, user_id, id);
     if (!image) throw notFound('Image');
     // The foreign key clears `users.avatar`.
-    await manager.delete(Media, id);
+    await this.mediaRepository.remove(manager, id);
     await this.media.removeFiles([image.storage_key]);
   }
 
@@ -146,25 +144,24 @@ export class MediaUploadService {
 
   private async images(
     manager: EntityManager,
-    { owner_type, owner_id }: Pick<ImagePlace, 'owner_type' | 'owner_id'>,
+    owner: Pick<ImagePlace, 'owner_type' | 'owner_id'>,
   ): Promise<PublicImage[]> {
-    const images = await manager.find(Media, {
-      where: { owner_type, owner_id },
-      order: { sort: 'ASC', id: 'ASC' },
-    });
+    const images = await this.mediaRepository.findByOwner(manager, owner);
     return PublicImageSchema.array().parse(images);
   }
 
   /** The place after the last photo. Needs the lock of the business. */
   private async nextInGallery(manager: EntityManager, owner_id: string): Promise<number> {
-    const photos = await manager.find(Media, {
-      where: { owner_type: 'BUSINESS', owner_id, kind: 'GALLERY' },
-      order: { sort: 'DESC' },
-    });
+    const photos = await this.mediaRepository.findByOwner(
+      manager,
+      { owner_type: 'BUSINESS', owner_id },
+      'GALLERY',
+    );
     if (photos.length >= MAX_GALLERY_IMAGES) {
       throw conflict('TOO_MANY_IMAGES', `A gallery has at most ${MAX_GALLERY_IMAGES} photos`);
     }
-    return photos[0] ? photos[0].sort + 1 : 0;
+    const last = photos.at(-1);
+    return last ? last.sort + 1 : 0;
   }
 
   private async assertCanChange(
@@ -184,12 +181,13 @@ export class MediaUploadService {
     business_id: string,
     { owner_type, owner_id: id }: BusinessImageQuery,
   ): Promise<Employee | null> {
-    const where = { id, business_id, deleted_at: IsNull() };
     if (owner_type === 'EMPLOYEE') {
-      const employee = await manager.findOneBy(Employee, where);
+      const employee = await this.employeeRepository.findInBusiness(manager, business_id, id);
       if (employee) return employee;
     } else if (
-      owner_type === 'BUSINESS' ? id === business_id : await manager.existsBy(Procedure, where)
+      owner_type === 'BUSINESS'
+        ? id === business_id
+        : await this.procedureRepository.existsInBusiness(manager, business_id, id)
     ) {
       return null;
     }

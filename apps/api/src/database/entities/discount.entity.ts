@@ -16,16 +16,33 @@ import { Business } from './business.entity';
      ELSE "size" > 0 AND "currency" IS NOT NULL END`,
 )
 export class Discount {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'CASCADE') business?: Business;
-  @Column({ type: 'text' }) name!: string;
-  @Column({ type: 'text' }) type!: DiscountType;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'CASCADE')
+  business?: Business;
+
+  @Column({ type: 'text' })
+  name!: string;
+
+  @Column({ type: 'text' })
+  type!: DiscountType;
+
   /** Percent, or minor units of `currency` for a fixed amount. */
-  @Column({ type: 'integer' }) size!: number;
+  @Column({ type: 'integer' })
+  size!: number;
+
   /** Copied from the business for a fixed amount; `null` for a percent. */
-  @Column({ type: 'text', nullable: true }) currency!: string | null;
+  @Column({ type: 'text', nullable: true })
+  currency!: string | null;
+
   /** Keeps the order of the list. */
-  @Column({ type: 'integer' }) position!: number;
-  @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
+  @Column({ type: 'integer' })
+  position!: number;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
 }

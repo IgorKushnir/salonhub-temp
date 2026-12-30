@@ -16,14 +16,31 @@ import { District } from './district.entity';
 @Entity('business_locations')
 @Unique(['business_id'])
 export class BusinessLocation {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'CASCADE') business?: Business;
-  @Column({ type: 'text' }) address!: string;
-  @Column({ type: 'text', nullable: true }) place_id!: string | null;
-  @Index() @Column({ type: 'uuid' }) city_id!: string;
-  @BelongsTo(() => City, 'city_id', 'RESTRICT') city?: City;
-  @Column({ type: 'uuid', nullable: true }) district_id!: string | null;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'CASCADE')
+  business?: Business;
+
+  @Column({ type: 'text' })
+  address!: string;
+
+  @Column({ type: 'text', nullable: true })
+  place_id!: string | null;
+
+  @Index()
+  @Column({ type: 'uuid' })
+  city_id!: string;
+
+  @BelongsTo(() => City, 'city_id', 'RESTRICT')
+  city?: City;
+
+  @Column({ type: 'uuid', nullable: true })
+  district_id!: string | null;
+
   /** Composite, so the district must belong to the chosen city. */
   @ManyToOne(() => District, { onDelete: 'RESTRICT' })
   @JoinColumn([
@@ -31,6 +48,7 @@ export class BusinessLocation {
     { name: 'city_id', referencedColumnName: 'city_id' },
   ])
   district?: District;
+
   @Index({ spatial: true })
   @Column({
     type: 'geography',
@@ -39,5 +57,7 @@ export class BusinessLocation {
     transformer: geoTransformer,
   })
   geo!: GeoPoint;
-  @Column({ type: 'text', nullable: true }) directions_note!: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  directions_note!: string | null;
 }

@@ -6,40 +6,30 @@ import {
   planReminders,
   userDisplayName,
 } from '@salonhub/shared';
-import { DataSource, type EntityManager, In } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AppointmentRepository } from '../appointment/appointment.repository';
+import { BusinessRepository } from '../business/business.repository';
+import { ClientRepository } from '../client/client.repository';
 import { notFound } from '../common/errors';
-import {
-  Appointment,
-  Business,
-  Client,
-  Employee,
-  Notification,
-  ReminderSettings,
-  User,
-} from '../database/entities';
+import { Notification } from '../database/entities';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { ReminderSettingsRepository } from '../reminder/reminder-settings.repository';
+import { UserRepository } from '../user/user.repository';
+import { NotificationRepository } from './notification.repository';
 import { renderNotification, resolveLocale } from './templates';
+import type {
+  NotificationContext,
+  NotificationRecipient,
+  NotificationSubject,
+  Sender,
+} from './types/notification.types';
 
-interface Recipient {
-  user: User | null;
-  phone: string | null;
-  email: string | null;
-}
-
-interface Subject {
-  appointment: Appointment;
-  business: Business;
-  client: Client;
-}
-
-const payloadOf = ({ appointment, business, client }: Subject) => ({
+const payloadOf = ({ appointment, business, client }: NotificationSubject) => ({
   business: business.name,
   client: userDisplayName(client),
   starts_at: appointment.starts_at.toISOString(),
   timezone: business.timezone,
 });
-
-/** Delivers one message. Throwing marks the attempt as failed. */
-export type Sender = (notification: Notification, text: string) => Promise<void>;
 
 /**
  * Writes the outbox. The appointment methods take the caller's transaction, so notifications are
@@ -47,7 +37,16 @@ export type Sender = (notification: Notification, text: string) => Promise<void>
  */
 @Injectable()
 export class NotificationService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly notificationRepository: NotificationRepository,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly reminderSettingsRepository: ReminderSettingsRepository,
+    private readonly businessRepository: BusinessRepository,
+    private readonly clientRepository: ClientRepository,
+    private readonly userRepository: UserRepository,
+    private readonly employeeRepository: EmployeeRepository,
+  ) {}
 
   async onBooked(manager: EntityManager, appointment_id: string, now = new Date()): Promise<void> {
     const context = await this.load(manager, appointment_id);
@@ -62,18 +61,13 @@ export class NotificationService {
     appointment_id: string,
     now = new Date(),
   ): Promise<void> {
-    const unsent = await manager.findBy(Notification, {
-      appointment_id,
-      status: 'PENDING',
-      template: 'staff_appointment_created',
-    });
-    await this.cancelPending(manager, appointment_id);
+    const unsent = await this.notificationRepository.findUnsentToStaff(manager, appointment_id);
+    await this.notificationRepository.cancelPending(manager, appointment_id);
     const context = await this.load(manager, appointment_id);
     if (!context) return;
     await this.planClientReminders(manager, context, now);
-    if (!unsent.length) return;
-    await manager.insert(
-      Notification,
+    await this.notificationRepository.createMany(
+      manager,
       unsent.map(
         ({ recipient_user_id, recipient_contact, locale, channel, template, planned_at }) => ({
           appointment_id,
@@ -94,7 +88,7 @@ export class NotificationService {
     appointment_id: string,
     now = new Date(),
   ): Promise<void> {
-    await this.cancelPending(manager, appointment_id);
+    await this.notificationRepository.cancelPending(manager, appointment_id);
     const context = await this.load(manager, appointment_id);
     if (context) await this.notifyStaff(manager, context, 'staff_appointment_cancelled', now);
   }
@@ -111,29 +105,21 @@ export class NotificationService {
 
   private dispatchNext(send: Sender, now: Date, attempted: string[]): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
-      const due = manager
-        .createQueryBuilder(Notification, 'notification')
-        .where(`notification.status = 'PENDING' AND notification.planned_at <= :now`, { now })
-        .orderBy('notification.planned_at')
-        .limit(1)
-        .setLock('pessimistic_write')
-        .setOnLocked('skip_locked');
-      if (attempted.length) due.andWhere('notification.id NOT IN (:...attempted)', { attempted });
-      const notification = await due.getOne();
+      const notification = await this.notificationRepository.lockNextDue(manager, now, attempted);
       if (!notification) return false;
 
       attempted.push(notification.id);
       const attempts = notification.attempts + 1;
       try {
         await send(notification, renderNotification(notification));
-        await manager.update(Notification, notification.id, {
+        await this.notificationRepository.update(manager, notification.id, {
           status: 'SENT',
           sent_at: now,
           attempts,
           error: null,
         });
       } catch (error) {
-        await manager.update(Notification, notification.id, {
+        await this.notificationRepository.update(manager, notification.id, {
           status: attempts >= NOTIFICATION_MAX_ATTEMPTS ? 'FAILED' : 'PENDING',
           attempts,
           error: error instanceof Error ? error.message : String(error),
@@ -143,69 +129,63 @@ export class NotificationService {
     });
   }
 
-  private async cancelPending(manager: EntityManager, appointment_id: string): Promise<void> {
-    await manager.update(
-      Notification,
-      { appointment_id, status: 'PENDING' },
-      { status: 'CANCELLED' },
-    );
-  }
-
   /** `null` when the business has not configured notifications. */
-  private async load(manager: EntityManager, appointment_id: string) {
-    const appointment = await manager.findOneBy(Appointment, { id: appointment_id });
+  private async load(
+    manager: EntityManager,
+    appointment_id: string,
+  ): Promise<NotificationContext | null> {
+    const appointment = await this.appointmentRepository.findById(manager, appointment_id);
     if (!appointment) throw notFound('Appointment');
     const { business_id } = appointment;
-    const settings = await manager.findOneBy(ReminderSettings, { business_id });
+    const settings = await this.reminderSettingsRepository.findByBusiness(manager, business_id);
     if (!settings) return null;
-    const business = await manager.findOneByOrFail(Business, { id: business_id });
-    const client = await manager.findOneByOrFail(Client, { id: appointment.client_id });
+    const business = await this.businessRepository.getById(manager, business_id);
+    const client = await this.clientRepository.getById(manager, appointment.client_id);
     return { appointment, settings, business, client };
   }
 
   private async planClientReminders(
     manager: EntityManager,
-    context: NonNullable<Awaited<ReturnType<NotificationService['load']>>>,
+    context: NotificationContext,
     now: Date,
   ): Promise<void> {
     const { client, appointment, settings } = context;
-    const user = client.user_id ? await manager.findOneBy(User, { id: client.user_id }) : null;
+    const user = client.user_id
+      ? await this.userRepository.findById(manager, client.user_id)
+      : null;
     const recipient = { user, phone: client.phone, email: client.email };
     const rows = planReminders(appointment, settings, now).flatMap(({ channel, planned_at }) =>
       this.build(context, 'appointment_reminder', recipient, channel, planned_at),
     );
-    if (rows.length) await manager.insert(Notification, rows);
+    await this.notificationRepository.createMany(manager, rows);
   }
 
   private async notifyStaff(
     manager: EntityManager,
-    context: NonNullable<Awaited<ReturnType<NotificationService['load']>>>,
+    context: NotificationContext,
     template: NotificationTemplate,
     now: Date,
   ): Promise<void> {
     const { settings } = context;
     if (!settings.copy_to_roles.length) return;
-    const staff = await manager.find(Employee, {
-      where: {
-        business_id: settings.business_id,
-        role: In(settings.copy_to_roles),
-        is_active: true,
-      },
-      relations: { user: true },
-    });
+    const staff = await this.employeeRepository.findActiveByRoles(
+      manager,
+      settings.business_id,
+      settings.copy_to_roles,
+    );
     const rows = staff.flatMap(({ user = null, phone, email }) =>
       settings.channels.flatMap((channel) =>
         this.build(context, template, { user, phone, email }, channel, now),
       ),
     );
-    if (rows.length) await manager.insert(Notification, rows);
+    await this.notificationRepository.createMany(manager, rows);
   }
 
   /** Empty when the recipient cannot be reached through the channel. */
   private build(
-    context: Subject,
+    context: NotificationSubject,
     template: NotificationTemplate,
-    { user, phone, email }: Recipient,
+    { user, phone, email }: NotificationRecipient,
     channel: NotificationChannel,
     planned_at: Date,
   ): Partial<Notification>[] {

@@ -11,15 +11,12 @@ import {
   ModerationEvent,
   User,
 } from '../database/entities';
-import { DisabledImageStorage } from '../media/image-storage';
 import { MediaService } from '../media/media.service';
-import { NotificationService } from '../notification/notification.service';
 import { connect, expectSqlState, uniqueSlug } from '../test/database';
 import { factories } from '../test/factories';
-import { BusinessAccessService } from './business-access.service';
+import { createService } from '../test/services';
 import { BusinessService } from './business.service';
 import { PublicBusinessService } from './public-business.service';
-import { ProcedureService } from '../procedure/procedure.service';
 
 let db: DataSource;
 const make = factories(() => db);
@@ -83,13 +80,7 @@ describe('business constraints', () => {
 });
 
 describe('BusinessService', () => {
-  const service = () =>
-    new BusinessService(
-      db,
-      new BusinessAccessService(db),
-      new NotificationService(db),
-      new MediaService(db, new DisabledImageStorage()),
-    );
+  const service = () => createService(db, BusinessService);
   const input = async (type: 'SALON' | 'MASTER') =>
     CreateBusinessSchema.parse({
       type,
@@ -187,14 +178,9 @@ describe('BusinessService', () => {
     await place(1, 'PUBLISHED', elsewhere.id);
 
     const search = async (query: object) => {
-      const result = await new PublicBusinessService(
-        db,
-        new ProcedureService(
-          db,
-          new BusinessAccessService(db),
-          new MediaService(db, new DisabledImageStorage()),
-        ),
-      ).search(BusinessQuerySchema.parse({ city: city.slug, ...query }));
+      const result = await createService(db, PublicBusinessService).search(
+        BusinessQuerySchema.parse({ city: city.slug, ...query }),
+      );
       return { ids: result.items.map((item) => item.id), total: result.total };
     };
     const around = { ...KYIV, radius_m: 3000 };
@@ -221,7 +207,7 @@ describe('MediaService', () => {
   const item = { variants: [], sort: 0 };
 
   it('replaces singleton kinds and accumulates the gallery', async () => {
-    const service = new MediaService(db, new DisabledImageStorage());
+    const service = createService(db, MediaService);
     const owner = { owner_type: 'BUSINESS' as const, owner_id: (await make.business()).id };
     const attach = (kind: 'LOGO' | 'GALLERY', storage_key: string, sort = 0) =>
       service.attach({ ...item, ...owner, kind, storage_key, sort });
@@ -243,7 +229,7 @@ describe('MediaService', () => {
   });
 
   it('sets the avatar of a user and refuses an unknown owner', async () => {
-    const service = new MediaService(db, new DisabledImageStorage());
+    const service = createService(db, MediaService);
     const user = await make.user();
     const avatar = {
       ...item,

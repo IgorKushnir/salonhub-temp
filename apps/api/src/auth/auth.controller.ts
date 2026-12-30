@@ -5,7 +5,7 @@ import { AuthGuard, CurrentUser } from './auth.guard';
 import { AuthService } from './auth.service';
 import { type AuthResultDto, LoginDto, ProviderLoginDto } from './dto/auth.dto';
 import { RateLimitGuard } from './rate-limit.guard';
-import type { Auth } from './token.service';
+import type { Auth } from './types/auth.types';
 
 @Controller('auth')
 export class AuthController {

@@ -13,15 +13,16 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import {
   BusinessImageQueryDto,
   type PublicImageDto,
   UploadBusinessImageDto,
 } from './dto/media.dto';
-import { ImageUpload, type ReceivedFile } from './image-upload';
+import { ImageUpload } from './image-upload';
 import { MediaUploadService } from './media-upload.service';
+import type { ReceivedFile } from './types/media.types';
 
 /** Images of a business, its procedures and its employees. */
 @Controller('businesses/:business_id/media')

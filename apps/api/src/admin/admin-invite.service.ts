@@ -7,11 +7,12 @@ import {
   type CreatedAdminInvite,
   resolveInviteStatus,
 } from '@salonhub/shared';
-import { DataSource, IsNull, MoreThan, Raw } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { createToken, hashToken } from '../common/crypto/hash';
 import { conflict, forbidden, notFound } from '../common/errors';
-import { AdminInvite, User } from '../database/entities';
-import { endPendingAdminInvite } from './admin-invites';
+import { AdminInvite } from '../database/entities';
+import { UserRepository } from '../user/user.repository';
+import { AdminInviteRepository } from './admin-invite.repository';
 
 const toView = (invite: AdminInvite): AdminInviteView =>
   AdminInviteSchema.parse({
@@ -30,14 +31,15 @@ function assertValid(invite: AdminInvite | null, now: Date): asserts invite {
 /** The only way to become an admin. Users are always locked before invites. */
 @Injectable()
 export class AdminInviteService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly adminInviteRepository: AdminInviteRepository,
+    private readonly userRepository: UserRepository,
+  ) {}
 
   /** Invites that can still be accepted, newest first. */
   async list(now = new Date()): Promise<AdminInviteView[]> {
-    const invites = await this.dataSource.manager.find(AdminInvite, {
-      where: { status: 'PENDING', expires_at: MoreThan(now) },
-      order: { created_at: 'DESC', id: 'ASC' },
-    });
+    const invites = await this.adminInviteRepository.findPending(this.dataSource.manager, now);
     return invites.map(toView);
   }
 
@@ -49,43 +51,35 @@ export class AdminInviteService {
     return this.dataSource.transaction(async (manager) => {
       if (created_by) {
         // An admin who is being removed now must not leave a new invite behind.
-        const inviter = await manager.findOne(User, {
-          where: { id: created_by, is_admin: true },
-          lock: { mode: 'pessimistic_read' },
-        });
+        const inviter = await this.userRepository.lockAdmin(manager, created_by);
         if (!inviter) throw forbidden('Only admins can do this');
       }
-      const sameEmail = Raw((column) => `lower(${column}) = :email`, { email });
-      if (await manager.existsBy(User, { email: sameEmail, is_admin: true })) {
+      if (await this.userRepository.existsAdminByEmail(manager, email)) {
         throw conflict('ALREADY_ADMIN', 'This person is already an admin');
       }
-      await endPendingAdminInvite(manager, email, now);
+      await this.adminInviteRepository.endPending(manager, email, now);
       const token = createToken();
-      const invite = await manager.save(
-        manager.create(AdminInvite, {
-          email,
-          token_hash: hashToken(token),
-          expires_at: adminInviteExpiresAt(now),
-          created_by,
-        }),
-      );
+      const invite = await this.adminInviteRepository.create(manager, {
+        email,
+        token_hash: hashToken(token),
+        expires_at: adminInviteExpiresAt(now),
+        created_by,
+      });
       return { ...toView(invite), token };
     });
   }
 
   async revoke(id: string, now = new Date()): Promise<void> {
-    const { affected } = await this.dataSource.manager.update(
-      AdminInvite,
-      { id, status: 'PENDING', expires_at: MoreThan(now) },
-      { status: 'REVOKED' },
-    );
-    if (!affected) throw notFound('Invite');
+    const revoked = await this.adminInviteRepository.revoke(this.dataSource.manager, id, now);
+    if (!revoked) throw notFound('Invite');
   }
 
   /** The invited email is not told: anyone with the link could otherwise register it. */
   async preview(token: string, now = new Date()): Promise<AdminInvitePreview> {
-    const token_hash = hashToken(token);
-    const invite = await this.dataSource.manager.findOneBy(AdminInvite, { token_hash });
+    const invite = await this.adminInviteRepository.findByToken(
+      this.dataSource.manager,
+      hashToken(token),
+    );
     assertValid(invite, now);
     return { expires_at: invite.expires_at.toISOString() };
   }
@@ -97,21 +91,15 @@ export class AdminInviteService {
    */
   accept(user_id: string, token: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
-      const user = await manager.findOne(User, {
-        where: { id: user_id, deleted_at: IsNull() },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const user = await this.userRepository.lockActive(manager, user_id);
       if (!user) throw notFound('User');
-      const invite = await manager.findOne(AdminInvite, {
-        where: { token_hash: hashToken(token) },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const invite = await this.adminInviteRepository.lockByToken(manager, hashToken(token));
       assertValid(invite, now);
       if (user.email?.toLowerCase() !== invite.email.toLowerCase()) {
         throw conflict('INVITE_OTHER_EMAIL', 'The invite is for another email');
       }
-      await manager.update(User, user_id, { is_admin: true });
-      await manager.update(AdminInvite, invite.id, { status: 'ACCEPTED', accepted_by: user_id });
+      await this.userRepository.update(manager, user_id, { is_admin: true });
+      await this.adminInviteRepository.accept(manager, invite.id, user_id);
     });
   }
 }

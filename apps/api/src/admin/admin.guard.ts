@@ -1,8 +1,8 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { forbidden } from '../common/errors';
-import { User } from '../database/entities';
+import { UserRepository } from '../user/user.repository';
 
 /**
  * Use after `AuthGuard`. The right is read on every request and is not in the access token, so a
@@ -10,13 +10,15 @@ import { User } from '../database/entities';
  */
 @Injectable()
 export class AdminGuard implements CanActivate {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly userRepository: UserRepository,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const { auth } = context.switchToHttp().getRequest<{ auth?: Auth }>();
     if (!auth) throw new Error('AdminGuard needs AuthGuard before it');
-    const admin = { id: auth.user_id, is_admin: true };
-    if (!(await this.dataSource.manager.existsBy(User, admin))) {
+    if (!(await this.userRepository.isAdmin(this.dataSource.manager, auth.user_id))) {
       throw forbidden('Only admins can do this');
     }
     return true;
