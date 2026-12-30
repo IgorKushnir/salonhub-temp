@@ -5,12 +5,12 @@ export abstract class SmsSender {
   /** Without it, nothing that needs a code is offered. */
   abstract readonly enabled: boolean;
   /** Throws when the message could not be sent. */
-  abstract send(phone: string, text: string): Promise<void>;
+  public abstract send(phone: string, text: string): Promise<void>;
 }
 
 export class DisabledSmsSender extends SmsSender {
   readonly enabled = false;
-  send(): Promise<void> {
+  public send(): Promise<void> {
     return Promise.reject(new Error('No SMS sender is configured'));
   }
 }
@@ -19,7 +19,7 @@ export class DisabledSmsSender extends SmsSender {
 export class LogSmsSender extends SmsSender {
   readonly enabled = true;
   private readonly logger = new Logger('SMS');
-  send(phone: string, text: string): Promise<void> {
+  public send(phone: string, text: string): Promise<void> {
     this.logger.log(`${phone}: ${text}`);
     return Promise.resolve();
   }

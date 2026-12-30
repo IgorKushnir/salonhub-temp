@@ -33,18 +33,22 @@ export class ProcedureService {
   ) {}
 
   /** All procedures in every status, ordered by category, group and name. */
-  async list(user_id: string, business_id: string): Promise<StaffProcedure[]> {
+  public async list(user_id: string, business_id: string): Promise<StaffProcedure[]> {
     const actor = await this.access.actor(user_id, business_id);
     return this.views(this.dataSource.manager, actor, { business_id });
   }
 
-  async get(user_id: string, business_id: string, id: string): Promise<StaffProcedure> {
+  public async get(user_id: string, business_id: string, id: string): Promise<StaffProcedure> {
     const actor = await this.access.actor(user_id, business_id);
     return this.view(this.dataSource.manager, actor, business_id, id);
   }
 
   /** Saves an active procedure with its performers, or nothing. */
-  create(user_id: string, business_id: string, dto: CreateProcedureDto): Promise<StaffProcedure> {
+  public create(
+    user_id: string,
+    business_id: string,
+    dto: CreateProcedureDto,
+  ): Promise<StaffProcedure> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -61,7 +65,7 @@ export class ProcedureService {
   }
 
   /** Saves only the given parts. Appointments keep the values they were booked with. */
-  update(
+  public update(
     user_id: string,
     business_id: string,
     id: string,
@@ -91,7 +95,7 @@ export class ProcedureService {
    * Removes a never-booked procedure; its assignments go with it. Otherwise the record is marked as
    * deleted, because appointments show its name. Upcoming visits still take place.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+  public remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -108,7 +112,7 @@ export class ProcedureService {
   }
 
   /** What clients may book online: active, online, performed by a bookable employee. */
-  listBookable(business_id: string): Promise<Procedure[]> {
+  public listBookable(business_id: string): Promise<Procedure[]> {
     return this.procedureRepository.findBookable(this.dataSource.manager, business_id);
   }
 

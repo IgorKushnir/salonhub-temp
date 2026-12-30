@@ -21,7 +21,7 @@ export class ScheduleService {
   ) {}
 
   /** Generates shifts from the weekly template. Returns how many were created. */
-  generateShifts({ employee_id, from, to }: GenerateShiftsDto): Promise<number> {
+  public generateShifts({ employee_id, from, to }: GenerateShiftsDto): Promise<number> {
     return this.dataSource.transaction(async (manager) => {
       await this.lockEmployee(manager, employee_id);
       const templates = await this.scheduleRepository.findWeeklyHours(manager, [employee_id]);
@@ -44,21 +44,21 @@ export class ScheduleService {
   }
 
   /** Changes a shift by hand, which also protects it from being regenerated. */
-  updateShift(id: string, { start, end }: UpdateShiftDto): Promise<void> {
+  public updateShift(id: string, { start, end }: UpdateShiftDto): Promise<void> {
     return this.changeShift(id, async (manager, shift) => {
       await this.scheduleRepository.updateShift(manager, id, { start, end, is_manual: true });
       return { ...shift, start, end };
     });
   }
 
-  removeShift(id: string): Promise<void> {
+  public removeShift(id: string): Promise<void> {
     return this.changeShift(id, async (manager) => {
       await this.scheduleRepository.removeShifts(manager, [id]);
       return null;
     });
   }
 
-  addTimeOff(dto: CreateTimeOffDto): Promise<TimeOff> {
+  public addTimeOff(dto: CreateTimeOffDto): Promise<TimeOff> {
     return this.dataSource.transaction(async (manager) => {
       await this.lockEmployee(manager, dto.employee_id);
       refuseConflicts(

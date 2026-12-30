@@ -31,17 +31,17 @@ export class AuthService implements OnModuleInit {
     private readonly authIdentityRepository: AuthIdentityRepository,
   ) {}
 
-  async onModuleInit(): Promise<void> {
+  public async onModuleInit(): Promise<void> {
     this.dummyHash = await hashSecret(createToken());
   }
 
-  async login({ email, password }: LoginDto, device?: string): Promise<AuthResult> {
+  public async login({ email, password }: LoginDto, device?: string): Promise<AuthResult> {
     const user = await this.userRepository.findByEmail(this.dataSource.manager, email);
     if (!(await this.passwordMatches(user, password))) throw invalidCredentials();
     return this.signIn(this.dataSource.manager, user!, device);
   }
 
-  async loginWithProvider(dto: ProviderLoginDto, device?: string): Promise<AuthResult> {
+  public async loginWithProvider(dto: ProviderLoginDto, device?: string): Promise<AuthResult> {
     const identity = await this.verifier.verify(dto.provider, dto.id_token);
     const attempt = () =>
       this.dataSource.transaction(async (manager) => {

@@ -8,7 +8,7 @@ const node = { id: true, name: true } as const;
 @Injectable()
 export class CatalogSuggestionRepository {
   /** With what was suggested and what came of it, newest first; one when `id` is given. */
-  findOfBusiness(
+  public findOfBusiness(
     manager: EntityManager,
     where: { business_id: string; id?: string },
   ): Promise<CatalogSuggestion[]> {
@@ -24,7 +24,7 @@ export class CatalogSuggestionRepository {
     });
   }
 
-  findInBusiness(
+  public findInBusiness(
     manager: EntityManager,
     business_id: string,
     id: string,
@@ -33,12 +33,12 @@ export class CatalogSuggestionRepository {
   }
 
   /** Not of a deleted business. */
-  findById(manager: EntityManager, id: string): Promise<CatalogSuggestion | null> {
+  public findById(manager: EntityManager, id: string): Promise<CatalogSuggestion | null> {
     return manager.findOneBy(CatalogSuggestion, { id, business: { deleted_at: IsNull() } });
   }
 
   /** The oldest first, with only the names of the businesses and the categories. */
-  findPendingPage(
+  public findPendingPage(
     manager: EntityManager,
     { page, page_size }: PageParams,
   ): Promise<[CatalogSuggestion[], number]> {
@@ -61,22 +61,25 @@ export class CatalogSuggestionRepository {
     });
   }
 
-  countPending(manager: EntityManager, business_id: string): Promise<number> {
+  public countPending(manager: EntityManager, business_id: string): Promise<number> {
     return manager.countBy(CatalogSuggestion, { business_id, status: 'PENDING' });
   }
 
-  lockById(manager: EntityManager, id: string): Promise<CatalogSuggestion | null> {
+  public lockById(manager: EntityManager, id: string): Promise<CatalogSuggestion | null> {
     return manager.findOne(CatalogSuggestion, {
       where: { id },
       lock: { mode: 'pessimistic_write' },
     });
   }
 
-  create(manager: EntityManager, values: Partial<CatalogSuggestion>): Promise<CatalogSuggestion> {
+  public create(
+    manager: EntityManager,
+    values: Partial<CatalogSuggestion>,
+  ): Promise<CatalogSuggestion> {
     return manager.save(manager.create(CatalogSuggestion, values));
   }
 
-  async update(
+  public async update(
     manager: EntityManager,
     id: string,
     values: Partial<CatalogSuggestion>,

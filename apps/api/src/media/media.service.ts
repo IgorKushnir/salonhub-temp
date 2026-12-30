@@ -25,7 +25,7 @@ export class MediaService {
    * Adds a gallery photo, or replaces the owner's logo, cover or avatar. An image of a procedure
    * gets the first free place, whatever `sort` is sent.
    */
-  attach(dto: CreateMediaDto): Promise<Media> {
+  public attach(dto: CreateMediaDto): Promise<Media> {
     const { owner_type, owner_id, kind } = dto;
     return this.dataSource.transaction(async (manager) => {
       if (owner_type === 'PROCEDURE') {

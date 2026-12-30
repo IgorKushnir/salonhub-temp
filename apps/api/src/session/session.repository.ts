@@ -5,7 +5,7 @@ import { Session } from '../database/entities';
 @Injectable()
 export class SessionRepository {
   /** Not revoked, not expired, and of an account that still exists. */
-  isLive(
+  public isLive(
     manager: EntityManager,
     { id, user_id }: Pick<Session, 'id' | 'user_id'>,
     now: Date,
@@ -19,24 +19,28 @@ export class SessionRepository {
     });
   }
 
-  lockById(manager: EntityManager, id: string): Promise<Session | null> {
+  public lockById(manager: EntityManager, id: string): Promise<Session | null> {
     return manager.findOne(Session, { where: { id }, lock: { mode: 'pessimistic_write' } });
   }
 
-  create(manager: EntityManager, values: Partial<Session>): Promise<Session> {
+  public create(manager: EntityManager, values: Partial<Session>): Promise<Session> {
     return manager.save(manager.create(Session, values));
   }
 
-  async rotate(manager: EntityManager, id: string, refresh_token_hash: string): Promise<void> {
+  public async rotate(
+    manager: EntityManager,
+    id: string,
+    refresh_token_hash: string,
+  ): Promise<void> {
     await manager.update(Session, id, { refresh_token_hash });
   }
 
   /** The time of the first revocation stays. */
-  async revoke(manager: EntityManager, id: string, now: Date): Promise<void> {
+  public async revoke(manager: EntityManager, id: string, now: Date): Promise<void> {
     await manager.update(Session, { id, revoked_at: IsNull() }, { revoked_at: now });
   }
 
-  async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
+  public async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
     await manager.delete(Session, { user_id });
   }
 }

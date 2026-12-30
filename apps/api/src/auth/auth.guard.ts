@@ -20,7 +20,7 @@ export class AuthGuard implements CanActivate {
     private readonly sessions: SessionService,
   ) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  public async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthorizedRequest>();
     const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
     const auth = token ? await this.tokens.verify(token) : null;

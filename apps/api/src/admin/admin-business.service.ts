@@ -41,7 +41,10 @@ export class AdminBusinessService {
   ) {}
 
   /** The longest waiting first. */
-  async listWaiting({ page, page_size }: PaginationDto): Promise<Paginated<AdminBusinessItem>> {
+  public async listWaiting({
+    page,
+    page_size,
+  }: PaginationDto): Promise<Paginated<AdminBusinessItem>> {
     const { manager } = this.dataSource;
     const total = await this.businessRepository.countWaiting(manager);
     const rows = await this.businessRepository.findWaitingPage(manager, { page, page_size });
@@ -52,7 +55,7 @@ export class AdminBusinessService {
   }
 
   /** Any business that was ever sent for approval. A first draft is the owner's private work. */
-  async details(id: string): Promise<AdminBusinessDetails> {
+  public async details(id: string): Promise<AdminBusinessDetails> {
     const { manager } = this.dataSource;
     const business = await this.businessRepository.findForAdmin(manager, id);
     if (!business) throw notFound('Business');
@@ -95,7 +98,7 @@ export class AdminBusinessService {
   }
 
   /** The new version of the business, with the decision. */
-  async decide(
+  public async decide(
     admin_id: string,
     id: string,
     { updated_at, ...decision }: ReviewDecision,

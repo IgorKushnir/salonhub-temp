@@ -34,16 +34,16 @@ const UPCOMING = `appointment.status = 'SCHEDULED' AND appointment.starts_at > :
 
 @Injectable()
 export class AppointmentRepository {
-  findById(manager: EntityManager, id: string): Promise<Appointment | null> {
+  public findById(manager: EntityManager, id: string): Promise<Appointment | null> {
     return manager.findOneBy(Appointment, { id });
   }
 
-  getById(manager: EntityManager, id: string): Promise<Appointment> {
+  public getById(manager: EntityManager, id: string): Promise<Appointment> {
     return manager.findOneByOrFail(Appointment, { id });
   }
 
   /** With the names that the staff see. */
-  findVisible(
+  public findVisible(
     manager: EntityManager,
     visible: VisibleVisits,
     id: string,
@@ -51,7 +51,7 @@ export class AppointmentRepository {
     return this.withNames(manager, visible).andWhere({ id }).getOne();
   }
 
-  findVisiblePage(
+  public findVisiblePage(
     manager: EntityManager,
     visible: VisibleVisits,
     {
@@ -86,7 +86,7 @@ export class AppointmentRepository {
   }
 
   /** All that touch the period, with their pauses, except cancelled ones. */
-  findCalendar(
+  public findCalendar(
     manager: EntityManager,
     visible: VisibleVisits,
     { start, end }: Period,
@@ -107,7 +107,7 @@ export class AppointmentRepository {
   }
 
   /** The same for one employee, without names. */
-  findBusy(
+  public findBusy(
     manager: EntityManager,
     employee_id: string,
     { start, end }: Period,
@@ -124,7 +124,7 @@ export class AppointmentRepository {
   }
 
   /** Scheduled visits that touch the period, without their pauses. */
-  findScheduledDuring(
+  public findScheduledDuring(
     manager: EntityManager,
     employee_id: string,
     { start, end }: Period,
@@ -140,7 +140,7 @@ export class AppointmentRepository {
     });
   }
 
-  findScheduled(manager: EntityManager, employee_id: string): Promise<Appointment[]> {
+  public findScheduled(manager: EntityManager, employee_id: string): Promise<Appointment[]> {
     return manager.find(Appointment, {
       where: { employee_id, status: 'SCHEDULED' },
       order: { starts_at: 'ASC' },
@@ -148,7 +148,7 @@ export class AppointmentRepository {
   }
 
   /** Scheduled visits that have not started. */
-  findUpcoming(
+  public findUpcoming(
     manager: EntityManager,
     owner: { client_id: string } | { employee_id: string },
     now: Date,
@@ -160,7 +160,7 @@ export class AppointmentRepository {
   }
 
   /** Booked online by the account, with the business, the employee and the procedure. */
-  findPageOfBooker(
+  public findPageOfBooker(
     manager: EntityManager,
     user_id: string,
     { period, page, page_size }: PageParams & { period: 'upcoming' | 'past' },
@@ -184,7 +184,7 @@ export class AppointmentRepository {
   }
 
   /** An equal scheduled visit, which a repeated request must not book again. */
-  findScheduledTwin(
+  public findScheduledTwin(
     manager: EntityManager,
     visit: Pick<
       Appointment,
@@ -194,7 +194,7 @@ export class AppointmentRepository {
     return manager.findOneBy(Appointment, { ...visit, status: 'SCHEDULED' });
   }
 
-  countUpcomingOnline(
+  public countUpcomingOnline(
     manager: EntityManager,
     { business_id, client_id }: Pick<Appointment, 'business_id' | 'client_id'>,
     now: Date,
@@ -208,7 +208,7 @@ export class AppointmentRepository {
     });
   }
 
-  existsFor(
+  public existsFor(
     manager: EntityManager,
     owner:
       | { business_id: string }
@@ -221,7 +221,7 @@ export class AppointmentRepository {
   }
 
   /** The latest visit of each client that is not cancelled. */
-  findLatestOfClients(
+  public findLatestOfClients(
     manager: EntityManager,
     client_ids: string[],
   ): Promise<Pick<Appointment, 'client_id' | 'starts_at' | 'ends_at'>[]> {
@@ -233,7 +233,7 @@ export class AppointmentRepository {
     );
   }
 
-  async countOfClient(
+  public async countOfClient(
     manager: EntityManager,
     client_id: string,
     now: Date,
@@ -252,7 +252,7 @@ export class AppointmentRepository {
   }
 
   /** Counts from one read, so that totals and lists made of the rows always agree. */
-  async findDailyTotals(
+  public async findDailyTotals(
     manager: EntityManager,
     business_id: string,
     { start, end, timezone, employee_id }: Period & { timezone: string; employee_id?: string },
@@ -286,7 +286,7 @@ export class AppointmentRepository {
   }
 
   /** Notifications may still refer to the visit. */
-  lockVisible(
+  public lockVisible(
     manager: EntityManager,
     visible: VisibleVisits,
     id: string,
@@ -297,7 +297,7 @@ export class AppointmentRepository {
     });
   }
 
-  lockUpcomingOfBusiness(
+  public lockUpcomingOfBusiness(
     manager: EntityManager,
     business_id: string,
     now: Date,
@@ -309,11 +309,15 @@ export class AppointmentRepository {
     });
   }
 
-  create(manager: EntityManager, values: Partial<Appointment>): Promise<Appointment> {
+  public create(manager: EntityManager, values: Partial<Appointment>): Promise<Appointment> {
     return manager.save(manager.create(Appointment, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Appointment>): Promise<void> {
+  public async update(
+    manager: EntityManager,
+    id: string,
+    values: Partial<Appointment>,
+  ): Promise<void> {
     await manager.update(Appointment, id, values);
   }
 

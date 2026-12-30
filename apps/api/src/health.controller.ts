@@ -4,7 +4,7 @@ import type { HealthResponse } from '@salonhub/shared';
 @Controller('health')
 export class HealthController {
   @Get()
-  check(): HealthResponse {
+  public check(): HealthResponse {
     return { status: 'ok', service: 'api', timestamp: new Date().toISOString() };
   }
 }

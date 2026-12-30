@@ -15,12 +15,12 @@ export class FavoriteService {
     private readonly businessRepository: BusinessRepository,
   ) {}
 
-  has(user_id: string, business_id: string): Promise<boolean> {
+  public has(user_id: string, business_id: string): Promise<boolean> {
     return this.favoriteRepository.exists(this.dataSource.manager, user_id, business_id);
   }
 
   /** Saving twice has no extra effect. */
-  async add(user_id: string, business_id: string): Promise<void> {
+  public async add(user_id: string, business_id: string): Promise<void> {
     const { manager } = this.dataSource;
     const business = await this.businessRepository.findById(manager, business_id);
     if (!business) throw notFound('Business');
@@ -31,12 +31,15 @@ export class FavoriteService {
   }
 
   /** Removing a missing favorite succeeds. */
-  async remove(user_id: string, business_id: string): Promise<void> {
+  public async remove(user_id: string, business_id: string): Promise<void> {
     await this.favoriteRepository.remove(this.dataSource.manager, user_id, business_id);
   }
 
   /** Newest first. Unpublished businesses are hidden, not removed. */
-  async list(user_id: string, { page, page_size }: FavoriteQuery): Promise<Paginated<Favorite>> {
+  public async list(
+    user_id: string,
+    { page, page_size }: FavoriteQuery,
+  ): Promise<Paginated<Favorite>> {
     const [items, total] = await this.favoriteRepository.findPage(
       this.dataSource.manager,
       user_id,

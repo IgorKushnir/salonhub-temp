@@ -7,12 +7,18 @@ const node = { id: true, name: true } as const;
 /** A business has at most one location. */
 @Injectable()
 export class BusinessLocationRepository {
-  findByBusiness(manager: EntityManager, business_id: string): Promise<BusinessLocation | null> {
+  public findByBusiness(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<BusinessLocation | null> {
     return manager.findOneBy(BusinessLocation, { business_id });
   }
 
   /** With the city and the district. */
-  findWithPlace(manager: EntityManager, business_id: string): Promise<BusinessLocation | null> {
+  public findWithPlace(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<BusinessLocation | null> {
     return manager.findOne(BusinessLocation, {
       where: { business_id },
       relations: { city: true, district: true },
@@ -20,7 +26,10 @@ export class BusinessLocationRepository {
   }
 
   /** Only the columns that admins may see. */
-  findForAdmin(manager: EntityManager, business_id: string): Promise<BusinessLocation | null> {
+  public findForAdmin(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<BusinessLocation | null> {
     return manager.findOne(BusinessLocation, {
       where: { business_id },
       relations: { city: true, district: true },
@@ -36,7 +45,10 @@ export class BusinessLocationRepository {
   }
 
   /** With the cities. */
-  findByBusinesses(manager: EntityManager, business_ids: string[]): Promise<BusinessLocation[]> {
+  public findByBusinesses(
+    manager: EntityManager,
+    business_ids: string[],
+  ): Promise<BusinessLocation[]> {
     return manager.find(BusinessLocation, {
       where: { business_id: In(business_ids) },
       relations: { city: true },
@@ -44,7 +56,7 @@ export class BusinessLocationRepository {
   }
 
   /** Creates the location or replaces it as a whole. */
-  async save(
+  public async save(
     manager: EntityManager,
     business_id: string,
     values: Partial<BusinessLocation>,

@@ -5,12 +5,12 @@ import { Favorite } from '../database/entities';
 
 @Injectable()
 export class FavoriteRepository {
-  exists(manager: EntityManager, user_id: string, business_id: string): Promise<boolean> {
+  public exists(manager: EntityManager, user_id: string, business_id: string): Promise<boolean> {
     return manager.existsBy(Favorite, { user_id, business_id });
   }
 
   /** Only of published businesses, newest first. */
-  findPage(
+  public findPage(
     manager: EntityManager,
     user_id: string,
     { page, page_size }: PageParams,
@@ -25,7 +25,7 @@ export class FavoriteRepository {
   }
 
   /** Adding twice has no extra effect. */
-  async add(manager: EntityManager, user_id: string, business_id: string): Promise<void> {
+  public async add(manager: EntityManager, user_id: string, business_id: string): Promise<void> {
     await manager
       .createQueryBuilder()
       .insert()
@@ -35,11 +35,11 @@ export class FavoriteRepository {
       .execute();
   }
 
-  async remove(manager: EntityManager, user_id: string, business_id: string): Promise<void> {
+  public async remove(manager: EntityManager, user_id: string, business_id: string): Promise<void> {
     await manager.delete(Favorite, { user_id, business_id });
   }
 
-  async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
+  public async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
     await manager.delete(Favorite, { user_id });
   }
 }

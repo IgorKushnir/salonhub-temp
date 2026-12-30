@@ -11,20 +11,32 @@ export const CLIENT_NAME_ORDER = `${CLIENT_NAME} COLLATE "uk-x-icu"`;
 
 @Injectable()
 export class ClientRepository {
-  getById(manager: EntityManager, id: string): Promise<Client> {
+  public getById(manager: EntityManager, id: string): Promise<Client> {
     return manager.findOneByOrFail(Client, { id });
   }
 
-  findInBusiness(manager: EntityManager, business_id: string, id: string): Promise<Client | null> {
+  public findInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    id: string,
+  ): Promise<Client | null> {
     return manager.findOneBy(Client, { id, business_id, deleted_at: IsNull() });
   }
 
-  findByPhone(manager: EntityManager, business_id: string, phone: string): Promise<Client | null> {
+  public findByPhone(
+    manager: EntityManager,
+    business_id: string,
+    phone: string,
+  ): Promise<Client | null> {
     return manager.findOneBy(Client, { business_id, phone });
   }
 
   /** Whatever the letter case. */
-  findByEmail(manager: EntityManager, business_id: string, email: string): Promise<Client | null> {
+  public findByEmail(
+    manager: EntityManager,
+    business_id: string,
+    email: string,
+  ): Promise<Client | null> {
     return manager
       .createQueryBuilder(Client, 'client')
       .where('client.business_id = :business_id', { business_id })
@@ -33,7 +45,7 @@ export class ClientRepository {
   }
 
   /** By name. The text is looked for in the name, the email and the phone. */
-  findPage(
+  public findPage(
     manager: EntityManager,
     business_id: string,
     { search, page, page_size }: PageParams & { search?: string },
@@ -58,14 +70,22 @@ export class ClientRepository {
   }
 
   /** The lock blocks new visits of the client. */
-  lockInBusiness(manager: EntityManager, business_id: string, id: string): Promise<Client | null> {
+  public lockInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    id: string,
+  ): Promise<Client | null> {
     return manager.findOne(Client, {
       where: { id, business_id, deleted_at: IsNull() },
       lock: { mode: 'pessimistic_write' },
     });
   }
 
-  lockByUser(manager: EntityManager, business_id: string, user_id: string): Promise<Client | null> {
+  public lockByUser(
+    manager: EntityManager,
+    business_id: string,
+    user_id: string,
+  ): Promise<Client | null> {
     return manager.findOne(Client, {
       where: { business_id, user_id },
       lock: { mode: 'pessimistic_write' },
@@ -73,7 +93,7 @@ export class ClientRepository {
   }
 
   /** So that the online bookings of one person are counted one after another. */
-  lockById(manager: EntityManager, id: string): Promise<Client | null> {
+  public lockById(manager: EntityManager, id: string): Promise<Client | null> {
     return manager.findOne(Client, {
       where: { id, deleted_at: IsNull() },
       lock: { mode: 'pessimistic_write' },
@@ -81,7 +101,11 @@ export class ClientRepository {
   }
 
   /** Keeps the client as they are while a visit is saved. */
-  shareInBusiness(manager: EntityManager, business_id: string, id: string): Promise<Client | null> {
+  public shareInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    id: string,
+  ): Promise<Client | null> {
     return manager.findOne(Client, {
       where: { id, business_id, deleted_at: IsNull() },
       lock: { mode: 'pessimistic_read' },
@@ -89,7 +113,7 @@ export class ClientRepository {
   }
 
   /** The same for the client of a stored visit, who may be deleted. */
-  shareById(manager: EntityManager, id: string): Promise<Client> {
+  public shareById(manager: EntityManager, id: string): Promise<Client> {
     return manager.findOneOrFail(Client, { where: { id }, lock: { mode: 'pessimistic_read' } });
   }
 
@@ -97,7 +121,7 @@ export class ClientRepository {
    * The client with this phone, who is created when there is none. A known one does not change.
    * `null` when the client was deleted before the lock: then the phone is free again.
    */
-  async shareOrCreateByPhone(
+  public async shareOrCreateByPhone(
     manager: EntityManager,
     business_id: string,
     { phone, first_name, last_name }: NewVisitClient & { phone: string },
@@ -113,16 +137,16 @@ export class ClientRepository {
     });
   }
 
-  create(manager: EntityManager, values: Partial<Client>): Promise<Client> {
+  public create(manager: EntityManager, values: Partial<Client>): Promise<Client> {
     return manager.save(manager.create(Client, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Client>): Promise<void> {
+  public async update(manager: EntityManager, id: string, values: Partial<Client>): Promise<void> {
     await manager.update(Client, id, values);
   }
 
   /** `false` when the client was deleted or linked to an account meanwhile. */
-  async linkUser(manager: EntityManager, id: string, user_id: string): Promise<boolean> {
+  public async linkUser(manager: EntityManager, id: string, user_id: string): Promise<boolean> {
     const { affected } = await manager.update(
       Client,
       { id, user_id: IsNull(), deleted_at: IsNull() },
@@ -131,11 +155,11 @@ export class ClientRepository {
     return Boolean(affected);
   }
 
-  async unlinkUser(manager: EntityManager, user_id: string): Promise<void> {
+  public async unlinkUser(manager: EntityManager, user_id: string): Promise<void> {
     await manager.update(Client, { user_id }, { user_id: null });
   }
 
-  async remove(manager: EntityManager, id: string): Promise<void> {
+  public async remove(manager: EntityManager, id: string): Promise<void> {
     await manager.delete(Client, id);
   }
 }

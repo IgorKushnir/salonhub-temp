@@ -30,7 +30,7 @@ export class ClientController {
   constructor(private readonly clients: ClientService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Query() query: ClientQueryDto,
@@ -39,7 +39,7 @@ export class ClientController {
   }
 
   @Post()
-  create(
+  public create(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: CreateClientDto,
@@ -48,7 +48,7 @@ export class ClientController {
   }
 
   @Get(':id')
-  get(
+  public get(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<ClientDetailsDto> {
@@ -56,7 +56,7 @@ export class ClientController {
   }
 
   @Patch(':id')
-  update(
+  public update(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() dto: UpdateClientDto,
@@ -66,7 +66,7 @@ export class ClientController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(
+  public remove(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<void> {

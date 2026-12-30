@@ -22,7 +22,7 @@ export class SessionService {
     private readonly sessionRepository: SessionRepository,
   ) {}
 
-  async start(manager: EntityManager, user_id: string, device?: string): Promise<TokenPair> {
+  public async start(manager: EntityManager, user_id: string, device?: string): Promise<TokenPair> {
     const secret = createToken();
     const session = await this.sessionRepository.create(manager, {
       user_id,
@@ -34,7 +34,7 @@ export class SessionService {
   }
 
   /** Trades a refresh token for a new pair; a reused token closes the session. */
-  async refresh(refresh_token: string): Promise<TokenPair> {
+  public async refresh(refresh_token: string): Promise<TokenPair> {
     const [id, secret = ''] = refresh_token.split('.');
     if (!UuidSchema.safeParse(id).success) throw unauthorized();
     // The rejection is returned, not thrown: throwing would roll the revocation back.
@@ -56,11 +56,11 @@ export class SessionService {
     return pair;
   }
 
-  async revoke(id: string): Promise<void> {
+  public async revoke(id: string): Promise<void> {
     await this.sessionRepository.revoke(this.dataSource.manager, id, new Date());
   }
 
-  isLive({ user_id, session_id }: Auth): Promise<boolean> {
+  public isLive({ user_id, session_id }: Auth): Promise<boolean> {
     return this.sessionRepository.isLive(
       this.dataSource.manager,
       { id: session_id, user_id },

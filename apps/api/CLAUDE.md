@@ -26,6 +26,13 @@ NestJS + TypeORM + PostgreSQL. These rules add to the root `CLAUDE.md`; entities
 - Names are clear outside their file: `SuggestionResult`, not `Result`.
 - Exceptions: aliases of DTOs in `dto/`, and types local to a test or a script.
 
+## Classes
+
+- Every method, getter and setter has an explicit `public` or `private` (`public async list(…)`). ESLint checks it, except in tests and migrations. Constructors have no modifier; their injected fields are `private readonly`.
+- A method is `private` unless something outside the class calls it. Use `protected` only for a real subclass.
+- Public methods stand above private ones.
+- A helper that does not use `this` is a function outside the class; export it only when another file needs it.
+
 ## Providers (third-party services)
 
 - Every external service (SMS, storage, geocoding, sign-in keys, payments, email) has its own folder `src/providers/<name>/`:

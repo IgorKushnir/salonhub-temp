@@ -15,19 +15,19 @@ const unansweredOf = (business_id: string): FindOptionsWhere<Review>[] => [
 /** Pages are newest first, with the author, the employee and the procedure of each review. */
 @Injectable()
 export class ReviewRepository {
-  findById(manager: EntityManager, id: string): Promise<Review | null> {
+  public findById(manager: EntityManager, id: string): Promise<Review | null> {
     return manager.findOneBy(Review, { id });
   }
 
-  getById(manager: EntityManager, id: string): Promise<Review> {
+  public getById(manager: EntityManager, id: string): Promise<Review> {
     return manager.findOneByOrFail(Review, { id });
   }
 
-  findByAppointments(manager: EntityManager, appointment_ids: string[]): Promise<Review[]> {
+  public findByAppointments(manager: EntityManager, appointment_ids: string[]): Promise<Review[]> {
     return manager.findBy(Review, { appointment_id: In(appointment_ids) });
   }
 
-  findPublishedPage(
+  public findPublishedPage(
     manager: EntityManager,
     business_id: string,
     { employee_id, ...page }: PageParams & { employee_id?: string },
@@ -41,7 +41,7 @@ export class ReviewRepository {
   }
 
   /** Hidden ones too, with the businesses. */
-  findPageOfUser(
+  public findPageOfUser(
     manager: EntityManager,
     user_id: string,
     page: PageParams,
@@ -50,7 +50,7 @@ export class ReviewRepository {
   }
 
   /** Hidden ones too, unless only the unanswered are asked for. */
-  findPageOfBusiness(
+  public findPageOfBusiness(
     manager: EntityManager,
     business_id: string,
     { unanswered, ...page }: PageParams & { unanswered?: boolean },
@@ -58,11 +58,14 @@ export class ReviewRepository {
     return this.findPage(manager, unanswered ? unansweredOf(business_id) : { business_id }, page);
   }
 
-  countUnanswered(manager: EntityManager, business_id: string): Promise<number> {
+  public countUnanswered(manager: EntityManager, business_id: string): Promise<number> {
     return manager.count(Review, { where: unansweredOf(business_id) });
   }
 
-  async findPublishedRatings(manager: EntityManager, business_id: string): Promise<number[]> {
+  public async findPublishedRatings(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<number[]> {
     const reviews = await manager.find(Review, {
       select: { id: true, rating: true },
       where: { business_id, status: 'PUBLISHED' },
@@ -70,25 +73,29 @@ export class ReviewRepository {
     return reviews.map(({ rating }) => rating);
   }
 
-  existsFor(
+  public existsFor(
     manager: EntityManager,
     owner: { business_id: string } | { employee_id: string } | { user_id: string },
   ): Promise<boolean> {
     return manager.existsBy(Review, owner);
   }
 
-  lockInBusiness(manager: EntityManager, business_id: string, id: string): Promise<Review | null> {
+  public lockInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    id: string,
+  ): Promise<Review | null> {
     return manager.findOne(Review, {
       where: { id, business_id },
       lock: { mode: 'for_no_key_update' },
     });
   }
 
-  create(manager: EntityManager, values: Partial<Review>): Promise<Review> {
+  public create(manager: EntityManager, values: Partial<Review>): Promise<Review> {
     return manager.save(manager.create(Review, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Review>): Promise<void> {
+  public async update(manager: EntityManager, id: string, values: Partial<Review>): Promise<void> {
     await manager.update(Review, id, values);
   }
 

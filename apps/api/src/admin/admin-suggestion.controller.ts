@@ -13,13 +13,13 @@ export class AdminSuggestionController {
   constructor(private readonly suggestions: AdminSuggestionService) {}
 
   @Get()
-  list(@Query() query: PaginationDto): Promise<Paginated<AdminSuggestionDto>> {
+  public list(@Query() query: PaginationDto): Promise<Paginated<AdminSuggestionDto>> {
     return this.suggestions.listPending(query);
   }
 
   @Post(':id/decision')
   @HttpCode(204)
-  decide(
+  public decide(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() decision: SuggestionDecisionDto,

@@ -33,7 +33,7 @@ export class InviteService {
   ) {}
 
   /** The previous link stops working. Only this answer contains the token. */
-  create(
+  public create(
     user_id: string,
     business_id: string,
     employee_id: string,
@@ -60,7 +60,7 @@ export class InviteService {
     });
   }
 
-  revoke(
+  public revoke(
     user_id: string,
     business_id: string,
     employee_id: string,
@@ -77,7 +77,7 @@ export class InviteService {
   }
 
   /** What the owner of a link may know before joining. */
-  async preview(token: string, now = new Date()): Promise<InvitePreview> {
+  public async preview(token: string, now = new Date()): Promise<InvitePreview> {
     const { invite, employee } = await this.find(this.dataSource.manager, token, now);
     return { business_name: employee.business!.name, role: employee.role, email: invite.email };
   }
@@ -86,7 +86,7 @@ export class InviteService {
    * Links the user to the employee. Whoever has the link may use it: people sign in with other
    * addresses than the one the business knows. A refusal leaves the invite as it was.
    */
-  accept(user_id: string, token: string, now = new Date()): Promise<AcceptedInvite> {
+  public accept(user_id: string, token: string, now = new Date()): Promise<AcceptedInvite> {
     return this.dataSource
       .transaction(async (manager) => {
         const { employee } = await this.find(manager, token, now);

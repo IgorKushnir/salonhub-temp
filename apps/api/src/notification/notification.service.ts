@@ -48,7 +48,11 @@ export class NotificationService {
     private readonly employeeRepository: EmployeeRepository,
   ) {}
 
-  async onBooked(manager: EntityManager, appointment_id: string, now = new Date()): Promise<void> {
+  public async onBooked(
+    manager: EntityManager,
+    appointment_id: string,
+    now = new Date(),
+  ): Promise<void> {
     const context = await this.load(manager, appointment_id);
     if (!context) return;
     await this.planClientReminders(manager, context, now);
@@ -56,7 +60,7 @@ export class NotificationService {
   }
 
   /** Also for changed contacts. A message to the staff about the new visit is not lost. */
-  async onRescheduled(
+  public async onRescheduled(
     manager: EntityManager,
     appointment_id: string,
     now = new Date(),
@@ -83,7 +87,7 @@ export class NotificationService {
     );
   }
 
-  async onCancelled(
+  public async onCancelled(
     manager: EntityManager,
     appointment_id: string,
     now = new Date(),
@@ -97,7 +101,7 @@ export class NotificationService {
    * Sends what is due. Each notification is locked while it is delivered, so parallel workers
    * never send the same one, and is retried up to `NOTIFICATION_MAX_ATTEMPTS` times.
    */
-  async dispatchDue(send: Sender, now = new Date()): Promise<number> {
+  public async dispatchDue(send: Sender, now = new Date()): Promise<number> {
     const attempted: string[] = [];
     while (await this.dispatchNext(send, now, attempted));
     return attempted.length;

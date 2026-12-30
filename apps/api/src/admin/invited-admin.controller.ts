@@ -17,14 +17,17 @@ export class InvitedAdminController {
 
   @Post('preview')
   @HttpCode(200)
-  preview(@Body() { token }: InviteTokenDto): Promise<AdminInvitePreviewDto> {
+  public preview(@Body() { token }: InviteTokenDto): Promise<AdminInvitePreviewDto> {
     return this.invites.preview(token);
   }
 
   @Post('accept')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  accept(@CurrentUser() { user_id }: Auth, @Body() { token }: InviteTokenDto): Promise<void> {
+  public accept(
+    @CurrentUser() { user_id }: Auth,
+    @Body() { token }: InviteTokenDto,
+  ): Promise<void> {
     return this.invites.accept(user_id, token);
   }
 }

@@ -26,7 +26,7 @@ export class VisitService {
     private readonly employeeRepository: EmployeeRepository,
   ) {}
 
-  async list(
+  public async list(
     user_id: string,
     { period, page, page_size }: VisitQuery,
     now = new Date(),

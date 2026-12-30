@@ -5,7 +5,10 @@ import { Appointment, Notification } from '../database/entities';
 @Injectable()
 export class NotificationRepository {
   /** Messages to the staff about a new visit that were not sent yet. */
-  findUnsentToStaff(manager: EntityManager, appointment_id: string): Promise<Notification[]> {
+  public findUnsentToStaff(
+    manager: EntityManager,
+    appointment_id: string,
+  ): Promise<Notification[]> {
     return manager.findBy(Notification, {
       appointment_id,
       status: 'PENDING',
@@ -14,7 +17,7 @@ export class NotificationRepository {
   }
 
   /** Skips what another worker is sending, and the given ids. */
-  lockNextDue(
+  public lockNextDue(
     manager: EntityManager,
     now: Date,
     except_ids: string[],
@@ -30,15 +33,19 @@ export class NotificationRepository {
     return due.getOne();
   }
 
-  async createMany(manager: EntityManager, rows: Partial<Notification>[]): Promise<void> {
+  public async createMany(manager: EntityManager, rows: Partial<Notification>[]): Promise<void> {
     if (rows.length) await manager.insert(Notification, rows);
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Notification>): Promise<void> {
+  public async update(
+    manager: EntityManager,
+    id: string,
+    values: Partial<Notification>,
+  ): Promise<void> {
     await manager.update(Notification, id, values);
   }
 
-  async cancelPending(manager: EntityManager, appointment_id: string): Promise<void> {
+  public async cancelPending(manager: EntityManager, appointment_id: string): Promise<void> {
     await manager.update(
       Notification,
       { appointment_id, status: 'PENDING' },
@@ -46,11 +53,11 @@ export class NotificationRepository {
     );
   }
 
-  async removeByRecipient(manager: EntityManager, recipient_user_id: string): Promise<void> {
+  public async removeByRecipient(manager: EntityManager, recipient_user_id: string): Promise<void> {
     await manager.delete(Notification, { recipient_user_id });
   }
 
-  async removeByClient(manager: EntityManager, client_id: string): Promise<void> {
+  public async removeByClient(manager: EntityManager, client_id: string): Promise<void> {
     const visits = manager
       .createQueryBuilder()
       .subQuery()

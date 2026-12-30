@@ -35,7 +35,7 @@ export class ReminderService {
     private readonly reminderSettingsRepository: ReminderSettingsRepository,
   ) {}
 
-  async settings(user_id: string, business_id: string): Promise<ReminderSettingsView> {
+  public async settings(user_id: string, business_id: string): Promise<ReminderSettingsView> {
     const actor = await this.access.actor(user_id, business_id);
     assertCanManage(actor);
     return view(
@@ -43,7 +43,7 @@ export class ReminderService {
     );
   }
 
-  async channels(user_id: string, business_id: string): Promise<ReminderPageChannel[]> {
+  public async channels(user_id: string, business_id: string): Promise<ReminderPageChannel[]> {
     const actor = await this.access.actor(user_id, business_id);
     assertCanManage(actor);
     return availableChannels(this.sms);
@@ -53,7 +53,7 @@ export class ReminderService {
    * Replaces the whole settings. The business lock serializes saves. A channel without a provider is
    * refused, so a saved reminder can always be sent.
    */
-  save(
+  public save(
     user_id: string,
     business_id: string,
     dto: SaveReminderSettingsDto,

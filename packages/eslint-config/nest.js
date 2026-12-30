@@ -10,4 +10,14 @@ export default [
       '@typescript-eslint/consistent-type-imports': 'off',
     },
   },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/test/**', 'src/database/migrations/**', '**/*.test.ts'],
+    rules: {
+      '@typescript-eslint/explicit-member-accessibility': [
+        'error',
+        { overrides: { constructors: 'off', properties: 'off' } },
+      ],
+    },
+  },
 ];

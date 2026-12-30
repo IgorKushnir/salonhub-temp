@@ -15,7 +15,7 @@ export class AvailabilityService {
     private readonly businessWorkingHourRepository: BusinessWorkingHourRepository,
   ) {}
 
-  async freeTimes(
+  public async freeTimes(
     manager: EntityManager,
     { business, employee_id, procedure, from, to, now }: FreeTimesInput,
   ): Promise<FreeDay[]> {

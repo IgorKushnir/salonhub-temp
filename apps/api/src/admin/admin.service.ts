@@ -14,13 +14,13 @@ export class AdminService {
   ) {}
 
   /** By name, with the email of the newest invite each of them accepted. */
-  async list(): Promise<Admin[]> {
+  public async list(): Promise<Admin[]> {
     const rows = await this.userRepository.findAdmins(this.dataSource.manager);
     return AdminSchema.array().parse(rows);
   }
 
   /** Takes the right away. The account and its decisions stay. */
-  async remove(admin_id: string, id: string): Promise<void> {
+  public async remove(admin_id: string, id: string): Promise<void> {
     if (admin_id === id) throw conflict('OWN_RECORD', 'You cannot remove yourself');
     await this.dataSource.transaction(async (manager) => {
       if (!(await this.userRepository.revokeAdmin(manager, id))) throw notFound('Admin');

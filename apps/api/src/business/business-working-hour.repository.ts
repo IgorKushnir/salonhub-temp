@@ -4,7 +4,10 @@ import { BusinessWorkingHour } from '../database/entities';
 
 @Injectable()
 export class BusinessWorkingHourRepository {
-  findOfBusiness(manager: EntityManager, business_id: string): Promise<BusinessWorkingHour[]> {
+  public findOfBusiness(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<BusinessWorkingHour[]> {
     return manager.find(BusinessWorkingHour, {
       where: { business_id },
       order: { weekday: 'ASC' },
@@ -12,7 +15,7 @@ export class BusinessWorkingHourRepository {
   }
 
   /** Replaces the whole week. Needs the lock of the business. */
-  async replace(
+  public async replace(
     manager: EntityManager,
     business_id: string,
     days: Partial<BusinessWorkingHour>[],

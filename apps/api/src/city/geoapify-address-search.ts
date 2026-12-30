@@ -26,7 +26,7 @@ export class GeoapifyAddressSearch extends AddressSearch {
     super();
   }
 
-  async find({ search }: AddressQuery, city: AddressCity): Promise<AddressSuggestion[]> {
+  public async find({ search }: AddressQuery, city: AddressCity): Promise<AddressSuggestion[]> {
     const key = this.config.get<string>('GEOAPIFY_API_KEY');
     if (!key) throw noAnswer();
     try {

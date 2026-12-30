@@ -37,7 +37,7 @@ export class BookingService {
   ) {}
 
   /** Also by an earlier address of the business; the answer has the current one. */
-  async options(slug: string, procedure_id: string): Promise<BookingOptions> {
+  public async options(slug: string, procedure_id: string): Promise<BookingOptions> {
     const { business, procedure, performers } = await this.bookable(slug, procedure_id);
     const { manager } = this.dataSource;
     const [location, media] = await Promise.all([
@@ -74,7 +74,7 @@ export class BookingService {
     });
   }
 
-  async freeTimes(
+  public async freeTimes(
     slug: string,
     procedure_id: string,
     { employee_id, from, to }: FreeTimesQuery,
@@ -93,12 +93,12 @@ export class BookingService {
     });
   }
 
-  async requestCode({ phone, locale }: RequestBookingCodeDto): Promise<void> {
+  public async requestCode({ phone, locale }: RequestBookingCodeDto): Promise<void> {
     this.assertGuests();
     await this.otp.request(phone, 'BOOKING', locale);
   }
 
-  bookAsGuest({
+  public bookAsGuest({
     first_name,
     last_name,
     phone,

@@ -12,7 +12,7 @@ export class VisitController {
   constructor(private readonly visits: VisitService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Query() query: VisitQueryDto,
   ): Promise<Paginated<ClientVisitDto>> {

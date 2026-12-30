@@ -12,7 +12,7 @@ export class DiscountController {
   constructor(private readonly discounts: DiscountService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<Discount[]> {
@@ -20,7 +20,7 @@ export class DiscountController {
   }
 
   @Put()
-  save(
+  public save(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: SaveDiscountsDto,

@@ -32,12 +32,12 @@ export class CatalogSuggestionService {
   ) {}
 
   /** The suggestions of the business, newest first. */
-  async list(user_id: string, business_id: string): Promise<SuggestionView[]> {
+  public async list(user_id: string, business_id: string): Promise<SuggestionView[]> {
     assertCanManage(await this.access.actor(user_id, business_id));
     return this.views(this.dataSource.manager, { business_id });
   }
 
-  create(
+  public create(
     user_id: string,
     business_id: string,
     dto: CreateCatalogSuggestionDto,

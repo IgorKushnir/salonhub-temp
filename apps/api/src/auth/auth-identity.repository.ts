@@ -6,7 +6,7 @@ import { AuthIdentity } from '../database/entities';
 @Injectable()
 export class AuthIdentityRepository {
   /** With the user. */
-  findBySubject(
+  public findBySubject(
     manager: EntityManager,
     provider: AuthProvider,
     provider_subject: string,
@@ -17,14 +17,14 @@ export class AuthIdentityRepository {
     });
   }
 
-  async create(
+  public async create(
     manager: EntityManager,
     values: Pick<AuthIdentity, 'user_id' | 'provider' | 'provider_subject' | 'email'>,
   ): Promise<void> {
     await manager.insert(AuthIdentity, values);
   }
 
-  async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
+  public async removeByUser(manager: EntityManager, user_id: string): Promise<void> {
     await manager.delete(AuthIdentity, { user_id });
   }
 }

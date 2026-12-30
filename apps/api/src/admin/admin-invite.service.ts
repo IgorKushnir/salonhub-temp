@@ -38,7 +38,7 @@ export class AdminInviteService {
   ) {}
 
   /** Invites that can still be accepted, newest first. */
-  async list(now = new Date()): Promise<AdminInviteView[]> {
+  public async list(now = new Date()): Promise<AdminInviteView[]> {
     const invites = await this.adminInviteRepository.findPending(this.dataSource.manager, now);
     return invites.map(toView);
   }
@@ -47,7 +47,11 @@ export class AdminInviteService {
    * The previous link of the email stops working. Only this answer contains the token.
    * `created_by` is `null` for the server command.
    */
-  create(email: string, created_by: string | null, now = new Date()): Promise<CreatedAdminInvite> {
+  public create(
+    email: string,
+    created_by: string | null,
+    now = new Date(),
+  ): Promise<CreatedAdminInvite> {
     return this.dataSource.transaction(async (manager) => {
       if (created_by) {
         // An admin who is being removed now must not leave a new invite behind.
@@ -69,13 +73,13 @@ export class AdminInviteService {
     });
   }
 
-  async revoke(id: string, now = new Date()): Promise<void> {
+  public async revoke(id: string, now = new Date()): Promise<void> {
     const revoked = await this.adminInviteRepository.revoke(this.dataSource.manager, id, now);
     if (!revoked) throw notFound('Invite');
   }
 
   /** The invited email is not told: anyone with the link could otherwise register it. */
-  async preview(token: string, now = new Date()): Promise<AdminInvitePreview> {
+  public async preview(token: string, now = new Date()): Promise<AdminInvitePreview> {
     const invite = await this.adminInviteRepository.findByToken(
       this.dataSource.manager,
       hashToken(token),
@@ -89,7 +93,7 @@ export class AdminInviteService {
    * because typed emails are not verified yet, but a forwarded link does not work for just anyone.
    * A refusal leaves the invite pending.
    */
-  accept(user_id: string, token: string, now = new Date()): Promise<void> {
+  public accept(user_id: string, token: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const user = await this.userRepository.lockActive(manager, user_id);
       if (!user) throw notFound('User');

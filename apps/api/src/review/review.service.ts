@@ -70,7 +70,7 @@ export class ReviewService {
   ) {}
 
   /** Published reviews, newest first. The caller has checked that the business is public. */
-  async listPublic(
+  public async listPublic(
     business_id: string,
     { employee_id, page, page_size }: ReviewQuery,
   ): Promise<Paginated<PublicReview>> {
@@ -84,7 +84,10 @@ export class ReviewService {
   }
 
   /** What the account has written, hidden reviews too, newest first. */
-  async listOwn(user_id: string, { page, page_size }: MyReviewQuery): Promise<Paginated<MyReview>> {
+  public async listOwn(
+    user_id: string,
+    { page, page_size }: MyReviewQuery,
+  ): Promise<Paginated<MyReview>> {
     const [reviews, total] = await this.reviewRepository.findPageOfUser(
       this.dataSource.manager,
       user_id,
@@ -106,7 +109,7 @@ export class ReviewService {
   }
 
   /** Every review of the business, hidden ones too, for its owner and managers. */
-  async listForBusiness(
+  public async listForBusiness(
     user_id: string,
     business_id: string,
     { unanswered, page, page_size }: BusinessReviewQuery,
@@ -133,7 +136,7 @@ export class ReviewService {
     return { items, total, page, page_size, unanswered: waiting };
   }
 
-  async create(
+  public async create(
     user_id: string,
     { appointment_id, rating, text }: CreateReviewDto,
     now = new Date(),
@@ -166,7 +169,7 @@ export class ReviewService {
   }
 
   /** Posts the business reply, or edits it; `replied_at` keeps the time of the first one. */
-  async reply(
+  public async reply(
     user_id: string,
     business_id: string,
     id: string,
@@ -186,7 +189,7 @@ export class ReviewService {
   }
 
   /** Keeps the text, so that deleting and posting again does not give another 30 days. */
-  async deleteReply(
+  public async deleteReply(
     user_id: string,
     business_id: string,
     id: string,
@@ -201,7 +204,7 @@ export class ReviewService {
     });
   }
 
-  moderate(id: string, { status, reason }: ModerateReviewDto): Promise<void> {
+  public moderate(id: string, { status, reason }: ModerateReviewDto): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const review = await this.reviewRepository.findById(manager, id);
       if (!review) throw notFound('Review');

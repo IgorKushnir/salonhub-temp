@@ -12,7 +12,7 @@ export class MyReviewController {
   constructor(private readonly reviews: ReviewService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Query() query: MyReviewQueryDto,
   ): Promise<Paginated<MyReview>> {

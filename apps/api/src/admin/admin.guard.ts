@@ -15,7 +15,7 @@ export class AdminGuard implements CanActivate {
     private readonly userRepository: UserRepository,
   ) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  public async canActivate(context: ExecutionContext): Promise<boolean> {
     const { auth } = context.switchToHttp().getRequest<{ auth?: Auth }>();
     if (!auth) throw new Error('AdminGuard needs AuthGuard before it');
     if (!(await this.userRepository.isAdmin(this.dataSource.manager, auth.user_id))) {

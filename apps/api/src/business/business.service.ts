@@ -77,7 +77,7 @@ export class BusinessService {
   ) {}
 
   /** Creates a draft together with its `OWNER` employee, bookable for a solo master. */
-  create(owner_id: string, dto: CreateBusinessDto): Promise<Business> {
+  public create(owner_id: string, dto: CreateBusinessDto): Promise<Business> {
     return this.dataSource
       .transaction(async (manager) => {
         const owner = await this.userRepository.findById(manager, owner_id);
@@ -98,7 +98,7 @@ export class BusinessService {
   }
 
   /** Businesses the user owns, in every status, newest first. */
-  async listOwned(
+  public async listOwned(
     owner_id: string,
     { status, page, page_size }: OwnedBusinessQuery,
   ): Promise<Paginated<Business>> {
@@ -111,13 +111,13 @@ export class BusinessService {
   }
 
   /** Businesses of other people where the user is an active manager or employee, by name. */
-  async listWorking(user_id: string): Promise<WorkingBusiness[]> {
+  public async listWorking(user_id: string): Promise<WorkingBusiness[]> {
     const records = await this.employeeRepository.findJobs(this.dataSource.manager, user_id);
     return records.map(({ business, role }) => toWorkingBusiness(business!, role));
   }
 
   /** For any staff member, in every status. */
-  async details(user_id: string, id: string): Promise<OwnedBusinessDetails> {
+  public async details(user_id: string, id: string): Promise<OwnedBusinessDetails> {
     const { manager } = this.dataSource;
     const { role } = await this.access.actor(user_id, id);
     const [business, location, working_hours, missing_for_review, decision] = await Promise.all([
@@ -142,7 +142,12 @@ export class BusinessService {
    * texts change stops being public in the same statement, so nobody sees them before an admin.
    * A hidden one stays hidden, and the change is remembered until an admin has seen it.
    */
-  update(user_id: string, id: string, dto: UpdateBusinessDto, now = new Date()): Promise<Business> {
+  public update(
+    user_id: string,
+    id: string,
+    dto: UpdateBusinessDto,
+    now = new Date(),
+  ): Promise<Business> {
     return this.dataSource
       .transaction(async (manager) => {
         const business = await this.lockManaged(manager, user_id, id);
@@ -174,7 +179,7 @@ export class BusinessService {
    * Removes a business without history. Otherwise it is marked as deleted, because appointments,
    * reviews and moderation records are also the history of other people.
    */
-  remove(user_id: string, id: string, now = new Date()): Promise<'removed' | 'hidden'> {
+  public remove(user_id: string, id: string, now = new Date()): Promise<'removed' | 'hidden'> {
     return this.dataSource.transaction(async (manager) => {
       assertIsOwner(await this.access.actor(user_id, id, manager));
       // The lock also blocks new rows that would refer to the business.
@@ -197,7 +202,7 @@ export class BusinessService {
   }
 
   /** Creates the location or replaces it as a whole. */
-  setLocation(user_id: string, id: string, dto: SetLocationDto): Promise<Location> {
+  public setLocation(user_id: string, id: string, dto: SetLocationDto): Promise<Location> {
     return this.dataSource.transaction(async (manager) => {
       await this.lockManaged(manager, user_id, id);
       const current = await this.businessLocationRepository.findByBusiness(manager, id);
@@ -218,7 +223,11 @@ export class BusinessService {
   }
 
   /** Replaces the whole week. */
-  setWorkingHours(user_id: string, id: string, dto: SetWorkingHoursDto): Promise<WorkingHour[]> {
+  public setWorkingHours(
+    user_id: string,
+    id: string,
+    dto: SetWorkingHoursDto,
+  ): Promise<WorkingHour[]> {
     return this.dataSource.transaction(async (manager) => {
       // The lock keeps two simultaneous weeks from mixing.
       await this.lockManaged(manager, user_id, id);
@@ -230,7 +239,7 @@ export class BusinessService {
   }
 
   /** The owner sends a complete business for approval, for the first time or after a rejection. */
-  async submitForReview(
+  public async submitForReview(
     user_id: string,
     id: string,
     now = new Date(),
@@ -250,7 +259,7 @@ export class BusinessService {
   }
 
   /** The owner takes a public business out of view. Its data and booked visits do not change. */
-  async hide(user_id: string, id: string): Promise<OwnedBusinessDetails> {
+  public async hide(user_id: string, id: string): Promise<OwnedBusinessDetails> {
     await this.dataSource.transaction(async (manager) => {
       const business = await this.lockOwned(manager, user_id, id);
       if (business.status !== 'PUBLISHED') {
@@ -265,7 +274,7 @@ export class BusinessService {
    * The owner shows a business again. It is public at once, unless its approved texts were changed
    * while it was hidden: then it waits for an admin first.
    */
-  async show(user_id: string, id: string, now = new Date()): Promise<OwnedBusinessDetails> {
+  public async show(user_id: string, id: string, now = new Date()): Promise<OwnedBusinessDetails> {
     await this.dataSource.transaction(async (manager) => {
       const business = await this.lockOwned(manager, user_id, id);
       if (business.status !== 'HIDDEN') {
@@ -289,7 +298,7 @@ export class BusinessService {
    * Applies an admin decision and writes it to the moderation log in one transaction. `seen` is the
    * `updated_at` the admin has read: a newer version is refused, so nobody approves an unread text.
    */
-  moderate(
+  public moderate(
     id: string,
     admin_id: string,
     { action, reason }: CreateModerationEventDto,

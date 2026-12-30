@@ -4,12 +4,15 @@ import { ReminderSettings } from '../database/entities';
 
 @Injectable()
 export class ReminderSettingsRepository {
-  findByBusiness(manager: EntityManager, business_id: string): Promise<ReminderSettings | null> {
+  public findByBusiness(
+    manager: EntityManager,
+    business_id: string,
+  ): Promise<ReminderSettings | null> {
     return manager.findOneBy(ReminderSettings, { business_id });
   }
 
   /** Creates the settings of the business or replaces them as a whole. */
-  async save(
+  public async save(
     manager: EntityManager,
     values: Pick<ReminderSettings, 'business_id' | 'offsets' | 'channels' | 'copy_to_roles'>,
   ): Promise<ReminderSettings> {

@@ -20,7 +20,7 @@ export class BusinessAccessService {
    * 403, so that nobody can find out which businesses exist; a deleted business is gone for its
    * staff too.
    */
-  async actor(
+  public async actor(
     user_id: string,
     business_id: string,
     manager = this.dataSource.manager,
@@ -35,7 +35,7 @@ export class BusinessAccessService {
    * wait for each other until the end of the transaction, so an employee and a procedure that refer
    * to each other cannot block one another. Bookings do not wait.
    */
-  async enter(
+  public async enter(
     manager: EntityManager,
     user_id: string,
     business_id: string,
@@ -48,7 +48,7 @@ export class BusinessAccessService {
   }
 
   /** The same for a booking. Bookings do not wait for each other, but the business stays. */
-  async enterBooking(
+  public async enterBooking(
     manager: EntityManager,
     user_id: string,
     business_id: string,
@@ -57,7 +57,7 @@ export class BusinessAccessService {
     return { actor, business: await this.lock(manager, business_id, 'for_key_share') };
   }
 
-  async lock(
+  public async lock(
     manager: EntityManager,
     business_id: string,
     mode: 'for_no_key_update' | 'for_key_share' = 'for_no_key_update',

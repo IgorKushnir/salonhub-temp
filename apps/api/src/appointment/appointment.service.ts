@@ -69,7 +69,7 @@ export class AppointmentService {
     private readonly userRepository: UserRepository,
   ) {}
 
-  async list(
+  public async list(
     user_id: string,
     business_id: string,
     query: AppointmentQueryDto,
@@ -87,7 +87,7 @@ export class AppointmentService {
   }
 
   /** All visits that touch the local dates, with their pauses, except cancelled ones. */
-  async calendar(
+  public async calendar(
     user_id: string,
     business_id: string,
     { from, to, employee_id }: CalendarQueryDto,
@@ -107,13 +107,13 @@ export class AppointmentService {
     return visits.map(toView);
   }
 
-  async get(user_id: string, business_id: string, id: string): Promise<StaffAppointment> {
+  public async get(user_id: string, business_id: string, id: string): Promise<StaffAppointment> {
     const actor = await this.access.actor(user_id, business_id);
     return this.view(this.dataSource.manager, business_id, actor, id);
   }
 
   /** Records a visit at any free time, also in the past and outside the business hours. */
-  create(
+  public create(
     user_id: string,
     business_id: string,
     dto: CreateManualAppointmentDto,
@@ -151,7 +151,7 @@ export class AppointmentService {
    * Two first bookings of one person can both create their record: the later one is then repeated
    * and finds it.
    */
-  async bookOnline(
+  public async bookOnline(
     dto: CreateOnlineAppointmentDto,
     booker: Booker,
     now = new Date(),
@@ -172,6 +172,110 @@ export class AppointmentService {
         if (attempt === ONLINE_ATTEMPTS) throw clientNotAvailable();
       }
     }
+  }
+
+  /** Changes a scheduled visit. Values equal to the stored ones count as unchanged. */
+  public update(
+    user_id: string,
+    business_id: string,
+    id: string,
+    dto: UpdateAppointmentDto,
+    now = new Date(),
+  ): Promise<StaffAppointment> {
+    return this.dataSource.transaction(async (manager) => {
+      const { actor, business } = await this.access.enterBooking(manager, user_id, business_id);
+      const stored = await this.lock(manager, business_id, actor, id);
+      const {
+        employee_id = stored.employee_id,
+        procedure_id = stored.procedure_id,
+        starts_at: start,
+      } = dto;
+      const starts_at = start ? new Date(start) : stored.starts_at;
+      const given = employee_id !== stored.employee_id;
+      const chosen = given || procedure_id !== stored.procedure_id;
+      const moved = starts_at.getTime() !== stored.starts_at.getTime();
+      if (given) assertCanManageSchedule(actor, employee_id);
+      if (dto.client_id && dto.client_id !== stored.client_id) assertCanManage(actor);
+      if (stored.status !== 'SCHEDULED') {
+        throw conflict('APPOINTMENT_FINISHED', 'A finished visit cannot be changed');
+      }
+
+      const employees = await this.lockEmployees(manager, business_id, [
+        stored.employee_id,
+        employee_id,
+      ]);
+      if (chosen || moved) assertActive(employees.get(employee_id));
+      const snapshot = chosen
+        ? await this.snapshot(manager, business, employee_id, procedure_id, starts_at)
+        : // The price agreed at booking stays.
+          snapshotAppointment(starts_at, stored, null, stored.currency);
+      const before = await this.clientRepository.shareById(manager, stored.client_id);
+      const client =
+        dto.client_id === stored.client_id
+          ? before
+          : ((await this.resolveClient(manager, business_id, dto)) ?? before);
+      const other = client.id !== before.id;
+      if ((other || moved) && client.deleted_at) throw clientNotAvailable();
+
+      await this.appointmentRepository.update(manager, id, {
+        ...((chosen || moved) && { ...snapshot, employee_id, procedure_id }),
+        client_id: client.id,
+        ...(dto.comment !== undefined && { comment: dto.comment }),
+      });
+      if (moved || other) await this.notifications.onRescheduled(manager, id, now);
+      return this.view(manager, business_id, actor, id);
+    });
+  }
+
+  public updateStatus(
+    user_id: string,
+    business_id: string,
+    id: string,
+    status: AppointmentStatus,
+    now = new Date(),
+  ): Promise<StaffAppointment> {
+    return this.dataSource.transaction(async (manager) => {
+      const { actor } = await this.access.enterBooking(manager, user_id, business_id);
+      const stored = await this.lock(manager, business_id, actor, id);
+      if (!canTransitionAppointmentStatus(stored, status, now)) {
+        throw conflict('ILLEGAL_STATUS_TRANSITION', 'The visit cannot get this status', {
+          status: stored.status,
+        });
+      }
+      await this.lockEmployees(manager, business_id, [stored.employee_id]);
+      // A change of the contacts plans reminders again, and must see the new status.
+      await this.clientRepository.shareById(manager, stored.client_id);
+      await this.appointmentRepository.update(manager, id, { status });
+      if (status === 'CANCELLED') await this.notifications.onCancelled(manager, id, now);
+      return this.view(manager, business_id, actor, id);
+    });
+  }
+
+  /** Visits that touch the local date, with their pauses. */
+  public async busyTimes(
+    user_id: string,
+    business_id: string,
+    employee_id: string,
+    date: string,
+  ): Promise<BusyTime[]> {
+    const { manager } = this.dataSource;
+    assertCanManageSchedule(await this.access.actor(user_id, business_id), employee_id);
+    const employee = await this.employeeRepository.findWithBusiness(
+      manager,
+      business_id,
+      employee_id,
+    );
+    if (!employee) throw notFound('Employee');
+    const midnight = (day: string) => localTimeToInstant(day, '00:00', employee.business!.timezone);
+    const visits = await this.appointmentRepository.findBusy(manager, employee_id, {
+      start: midnight(date),
+      end: midnight(addDays(date, 1)),
+    });
+    return visits.map(({ id, starts_at, buffer_end_at }) => ({
+      appointment_id: id,
+      starts_at: starts_at.toISOString(),
+      buffer_end_at: buffer_end_at.toISOString(),
+    }));
   }
 
   private async insertOnline(
@@ -274,110 +378,6 @@ export class AppointmentService {
       now,
     });
     return days.some((day) => day.starts_at.includes(visit.starts_at.toISOString()));
-  }
-
-  /** Changes a scheduled visit. Values equal to the stored ones count as unchanged. */
-  update(
-    user_id: string,
-    business_id: string,
-    id: string,
-    dto: UpdateAppointmentDto,
-    now = new Date(),
-  ): Promise<StaffAppointment> {
-    return this.dataSource.transaction(async (manager) => {
-      const { actor, business } = await this.access.enterBooking(manager, user_id, business_id);
-      const stored = await this.lock(manager, business_id, actor, id);
-      const {
-        employee_id = stored.employee_id,
-        procedure_id = stored.procedure_id,
-        starts_at: start,
-      } = dto;
-      const starts_at = start ? new Date(start) : stored.starts_at;
-      const given = employee_id !== stored.employee_id;
-      const chosen = given || procedure_id !== stored.procedure_id;
-      const moved = starts_at.getTime() !== stored.starts_at.getTime();
-      if (given) assertCanManageSchedule(actor, employee_id);
-      if (dto.client_id && dto.client_id !== stored.client_id) assertCanManage(actor);
-      if (stored.status !== 'SCHEDULED') {
-        throw conflict('APPOINTMENT_FINISHED', 'A finished visit cannot be changed');
-      }
-
-      const employees = await this.lockEmployees(manager, business_id, [
-        stored.employee_id,
-        employee_id,
-      ]);
-      if (chosen || moved) assertActive(employees.get(employee_id));
-      const snapshot = chosen
-        ? await this.snapshot(manager, business, employee_id, procedure_id, starts_at)
-        : // The price agreed at booking stays.
-          snapshotAppointment(starts_at, stored, null, stored.currency);
-      const before = await this.clientRepository.shareById(manager, stored.client_id);
-      const client =
-        dto.client_id === stored.client_id
-          ? before
-          : ((await this.resolveClient(manager, business_id, dto)) ?? before);
-      const other = client.id !== before.id;
-      if ((other || moved) && client.deleted_at) throw clientNotAvailable();
-
-      await this.appointmentRepository.update(manager, id, {
-        ...((chosen || moved) && { ...snapshot, employee_id, procedure_id }),
-        client_id: client.id,
-        ...(dto.comment !== undefined && { comment: dto.comment }),
-      });
-      if (moved || other) await this.notifications.onRescheduled(manager, id, now);
-      return this.view(manager, business_id, actor, id);
-    });
-  }
-
-  updateStatus(
-    user_id: string,
-    business_id: string,
-    id: string,
-    status: AppointmentStatus,
-    now = new Date(),
-  ): Promise<StaffAppointment> {
-    return this.dataSource.transaction(async (manager) => {
-      const { actor } = await this.access.enterBooking(manager, user_id, business_id);
-      const stored = await this.lock(manager, business_id, actor, id);
-      if (!canTransitionAppointmentStatus(stored, status, now)) {
-        throw conflict('ILLEGAL_STATUS_TRANSITION', 'The visit cannot get this status', {
-          status: stored.status,
-        });
-      }
-      await this.lockEmployees(manager, business_id, [stored.employee_id]);
-      // A change of the contacts plans reminders again, and must see the new status.
-      await this.clientRepository.shareById(manager, stored.client_id);
-      await this.appointmentRepository.update(manager, id, { status });
-      if (status === 'CANCELLED') await this.notifications.onCancelled(manager, id, now);
-      return this.view(manager, business_id, actor, id);
-    });
-  }
-
-  /** Visits that touch the local date, with their pauses. */
-  async busyTimes(
-    user_id: string,
-    business_id: string,
-    employee_id: string,
-    date: string,
-  ): Promise<BusyTime[]> {
-    const { manager } = this.dataSource;
-    assertCanManageSchedule(await this.access.actor(user_id, business_id), employee_id);
-    const employee = await this.employeeRepository.findWithBusiness(
-      manager,
-      business_id,
-      employee_id,
-    );
-    if (!employee) throw notFound('Employee');
-    const midnight = (day: string) => localTimeToInstant(day, '00:00', employee.business!.timezone);
-    const visits = await this.appointmentRepository.findBusy(manager, employee_id, {
-      start: midnight(date),
-      end: midnight(addDays(date, 1)),
-    });
-    return visits.map(({ id, starts_at, buffer_end_at }) => ({
-      appointment_id: id,
-      starts_at: starts_at.toISOString(),
-      buffer_end_at: buffer_end_at.toISOString(),
-    }));
   }
 
   private async view(

@@ -6,34 +6,34 @@ import { AdminInvite, type User } from '../database/entities';
 @Injectable()
 export class AdminInviteRepository {
   /** Those that can still be accepted, newest first. */
-  findPending(manager: EntityManager, now: Date): Promise<AdminInvite[]> {
+  public findPending(manager: EntityManager, now: Date): Promise<AdminInvite[]> {
     return manager.find(AdminInvite, {
       where: { status: 'PENDING', expires_at: MoreThan(now) },
       order: { created_at: 'DESC', id: 'ASC' },
     });
   }
 
-  findByToken(manager: EntityManager, token_hash: string): Promise<AdminInvite | null> {
+  public findByToken(manager: EntityManager, token_hash: string): Promise<AdminInvite | null> {
     return manager.findOneBy(AdminInvite, { token_hash });
   }
 
-  lockByToken(manager: EntityManager, token_hash: string): Promise<AdminInvite | null> {
+  public lockByToken(manager: EntityManager, token_hash: string): Promise<AdminInvite | null> {
     return manager.findOne(AdminInvite, {
       where: { token_hash },
       lock: { mode: 'pessimistic_write' },
     });
   }
 
-  create(manager: EntityManager, values: Partial<AdminInvite>): Promise<AdminInvite> {
+  public create(manager: EntityManager, values: Partial<AdminInvite>): Promise<AdminInvite> {
     return manager.save(manager.create(AdminInvite, values));
   }
 
-  async accept(manager: EntityManager, id: string, accepted_by: string): Promise<void> {
+  public async accept(manager: EntityManager, id: string, accepted_by: string): Promise<void> {
     await manager.update(AdminInvite, id, { status: 'ACCEPTED', accepted_by });
   }
 
   /** `false` when it can no longer be accepted anyway. */
-  async revoke(manager: EntityManager, id: string, now: Date): Promise<boolean> {
+  public async revoke(manager: EntityManager, id: string, now: Date): Promise<boolean> {
     const { affected } = await manager.update(
       AdminInvite,
       { id, status: 'PENDING', expires_at: MoreThan(now) },
@@ -43,7 +43,7 @@ export class AdminInviteRepository {
   }
 
   /** Makes the current link of an email invalid. */
-  async endPending(manager: EntityManager, email: string, now: Date): Promise<void> {
+  public async endPending(manager: EntityManager, email: string, now: Date): Promise<void> {
     const pending = { email, status: 'PENDING' as const };
     await manager.update(
       AdminInvite,
@@ -54,12 +54,12 @@ export class AdminInviteRepository {
   }
 
   /** Otherwise a removed admin could come back with a link prepared earlier. */
-  async revokeByCreator(manager: EntityManager, created_by: string): Promise<void> {
+  public async revokeByCreator(manager: EntityManager, created_by: string): Promise<void> {
     await manager.update(AdminInvite, { created_by, status: 'PENDING' }, { status: 'REVOKED' });
   }
 
   /** For a deleted account: its own invites end, and those that contain its email are removed. */
-  async forgetUser(
+  public async forgetUser(
     manager: EntityManager,
     { id, email }: Pick<User, 'id' | 'email'>,
   ): Promise<void> {

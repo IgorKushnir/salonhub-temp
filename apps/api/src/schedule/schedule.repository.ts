@@ -7,7 +7,7 @@ import { EmployeeShift, EmployeeShiftTemplate, TimeOff } from '../database/entit
 /** When employees work: weekly templates, shifts and time off. */
 @Injectable()
 export class ScheduleRepository {
-  findWeeklyHours(
+  public findWeeklyHours(
     manager: EntityManager,
     employee_ids: string[],
   ): Promise<EmployeeShiftTemplate[]> {
@@ -17,7 +17,7 @@ export class ScheduleRepository {
     });
   }
 
-  async replaceWeeklyHours(
+  public async replaceWeeklyHours(
     manager: EntityManager,
     employee_id: string,
     hours: WeeklyHour[],
@@ -31,12 +31,12 @@ export class ScheduleRepository {
     }
   }
 
-  findShift(manager: EntityManager, id: string): Promise<EmployeeShift | null> {
+  public findShift(manager: EntityManager, id: string): Promise<EmployeeShift | null> {
     return manager.findOneBy(EmployeeShift, { id });
   }
 
   /** Local dates, both inclusive. */
-  findShifts(
+  public findShifts(
     manager: EntityManager,
     employee_id: string,
     from: string,
@@ -45,11 +45,14 @@ export class ScheduleRepository {
     return manager.findBy(EmployeeShift, { employee_id, date: Between(from, to) });
   }
 
-  async createShifts(manager: EntityManager, shifts: Partial<EmployeeShift>[]): Promise<void> {
+  public async createShifts(
+    manager: EntityManager,
+    shifts: Partial<EmployeeShift>[],
+  ): Promise<void> {
     if (shifts.length) await manager.insert(EmployeeShift, shifts);
   }
 
-  async updateShift(
+  public async updateShift(
     manager: EntityManager,
     id: string,
     values: Partial<EmployeeShift>,
@@ -57,11 +60,11 @@ export class ScheduleRepository {
     await manager.update(EmployeeShift, id, values);
   }
 
-  async removeShifts(manager: EntityManager, ids: string[]): Promise<void> {
+  public async removeShifts(manager: EntityManager, ids: string[]): Promise<void> {
     if (ids.length) await manager.delete(EmployeeShift, ids);
   }
 
-  findTimeOff(
+  public findTimeOff(
     manager: EntityManager,
     employee_id: string,
     { start, end }: Period,
@@ -73,7 +76,7 @@ export class ScheduleRepository {
     });
   }
 
-  createTimeOff(
+  public createTimeOff(
     manager: EntityManager,
     values: { employee_id: string; starts_at: string; ends_at: string },
   ): Promise<TimeOff> {

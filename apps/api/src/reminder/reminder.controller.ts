@@ -13,7 +13,7 @@ export class ReminderController {
   constructor(private readonly reminders: ReminderService) {}
 
   @Get('reminder-settings')
-  settings(
+  public settings(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<ReminderSettingsView> {
@@ -21,7 +21,7 @@ export class ReminderController {
   }
 
   @Put('reminder-settings')
-  save(
+  public save(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: SaveReminderSettingsDto,
@@ -30,7 +30,7 @@ export class ReminderController {
   }
 
   @Get('reminder-channels')
-  channels(
+  public channels(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<ReminderPageChannel[]> {

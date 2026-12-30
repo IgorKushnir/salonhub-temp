@@ -5,7 +5,7 @@ import { EmployeeProcedure } from '../database/entities';
 /** Who performs which procedure, with personal prices and durations. */
 @Injectable()
 export class EmployeeProcedureRepository {
-  findPair(
+  public findPair(
     manager: EntityManager,
     employee_id: string,
     procedure_id: string,
@@ -13,14 +13,20 @@ export class EmployeeProcedureRepository {
     return manager.findOneBy(EmployeeProcedure, { employee_id, procedure_id });
   }
 
-  findByProcedures(manager: EntityManager, procedure_ids: string[]): Promise<EmployeeProcedure[]> {
+  public findByProcedures(
+    manager: EntityManager,
+    procedure_ids: string[],
+  ): Promise<EmployeeProcedure[]> {
     return manager.find(EmployeeProcedure, {
       where: { procedure_id: In(procedure_ids) },
       order: { employee_id: 'ASC' },
     });
   }
 
-  findByEmployees(manager: EntityManager, employee_ids: string[]): Promise<EmployeeProcedure[]> {
+  public findByEmployees(
+    manager: EntityManager,
+    employee_ids: string[],
+  ): Promise<EmployeeProcedure[]> {
     return manager.find(EmployeeProcedure, {
       where: { employee_id: In(employee_ids) },
       order: { procedure_id: 'ASC' },
@@ -28,7 +34,7 @@ export class EmployeeProcedureRepository {
   }
 
   /** Only pairs in which both are in the lists. */
-  findBetween(
+  public findBetween(
     manager: EntityManager,
     procedure_ids: string[],
     employee_ids: string[],
@@ -40,7 +46,7 @@ export class EmployeeProcedureRepository {
   }
 
   /** Bookable performers with their employees, by name. */
-  findBookable(manager: EntityManager, procedure_id: string): Promise<EmployeeProcedure[]> {
+  public findBookable(manager: EntityManager, procedure_id: string): Promise<EmployeeProcedure[]> {
     return manager.find(EmployeeProcedure, {
       where: { procedure_id, employee: { bookable: true, is_active: true } },
       relations: { employee: true },
@@ -48,11 +54,11 @@ export class EmployeeProcedureRepository {
     });
   }
 
-  async create(manager: EntityManager, values: Partial<EmployeeProcedure>): Promise<void> {
+  public async create(manager: EntityManager, values: Partial<EmployeeProcedure>): Promise<void> {
     await manager.insert(EmployeeProcedure, values);
   }
 
-  replaceProcedures(
+  public replaceProcedures(
     manager: EntityManager,
     employee_id: string,
     procedure_ids: string[],
@@ -60,7 +66,7 @@ export class EmployeeProcedureRepository {
     return this.replace(manager, { employee_id }, 'procedure_id', procedure_ids);
   }
 
-  replacePerformers(
+  public replacePerformers(
     manager: EntityManager,
     procedure_id: string,
     employee_ids: string[],
@@ -68,11 +74,11 @@ export class EmployeeProcedureRepository {
     return this.replace(manager, { procedure_id }, 'employee_id', employee_ids);
   }
 
-  async removeByEmployee(manager: EntityManager, employee_id: string): Promise<void> {
+  public async removeByEmployee(manager: EntityManager, employee_id: string): Promise<void> {
     await manager.delete(EmployeeProcedure, { employee_id });
   }
 
-  async removeByProcedure(manager: EntityManager, procedure_id: string): Promise<void> {
+  public async removeByProcedure(manager: EntityManager, procedure_id: string): Promise<void> {
     await manager.delete(EmployeeProcedure, { procedure_id });
   }
 

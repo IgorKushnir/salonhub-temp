@@ -46,7 +46,10 @@ export class AdminSuggestionService {
   ) {}
 
   /** The oldest first. Of the business only the name: it may be a draft nobody else has seen. */
-  async listPending({ page, page_size }: PaginationDto): Promise<Paginated<AdminSuggestion>> {
+  public async listPending({
+    page,
+    page_size,
+  }: PaginationDto): Promise<Paginated<AdminSuggestion>> {
     const [suggestions, total] = await this.catalogSuggestionRepository.findPendingPage(
       this.dataSource.manager,
       { page, page_size },
@@ -65,7 +68,7 @@ export class AdminSuggestionService {
    * The business is locked before the suggestion, as when a procedure is saved: a procedure saved at
    * the same moment is either moved here or already sees the answer.
    */
-  decide(
+  public decide(
     admin_id: string,
     id: string,
     decision: SuggestionDecision,

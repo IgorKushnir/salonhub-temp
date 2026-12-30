@@ -6,7 +6,7 @@ import { OtpCode } from '../database/entities';
 @Injectable()
 export class OtpRepository {
   /** Skips what another request is removing, so that the two never wait for each other. */
-  async removeExpired(manager: EntityManager, before: Date): Promise<void> {
+  public async removeExpired(manager: EntityManager, before: Date): Promise<void> {
     await manager.query(
       `DELETE FROM otp_codes WHERE id IN
          (SELECT id FROM otp_codes WHERE expires_at < $1 FOR UPDATE SKIP LOCKED)`,
@@ -15,7 +15,7 @@ export class OtpRepository {
   }
 
   /** Until the end of the transaction. There may be no row to lock yet. */
-  async lockDestination(
+  public async lockDestination(
     manager: EntityManager,
     destination: string,
     purpose: OtpPurpose,
@@ -25,7 +25,7 @@ export class OtpRepository {
     ]);
   }
 
-  findSentAfter(
+  public findSentAfter(
     manager: EntityManager,
     destination: string,
     purpose: OtpPurpose,
@@ -36,7 +36,7 @@ export class OtpRepository {
     });
   }
 
-  lockLatest(
+  public lockLatest(
     manager: EntityManager,
     destination: string,
     purpose: OtpPurpose,
@@ -48,16 +48,16 @@ export class OtpRepository {
     });
   }
 
-  create(manager: EntityManager, values: Partial<OtpCode>): Promise<OtpCode> {
+  public create(manager: EntityManager, values: Partial<OtpCode>): Promise<OtpCode> {
     return manager.save(manager.create(OtpCode, values));
   }
 
-  async countAttempt(manager: EntityManager, id: string): Promise<void> {
+  public async countAttempt(manager: EntityManager, id: string): Promise<void> {
     await manager.increment(OtpCode, { id }, 'attempts', 1);
   }
 
   /** `false` when the code was used already or is gone. */
-  async consume(manager: EntityManager, id: string, now: Date): Promise<boolean> {
+  public async consume(manager: EntityManager, id: string, now: Date): Promise<boolean> {
     const { affected } = await manager.update(
       OtpCode,
       { id, consumed_at: IsNull() },
@@ -66,11 +66,11 @@ export class OtpRepository {
     return Boolean(affected);
   }
 
-  async remove(manager: EntityManager, id: string): Promise<void> {
+  public async remove(manager: EntityManager, id: string): Promise<void> {
     await manager.delete(OtpCode, id);
   }
 
-  async removeByDestinations(manager: EntityManager, destinations: string[]): Promise<void> {
+  public async removeByDestinations(manager: EntityManager, destinations: string[]): Promise<void> {
     await manager.delete(OtpCode, { destination: In(destinations) });
   }
 }

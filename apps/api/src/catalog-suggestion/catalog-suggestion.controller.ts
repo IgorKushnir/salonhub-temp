@@ -14,7 +14,7 @@ export class CatalogSuggestionController {
   constructor(private readonly suggestions: CatalogSuggestionService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<CatalogSuggestionDto[]> {
@@ -22,7 +22,7 @@ export class CatalogSuggestionController {
   }
 
   @Post()
-  create(
+  public create(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: CreateCatalogSuggestionDto,

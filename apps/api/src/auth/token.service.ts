@@ -22,7 +22,7 @@ export class TokenService {
     this.key = new TextEncoder().encode(secret);
   }
 
-  sign({ user_id, session_id }: Auth, now = new Date()): Promise<string> {
+  public sign({ user_id, session_id }: Auth, now = new Date()): Promise<string> {
     const issued_at = Math.floor(now.getTime() / 1000);
     return new SignJWT({ sid: session_id })
       .setProtectedHeader({ alg: ALGORITHM })
@@ -32,7 +32,7 @@ export class TokenService {
       .sign(this.key);
   }
 
-  async verify(token: string): Promise<Auth | null> {
+  public async verify(token: string): Promise<Auth | null> {
     try {
       const { payload } = await jwtVerify(token, this.key, {
         algorithms: [ALGORITHM],

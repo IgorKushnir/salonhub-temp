@@ -7,16 +7,16 @@ const BY_NAME = { first_name: 'ASC', last_name: 'ASC', id: 'ASC' } as const;
 
 @Injectable()
 export class EmployeeRepository {
-  findById(manager: EntityManager, id: string): Promise<Employee | null> {
+  public findById(manager: EntityManager, id: string): Promise<Employee | null> {
     return manager.findOneBy(Employee, { id, deleted_at: IsNull() });
   }
 
   /** Also deleted ones, because history shows their names. */
-  findByIds(manager: EntityManager, ids: string[]): Promise<Employee[]> {
+  public findByIds(manager: EntityManager, ids: string[]): Promise<Employee[]> {
     return manager.findBy(Employee, { id: In(ids) });
   }
 
-  findInBusiness(
+  public findInBusiness(
     manager: EntityManager,
     business_id: string,
     id: string,
@@ -25,7 +25,7 @@ export class EmployeeRepository {
   }
 
   /** Also a deleted one, with the business. */
-  findWithBusiness(
+  public findWithBusiness(
     manager: EntityManager,
     business_id: string,
     id: string,
@@ -37,7 +37,7 @@ export class EmployeeRepository {
   }
 
   /** The record of a user who may work in the business now. */
-  findActor(
+  public findActor(
     manager: EntityManager,
     user_id: string,
     business_id: string,
@@ -50,7 +50,7 @@ export class EmployeeRepository {
     });
   }
 
-  findOfBusiness(manager: EntityManager, business_id: string): Promise<Employee[]> {
+  public findOfBusiness(manager: EntityManager, business_id: string): Promise<Employee[]> {
     return manager.find(Employee, {
       where: { business_id, deleted_at: IsNull() },
       order: BY_NAME,
@@ -58,7 +58,7 @@ export class EmployeeRepository {
   }
 
   /** Only the columns that admins may see. */
-  findForAdmin(manager: EntityManager, business_id: string): Promise<Employee[]> {
+  public findForAdmin(manager: EntityManager, business_id: string): Promise<Employee[]> {
     return manager.find(Employee, {
       where: { business_id, deleted_at: IsNull() },
       select: {
@@ -74,7 +74,7 @@ export class EmployeeRepository {
     });
   }
 
-  findBookable(manager: EntityManager, business_id: string): Promise<Employee[]> {
+  public findBookable(manager: EntityManager, business_id: string): Promise<Employee[]> {
     return manager.find(Employee, {
       where: { business_id, bookable: true, is_active: true, deleted_at: IsNull() },
       order: BY_NAME,
@@ -82,7 +82,7 @@ export class EmployeeRepository {
   }
 
   /** Active staff with these roles, with their accounts. */
-  findActiveByRoles(
+  public findActiveByRoles(
     manager: EntityManager,
     business_id: string,
     roles: EmployeeRole[],
@@ -94,7 +94,7 @@ export class EmployeeRepository {
   }
 
   /** Active records of the user in businesses of other people, with the businesses by name. */
-  findJobs(manager: EntityManager, user_id: string): Promise<Employee[]> {
+  public findJobs(manager: EntityManager, user_id: string): Promise<Employee[]> {
     return manager.find(Employee, {
       where: { user_id, is_active: true, role: Not('OWNER'), business: { deleted_at: IsNull() } },
       relations: { business: true },
@@ -103,7 +103,11 @@ export class EmployeeRepository {
   }
 
   /** Records of the user in these businesses, inactive ones too. */
-  findOfUser(manager: EntityManager, user_id: string, business_ids: string[]): Promise<Employee[]> {
+  public findOfUser(
+    manager: EntityManager,
+    user_id: string,
+    business_ids: string[],
+  ): Promise<Employee[]> {
     return manager.findBy(Employee, {
       user_id,
       business_id: In(business_ids),
@@ -112,30 +116,38 @@ export class EmployeeRepository {
   }
 
   /** Every employee of the business, deleted ones too. */
-  async findAllIds(manager: EntityManager, business_id: string): Promise<string[]> {
+  public async findAllIds(manager: EntityManager, business_id: string): Promise<string[]> {
     const employees = await manager.find(Employee, { where: { business_id } });
     return employees.map(({ id }) => id);
   }
 
   /** Also a deleted one. */
-  exists(manager: EntityManager, id: string): Promise<boolean> {
+  public exists(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(Employee, { id });
   }
 
-  existsInBusiness(manager: EntityManager, business_id: string, id: string): Promise<boolean> {
+  public existsInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    id: string,
+  ): Promise<boolean> {
     return manager.existsBy(Employee, { id, business_id, deleted_at: IsNull() });
   }
 
-  worksIn(manager: EntityManager, user_id: string, business_id: string): Promise<boolean> {
+  public worksIn(manager: EntityManager, user_id: string, business_id: string): Promise<boolean> {
     return manager.existsBy(Employee, { business_id, user_id, deleted_at: IsNull() });
   }
 
-  countInBusiness(manager: EntityManager, business_id: string, ids: string[]): Promise<number> {
+  public countInBusiness(
+    manager: EntityManager,
+    business_id: string,
+    ids: string[],
+  ): Promise<number> {
     return manager.countBy(Employee, { id: In(ids), business_id, deleted_at: IsNull() });
   }
 
   /** The lock also blocks new appointments of the employee. */
-  lockInBusiness(
+  public lockInBusiness(
     manager: EntityManager,
     business_id: string,
     id: string,
@@ -146,7 +158,7 @@ export class EmployeeRepository {
     });
   }
 
-  lockById(manager: EntityManager, id: string): Promise<Employee | null> {
+  public lockById(manager: EntityManager, id: string): Promise<Employee | null> {
     return manager.findOne(Employee, {
       where: { id, deleted_at: IsNull() },
       lock: { mode: 'pessimistic_write' },
@@ -157,7 +169,11 @@ export class EmployeeRepository {
    * Always in the order of the ids: visits that swap employees would otherwise wait for each other
    * in the constraint against double booking.
    */
-  lockForBooking(manager: EntityManager, business_id: string, ids: string[]): Promise<Employee[]> {
+  public lockForBooking(
+    manager: EntityManager,
+    business_id: string,
+    ids: string[],
+  ): Promise<Employee[]> {
     return manager.find(Employee, {
       where: { id: In(ids), business_id },
       order: { id: 'ASC' },
@@ -165,23 +181,27 @@ export class EmployeeRepository {
     });
   }
 
-  create(manager: EntityManager, values: Partial<Employee>): Promise<Employee> {
+  public create(manager: EntityManager, values: Partial<Employee>): Promise<Employee> {
     return manager.save(manager.create(Employee, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Employee>): Promise<void> {
+  public async update(
+    manager: EntityManager,
+    id: string,
+    values: Partial<Employee>,
+  ): Promise<void> {
     await manager.update(Employee, id, values);
   }
 
-  async makeOwnerBookable(manager: EntityManager, business_id: string): Promise<void> {
+  public async makeOwnerBookable(manager: EntityManager, business_id: string): Promise<void> {
     await manager.update(Employee, { business_id, role: 'OWNER' }, { bookable: true });
   }
 
-  async unlinkUser(manager: EntityManager, user_id: string): Promise<void> {
+  public async unlinkUser(manager: EntityManager, user_id: string): Promise<void> {
     await manager.update(Employee, { user_id }, { user_id: null });
   }
 
-  async remove(manager: EntityManager, id: string): Promise<void> {
+  public async remove(manager: EntityManager, id: string): Promise<void> {
     await manager.delete(Employee, id);
   }
 }

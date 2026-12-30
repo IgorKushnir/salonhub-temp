@@ -7,12 +7,12 @@ const NEWEST = { created_at: 'DESC', id: 'ASC' } as const;
 /** The log can only grow: the database refuses updates and deletes. */
 @Injectable()
 export class ModerationEventRepository {
-  findLatest(manager: EntityManager, business_id: string): Promise<ModerationEvent | null> {
+  public findLatest(manager: EntityManager, business_id: string): Promise<ModerationEvent | null> {
     return manager.findOne(ModerationEvent, { where: { business_id }, order: NEWEST });
   }
 
   /** Newest first, with the names of the admins. */
-  findOfBusiness(manager: EntityManager, business_id: string): Promise<ModerationEvent[]> {
+  public findOfBusiness(manager: EntityManager, business_id: string): Promise<ModerationEvent[]> {
     return manager.find(ModerationEvent, {
       where: { business_id },
       relations: { admin: true },
@@ -27,14 +27,17 @@ export class ModerationEventRepository {
     });
   }
 
-  existsFor(
+  public existsFor(
     manager: EntityManager,
     owner: { business_id: string } | { admin_id: string },
   ): Promise<boolean> {
     return manager.existsBy(ModerationEvent, owner);
   }
 
-  create(manager: EntityManager, values: Partial<ModerationEvent>): Promise<ModerationEvent> {
+  public create(
+    manager: EntityManager,
+    values: Partial<ModerationEvent>,
+  ): Promise<ModerationEvent> {
     return manager.save(manager.create(ModerationEvent, values));
   }
 }

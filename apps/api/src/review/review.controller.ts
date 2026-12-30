@@ -30,7 +30,10 @@ export class ReviewController {
   constructor(private readonly reviews: ReviewService) {}
 
   @Post()
-  create(@CurrentUser() { user_id }: Auth, @Body() dto: CreateReviewDto): Promise<ReviewDto> {
+  public create(
+    @CurrentUser() { user_id }: Auth,
+    @Body() dto: CreateReviewDto,
+  ): Promise<ReviewDto> {
     return this.reviews.create(user_id, dto);
   }
 }
@@ -42,7 +45,7 @@ export class BusinessReviewController {
   constructor(private readonly reviews: ReviewService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Query() query: BusinessReviewQueryDto,
@@ -52,7 +55,7 @@ export class BusinessReviewController {
 
   @Put(':id/reply')
   @HttpCode(204)
-  reply(
+  public reply(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() dto: ReplyToReviewDto,
@@ -62,7 +65,7 @@ export class BusinessReviewController {
 
   @Delete(':id/reply')
   @HttpCode(204)
-  deleteReply(
+  public deleteReply(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<void> {

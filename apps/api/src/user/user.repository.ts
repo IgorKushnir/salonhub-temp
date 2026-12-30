@@ -7,40 +7,40 @@ const equalsEmail = (email: string) =>
 
 @Injectable()
 export class UserRepository {
-  findById(manager: EntityManager, id: string): Promise<User | null> {
+  public findById(manager: EntityManager, id: string): Promise<User | null> {
     return manager.findOneBy(User, { id });
   }
 
-  getById(manager: EntityManager, id: string): Promise<User> {
+  public getById(manager: EntityManager, id: string): Promise<User> {
     return manager.findOneByOrFail(User, { id });
   }
 
   /** Whatever the letter case. */
-  findByEmail(manager: EntityManager, email: string): Promise<User | null> {
+  public findByEmail(manager: EntityManager, email: string): Promise<User | null> {
     return manager.findOneBy(User, { email: equalsEmail(email) });
   }
 
-  lockByEmail(manager: EntityManager, email: string): Promise<User | null> {
+  public lockByEmail(manager: EntityManager, email: string): Promise<User | null> {
     return manager.findOne(User, {
       where: { email: equalsEmail(email) },
       lock: { mode: 'pessimistic_write' },
     });
   }
 
-  exists(manager: EntityManager, id: string): Promise<boolean> {
+  public exists(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(User, { id });
   }
 
-  isAdmin(manager: EntityManager, id: string): Promise<boolean> {
+  public isAdmin(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(User, { id, is_admin: true });
   }
 
-  existsAdminByEmail(manager: EntityManager, email: string): Promise<boolean> {
+  public existsAdminByEmail(manager: EntityManager, email: string): Promise<boolean> {
     return manager.existsBy(User, { email: equalsEmail(email), is_admin: true });
   }
 
   /** By name, with the email of the newest invite each of them accepted. */
-  findAdmins(manager: EntityManager): Promise<unknown> {
+  public findAdmins(manager: EntityManager): Promise<unknown> {
     return manager.query(`
       SELECT "user"."id", "user"."first_name", "user"."last_name", (
         SELECT "invite"."email" FROM "admin_invites" AS "invite"
@@ -53,12 +53,12 @@ export class UserRepository {
   }
 
   /** The lock also blocks new rows that would refer to the user. */
-  lockById(manager: EntityManager, id: string): Promise<User | null> {
+  public lockById(manager: EntityManager, id: string): Promise<User | null> {
     return manager.findOne(User, { where: { id }, lock: { mode: 'pessimistic_write' } });
   }
 
   /** An account that is not deleted. `for_key_share` only keeps it from being deleted. */
-  lockActive(
+  public lockActive(
     manager: EntityManager,
     id: string,
     mode: 'pessimistic_write' | 'for_key_share' = 'pessimistic_write',
@@ -66,28 +66,28 @@ export class UserRepository {
     return manager.findOne(User, { where: { id, deleted_at: IsNull() }, lock: { mode } });
   }
 
-  lockAdmin(manager: EntityManager, id: string): Promise<User | null> {
+  public lockAdmin(manager: EntityManager, id: string): Promise<User | null> {
     return manager.findOne(User, {
       where: { id, is_admin: true },
       lock: { mode: 'pessimistic_read' },
     });
   }
 
-  create(manager: EntityManager, values: Partial<User>): Promise<User> {
+  public create(manager: EntityManager, values: Partial<User>): Promise<User> {
     return manager.save(manager.create(User, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<User>): Promise<void> {
+  public async update(manager: EntityManager, id: string, values: Partial<User>): Promise<void> {
     await manager.update(User, id, values);
   }
 
   /** `false` when the user is not an admin. */
-  async revokeAdmin(manager: EntityManager, id: string): Promise<boolean> {
+  public async revokeAdmin(manager: EntityManager, id: string): Promise<boolean> {
     const { affected } = await manager.update(User, { id, is_admin: true }, { is_admin: false });
     return Boolean(affected);
   }
 
-  async remove(manager: EntityManager, id: string): Promise<void> {
+  public async remove(manager: EntityManager, id: string): Promise<void> {
     await manager.delete(User, id);
   }
 }

@@ -17,7 +17,7 @@ export class MyFavoriteController {
 
   /** The saved businesses as cards, the last saved first. */
   @Get()
-  async list(
+  public async list(
     @CurrentUser() { user_id }: Auth,
     @Query() query: FavoriteQueryDto,
   ): Promise<Paginated<BusinessCard>> {

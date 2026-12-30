@@ -34,7 +34,7 @@ export class EmployeeService {
   ) {}
 
   /** All employees, active and inactive, the owner first and then by name. */
-  async list(user_id: string, business_id: string): Promise<StaffEmployee[]> {
+  public async list(user_id: string, business_id: string): Promise<StaffEmployee[]> {
     const { manager } = this.dataSource;
     const actor = await this.access.actor(user_id, business_id);
     const employees = await this.employeeRepository.findOfBusiness(manager, business_id);
@@ -46,14 +46,18 @@ export class EmployeeService {
     );
   }
 
-  async get(user_id: string, business_id: string, id: string): Promise<StaffEmployee> {
+  public async get(user_id: string, business_id: string, id: string): Promise<StaffEmployee> {
     const { manager } = this.dataSource;
     const actor = await this.access.actor(user_id, business_id);
     return this.view(manager, actor, business_id, id);
   }
 
   /** Saves the employee with their procedures and hours, or nothing. */
-  create(user_id: string, business_id: string, dto: CreateEmployeeDto): Promise<StaffEmployee> {
+  public create(
+    user_id: string,
+    business_id: string,
+    dto: CreateEmployeeDto,
+  ): Promise<StaffEmployee> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -66,7 +70,7 @@ export class EmployeeService {
   }
 
   /** Saves only the given parts; a given set replaces the previous one. */
-  update(
+  public update(
     user_id: string,
     business_id: string,
     id: string,
@@ -100,7 +104,7 @@ export class EmployeeService {
    * Removes an employee without history. Otherwise the record is marked as deleted, because
    * appointments and reviews show the name.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+  public remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -123,7 +127,7 @@ export class EmployeeService {
   }
 
   /** Assigns a procedure of the employee's own business, with optional overrides. */
-  async assignProcedure(dto: AssignProcedureDto): Promise<void> {
+  public async assignProcedure(dto: AssignProcedureDto): Promise<void> {
     const { manager } = this.dataSource;
     const employee = await this.employeeRepository.findById(manager, dto.employee_id);
     if (!employee) throw notFound('Employee');

@@ -9,24 +9,24 @@ const HAS_BUSINESSES = `EXISTS (
 
 @Injectable()
 export class CityRepository {
-  findById(manager: EntityManager, id: string): Promise<City | null> {
+  public findById(manager: EntityManager, id: string): Promise<City | null> {
     return manager.findOneBy(City, { id });
   }
 
-  findActiveBySlug(manager: EntityManager, slug: string): Promise<City | null> {
+  public findActiveBySlug(manager: EntityManager, slug: string): Promise<City | null> {
     return manager.findOneBy(City, { slug, is_active: true });
   }
 
-  findDistricts(manager: EntityManager, city_id: string): Promise<District[]> {
+  public findDistricts(manager: EntityManager, city_id: string): Promise<District[]> {
     return manager.find(District, { where: { city_id }, order: { slug: 'ASC' } });
   }
 
-  existsDistrict(manager: EntityManager, city_id: string, id: string): Promise<boolean> {
+  public existsDistrict(manager: EntityManager, city_id: string, id: string): Promise<boolean> {
     return manager.existsBy(District, { id, city_id });
   }
 
   /** Active cities with a word that begins with the words; the largest ones without words. */
-  search(
+  public search(
     manager: EntityManager,
     {
       words,
@@ -53,7 +53,7 @@ export class CityRepository {
   }
 
   /** Active cities with the number of their published businesses, those with the most first. */
-  countBusinesses(manager: EntityManager, limit: number): Promise<unknown> {
+  public countBusinesses(manager: EntityManager, limit: number): Promise<unknown> {
     return manager.query(
       `SELECT "city"."slug", "city"."name", "city"."region",
          CAST(count(*) AS int) AS "businesses_count"

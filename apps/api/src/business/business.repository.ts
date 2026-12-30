@@ -13,16 +13,16 @@ import {
 
 @Injectable()
 export class BusinessRepository {
-  findById(manager: EntityManager, id: string): Promise<Business | null> {
+  public findById(manager: EntityManager, id: string): Promise<Business | null> {
     return manager.findOneBy(Business, { id, deleted_at: IsNull() });
   }
 
   /** Also a deleted one. */
-  getById(manager: EntityManager, id: string): Promise<Business> {
+  public getById(manager: EntityManager, id: string): Promise<Business> {
     return manager.findOneByOrFail(Business, { id });
   }
 
-  getByEmployee(manager: EntityManager, employee_id: string): Promise<Business> {
+  public getByEmployee(manager: EntityManager, employee_id: string): Promise<Business> {
     return manager
       .createQueryBuilder(Business, 'business')
       .innerJoin(Employee, 'employee', 'employee.business_id = business.id')
@@ -31,7 +31,7 @@ export class BusinessRepository {
   }
 
   /** With the category. */
-  findPublished(manager: EntityManager, id: string): Promise<Business | null> {
+  public findPublished(manager: EntityManager, id: string): Promise<Business | null> {
     return manager.findOne(Business, {
       where: { id, status: 'PUBLISHED' },
       relations: { category: true },
@@ -39,7 +39,7 @@ export class BusinessRepository {
   }
 
   /** The public business with this address now, or else the one that had it before. */
-  async findPublishedId(manager: EntityManager, slug: string): Promise<string | null> {
+  public async findPublishedId(manager: EntityManager, slug: string): Promise<string | null> {
     const current = await manager.findOne(Business, {
       select: { id: true },
       where: { slug, status: 'PUBLISHED' },
@@ -53,7 +53,7 @@ export class BusinessRepository {
   }
 
   /** In every status, newest first. */
-  findOwnedPage(
+  public findOwnedPage(
     manager: EntityManager,
     owner_id: string,
     { status, page, page_size }: PageParams & { status?: BusinessStatus },
@@ -66,12 +66,12 @@ export class BusinessRepository {
     });
   }
 
-  countWaiting(manager: EntityManager): Promise<number> {
+  public countWaiting(manager: EntityManager): Promise<number> {
     return manager.countBy(Business, { status: 'PENDING_REVIEW' });
   }
 
   /** What admins see of the waiting businesses, the longest waiting first. */
-  findWaitingPage(
+  public findWaitingPage(
     manager: EntityManager,
     { page, page_size }: PageParams,
   ): Promise<{ submitted_at: Date }[]> {
@@ -94,7 +94,7 @@ export class BusinessRepository {
   }
 
   /** A business that was ever sent for approval, with only the columns that admins may see. */
-  findForAdmin(manager: EntityManager, id: string): Promise<Business | null> {
+  public findForAdmin(manager: EntityManager, id: string): Promise<Business | null> {
     return manager.findOne(Business, {
       where: { id, deleted_at: IsNull(), submitted_at: Not(IsNull()) },
       relations: { owner: true, category: true },
@@ -118,7 +118,7 @@ export class BusinessRepository {
   }
 
   /** What an approval needs. See `missingForReview`. */
-  async findReviewParts(manager: EntityManager, business_id: string) {
+  public async findReviewParts(manager: EntityManager, business_id: string) {
     return {
       location: await manager.existsBy(BusinessLocation, { business_id }),
       working_hours: await manager.existsBy(BusinessWorkingHour, { business_id }),
@@ -127,19 +127,19 @@ export class BusinessRepository {
   }
 
   /** Also a deleted one. */
-  exists(manager: EntityManager, id: string): Promise<boolean> {
+  public exists(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(Business, { id });
   }
 
-  wasSubmitted(manager: EntityManager, id: string): Promise<boolean> {
+  public wasSubmitted(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(Business, { id, submitted_at: Not(IsNull()) });
   }
 
-  existsOwned(manager: EntityManager, owner_id: string): Promise<boolean> {
+  public existsOwned(manager: EntityManager, owner_id: string): Promise<boolean> {
     return manager.existsBy(Business, { owner_id, deleted_at: IsNull() });
   }
 
-  existsDeletedOwned(manager: EntityManager, owner_id: string): Promise<boolean> {
+  public existsDeletedOwned(manager: EntityManager, owner_id: string): Promise<boolean> {
     return manager.existsBy(Business, { owner_id, deleted_at: Not(IsNull()) });
   }
 
@@ -147,7 +147,7 @@ export class BusinessRepository {
    * Until the end of the transaction. `pessimistic_write` also blocks new rows that would refer to
    * the business, `for_no_key_update` only other changes of it, `for_key_share` only its removal.
    */
-  lockById(
+  public lockById(
     manager: EntityManager,
     id: string,
     mode: 'pessimistic_write' | 'for_no_key_update' | 'for_key_share',
@@ -156,26 +156,30 @@ export class BusinessRepository {
   }
 
   /** Also a deleted one. Serializes changes of the rating. */
-  lockRating(manager: EntityManager, id: string): Promise<Business> {
+  public lockRating(manager: EntityManager, id: string): Promise<Business> {
     return manager.findOneOrFail(Business, { where: { id }, lock: { mode: 'pessimistic_write' } });
   }
 
-  create(manager: EntityManager, values: Partial<Business>): Promise<Business> {
+  public create(manager: EntityManager, values: Partial<Business>): Promise<Business> {
     return manager.save(manager.create(Business, values));
   }
 
-  async update(manager: EntityManager, id: string, values: Partial<Business>): Promise<void> {
+  public async update(
+    manager: EntityManager,
+    id: string,
+    values: Partial<Business>,
+  ): Promise<void> {
     await manager.update(Business, id, values);
   }
 
   /** The earlier address keeps leading here. The last business that had it owns it. */
-  async keepSlug(manager: EntityManager, business_id: string, slug: string): Promise<void> {
+  public async keepSlug(manager: EntityManager, business_id: string, slug: string): Promise<void> {
     await manager.upsert(BusinessSlugRedirect, { slug, business_id, created_at: new Date() }, [
       'slug',
     ]);
   }
 
-  async remove(manager: EntityManager, id: string): Promise<void> {
+  public async remove(manager: EntityManager, id: string): Promise<void> {
     await manager.delete(Business, id);
   }
 }

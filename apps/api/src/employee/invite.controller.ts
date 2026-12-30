@@ -13,14 +13,14 @@ export class InviteController {
 
   @Post('preview')
   @HttpCode(200)
-  preview(@Body() { token }: InviteTokenDto): Promise<InvitePreviewDto> {
+  public preview(@Body() { token }: InviteTokenDto): Promise<InvitePreviewDto> {
     return this.invites.preview(token);
   }
 
   @Post('accept')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  accept(
+  public accept(
     @CurrentUser() { user_id }: Auth,
     @Body() { token }: InviteTokenDto,
   ): Promise<AcceptedInviteDto> {

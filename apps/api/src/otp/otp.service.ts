@@ -28,11 +28,11 @@ export class OtpService {
   ) {}
 
   /** Whether codes can be sent at all. */
-  get enabled(): boolean {
+  public get enabled(): boolean {
     return this.sms.enabled;
   }
 
-  async request(
+  public async request(
     phone: string,
     purpose: OtpPurpose,
     locale: Locale,
@@ -80,7 +80,7 @@ export class OtpService {
    * Checks a code and counts a wrong try. It has a transaction of its own: a refused booking must
    * not take the counted try back. Returns the id for `consume`.
    */
-  async verify(
+  public async verify(
     phone: string,
     purpose: OtpPurpose,
     code: string,
@@ -103,7 +103,7 @@ export class OtpService {
   }
 
   /** Uses a code up together with what it was needed for: a rollback makes it valid again. */
-  async consume(manager: EntityManager, id: string, now = new Date()): Promise<void> {
+  public async consume(manager: EntityManager, id: string, now = new Date()): Promise<void> {
     if (!(await this.otpRepository.consume(manager, id, now))) throw expired();
   }
 }

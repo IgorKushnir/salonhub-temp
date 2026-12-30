@@ -36,7 +36,7 @@ export class ClientService {
   ) {}
 
   /** Clients by name, each with their latest visit that is not cancelled. */
-  async list(
+  public async list(
     user_id: string,
     business_id: string,
     { search, page, page_size }: ClientQueryDto,
@@ -65,7 +65,7 @@ export class ClientService {
     return { items, total, page, page_size };
   }
 
-  async get(
+  public async get(
     user_id: string,
     business_id: string,
     id: string,
@@ -79,7 +79,7 @@ export class ClientService {
     return ClientDetailsSchema.parse({ ...toView(client), visits });
   }
 
-  create(user_id: string, business_id: string, dto: CreateClientDto): Promise<ClientView> {
+  public create(user_id: string, business_id: string, dto: CreateClientDto): Promise<ClientView> {
     return this.saving(business_id, dto, async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -89,7 +89,7 @@ export class ClientService {
   }
 
   /** Saves only the given fields. The account of the person, if any, does not change. */
-  update(
+  public update(
     user_id: string,
     business_id: string,
     id: string,
@@ -116,7 +116,7 @@ export class ClientService {
    * Deletes a client, or removes their personal data when visits still need the record. The lock
    * blocks new visits of the client.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+  public remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -146,7 +146,7 @@ export class ClientService {
    * the end of the transaction. `null` when somebody else changed the record at this moment, or
    * created it (a unique violation): the caller then repeats the transaction.
    */
-  async findOrCreateForUser(
+  public async findOrCreateForUser(
     manager: EntityManager,
     business_id: string,
     user: User,

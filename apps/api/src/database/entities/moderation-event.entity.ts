@@ -45,7 +45,7 @@ export class ModerationEvent {
 
   @BeforeUpdate()
   @BeforeRemove()
-  refuseChange(): void {
+  public refuseChange(): void {
     throw new Error('Moderation events cannot be changed or deleted');
   }
 }

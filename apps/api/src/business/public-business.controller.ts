@@ -22,17 +22,17 @@ export class PublicBusinessController {
   ) {}
 
   @Get()
-  search(@Query() query: BusinessQueryDto): Promise<Paginated<BusinessCardDto>> {
+  public search(@Query() query: BusinessQueryDto): Promise<Paginated<BusinessCardDto>> {
     return this.businesses.search(query);
   }
 
   @Get('by-slug/:slug')
-  details(@Param() { slug }: SlugParamsDto): Promise<PublicBusinessDetailsDto> {
+  public details(@Param() { slug }: SlugParamsDto): Promise<PublicBusinessDetailsDto> {
     return this.businesses.details(slug);
   }
 
   @Get('by-slug/:slug/reviews')
-  async listReviews(
+  public async listReviews(
     @Param() { slug }: SlugParamsDto,
     @Query() query: ReviewQueryDto,
   ): Promise<Paginated<PublicReviewDto>> {

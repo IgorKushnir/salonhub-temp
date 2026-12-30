@@ -8,7 +8,7 @@ const IN_ORDER = { sort: 'ASC', id: 'ASC' } as const;
 
 @Injectable()
 export class MediaRepository {
-  findAvatar(manager: EntityManager, user_id: string, id: string): Promise<Media | null> {
+  public findAvatar(manager: EntityManager, user_id: string, id: string): Promise<Media | null> {
     return manager.findOneBy(Media, {
       id,
       owner_type: 'USER',
@@ -17,7 +17,10 @@ export class MediaRepository {
     });
   }
 
-  findByOwner(manager: EntityManager, { owner_type, owner_id }: MediaOwner): Promise<Media[]> {
+  public findByOwner(
+    manager: EntityManager,
+    { owner_type, owner_id }: MediaOwner,
+  ): Promise<Media[]> {
     return manager.find(Media, {
       where: { owner_type, owner_id },
       order: IN_ORDER,
@@ -25,7 +28,7 @@ export class MediaRepository {
   }
 
   /** The images of a public business, with those of its procedures and employees. */
-  findForBusinessPage(
+  public findForBusinessPage(
     manager: EntityManager,
     business_id: string,
     { procedure_ids, employee_ids }: { procedure_ids: string[]; employee_ids: string[] },
@@ -38,7 +41,7 @@ export class MediaRepository {
   }
 
   /** The logo of the business and the avatars of the employees. */
-  findForBookingPage(
+  public findForBookingPage(
     manager: EntityManager,
     business_id: string,
     employee_ids: string[],
@@ -49,11 +52,11 @@ export class MediaRepository {
     ]);
   }
 
-  create(manager: EntityManager, values: Partial<Media>): Promise<Media> {
+  public create(manager: EntityManager, values: Partial<Media>): Promise<Media> {
     return manager.save(manager.create(Media, values));
   }
 
-  async removeByOwners(
+  public async removeByOwners(
     manager: EntityManager,
     owner_type: MediaOwnerType,
     owner_ids: string[],

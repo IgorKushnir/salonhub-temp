@@ -46,7 +46,7 @@ export class StatisticsService {
     private readonly procedureRepository: ProcedureRepository,
   ) {}
 
-  async get(
+  public async get(
     user_id: string,
     business_id: string,
     { view, date, employee_id }: StatisticsQuery,

@@ -40,7 +40,7 @@ export class PublicBusinessService {
    * whatever the size of the page. An unknown city, district, category or word finds nothing.
    * With `ids` only those businesses are looked at.
    */
-  async search(query: BusinessQuery, ids?: string[]): Promise<Paginated<BusinessCard>> {
+  public async search(query: BusinessQuery, ids?: string[]): Promise<Paginated<BusinessCard>> {
     const { manager } = this.dataSource;
     const { items, total } = await this.businessSearchRepository.search(manager, query, ids);
     const found_ids = items.map((item) => item.id);
@@ -66,7 +66,7 @@ export class PublicBusinessService {
    * The public details by the current or an earlier address. The answer has the current slug, so
    * the page can lead there.
    */
-  async details(slug: string): Promise<PublicBusinessDetails> {
+  public async details(slug: string): Promise<PublicBusinessDetails> {
     const { manager } = this.dataSource;
     const id = await this.idOf(slug);
     const [business, location, working_hours, procedures, employees, bookable] = await Promise.all([
@@ -103,7 +103,7 @@ export class PublicBusinessService {
   }
 
   /** The public business with this address now, or else the one that had it before. */
-  async idOf(slug: string): Promise<string> {
+  public async idOf(slug: string): Promise<string> {
     const id = await this.businessRepository.findPublishedId(this.dataSource.manager, slug);
     if (!id) throw notFound('Business');
     return id;

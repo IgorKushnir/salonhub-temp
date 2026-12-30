@@ -16,7 +16,7 @@ export class BusinessSearchRepository {
    * One page of published businesses and their total. An unknown city, district, category or word
    * finds nothing. With `ids` only those businesses are looked at.
    */
-  async search(
+  public async search(
     manager: EntityManager,
     query: BusinessQuery,
     ids?: string[],
@@ -94,7 +94,7 @@ export class BusinessSearchRepository {
   }
 
   /** One image per business. */
-  findCardImages(manager: EntityManager, ids: string[]): Promise<{ owner_id: string }[]> {
+  public findCardImages(manager: EntityManager, ids: string[]): Promise<{ owner_id: string }[]> {
     return manager.query(
       `SELECT DISTINCT ON ("owner_id") * FROM "media"
          WHERE "owner_type" = 'BUSINESS' AND "owner_id" = ANY($1) AND "kind" IN ('COVER', 'GALLERY')
@@ -104,7 +104,7 @@ export class BusinessSearchRepository {
   }
 
   /** The first procedures of each business: those of the chosen category go first. */
-  findCardProcedures(
+  public findCardProcedures(
     manager: EntityManager,
     ids: string[],
     category?: string,

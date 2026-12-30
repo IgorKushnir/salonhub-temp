@@ -47,7 +47,10 @@ export class UserService {
   ) {}
 
   /** Creates the account and signs the person in. */
-  async register({ password, ...fields }: RegisterUserDto, device?: string): Promise<AuthResult> {
+  public async register(
+    { password, ...fields }: RegisterUserDto,
+    device?: string,
+  ): Promise<AuthResult> {
     const password_hash = await hashSecret(password);
     try {
       return await this.dataSource.transaction(async (manager) => {
@@ -63,13 +66,13 @@ export class UserService {
     }
   }
 
-  async get(id: string): Promise<UserView> {
+  public async get(id: string): Promise<UserView> {
     const user = await this.userRepository.findById(this.dataSource.manager, id);
     if (!user) throw notFound('User');
     return toUserView(user);
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<UserView> {
+  public async update(id: string, dto: UpdateUserDto): Promise<UserView> {
     const { manager } = this.dataSource;
     if (dto.avatar && !(await this.mediaRepository.findAvatar(manager, id, dto.avatar))) {
       throw unprocessable('AVATAR_NOT_FOUND', 'The avatar is not an image of this user');
@@ -79,7 +82,7 @@ export class UserService {
   }
 
   /** Removes the account, or anonymizes it when the history of a business refers to it. */
-  remove(id: string): Promise<'deleted' | 'anonymized'> {
+  public remove(id: string): Promise<'deleted' | 'anonymized'> {
     return this.dataSource.transaction(async (manager) => {
       // The lock also blocks new rows that would refer to the user.
       const user = await this.userRepository.lockById(manager, id);

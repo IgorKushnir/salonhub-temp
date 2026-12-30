@@ -29,7 +29,7 @@ export class ProviderTokenVerifier {
     @Inject(PROVIDER_KEYS) private readonly keys: ProviderKeys,
   ) {}
 
-  async verify(provider: AuthProvider, id_token: string): Promise<ProviderIdentity> {
+  public async verify(provider: AuthProvider, id_token: string): Promise<ProviderIdentity> {
     const { issuer, client_id } = PROVIDERS[provider];
     const audience = this.config.get<string>(client_id);
     if (!audience) {

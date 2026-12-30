@@ -12,7 +12,7 @@ export class CatalogService {
   ) {}
 
   /** Active nodes only: an inactive one also hides everything below it. */
-  async tree(locale: Locale): Promise<CatalogTree> {
+  public async tree(locale: Locale): Promise<CatalogTree> {
     const { manager } = this.dataSource;
     const [categories, groups] = await Promise.all([
       this.catalogRepository.findActiveCategories(manager),
@@ -31,7 +31,7 @@ export class CatalogService {
   }
 
   /** Slugs of the active categories in which the public search finds a business of the city. */
-  withBusinesses(city: string): Promise<string[]> {
+  public withBusinesses(city: string): Promise<string[]> {
     return this.catalogRepository.findSlugsWithBusinesses(this.dataSource.manager, city);
   }
 }

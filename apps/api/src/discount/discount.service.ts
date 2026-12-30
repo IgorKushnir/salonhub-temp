@@ -25,7 +25,7 @@ export class DiscountService {
   ) {}
 
   /** The ready discounts of the business, in the order of the list. */
-  async list(user_id: string, business_id: string): Promise<Discount[]> {
+  public async list(user_id: string, business_id: string): Promise<Discount[]> {
     const actor = await this.access.actor(user_id, business_id);
     assertCanManage(actor);
     const rows = await this.discountRepository.findOfBusiness(this.dataSource.manager, business_id);
@@ -36,7 +36,7 @@ export class DiscountService {
    * Replaces the whole list. The business lock taken by `enter` serializes saves, so a second save
    * waits for the first one and never mixes two lists.
    */
-  save(user_id: string, business_id: string, dto: SaveDiscountsDto): Promise<Discount[]> {
+  public save(user_id: string, business_id: string, dto: SaveDiscountsDto): Promise<Discount[]> {
     return this.dataSource.transaction(async (manager) => {
       const { actor, business } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);

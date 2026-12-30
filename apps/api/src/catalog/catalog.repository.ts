@@ -9,16 +9,16 @@ const ACTIVE = { where: { is_active: true }, order: { sort: 'ASC', slug: 'ASC' }
 /** The two levels of the catalog: categories and their groups. */
 @Injectable()
 export class CatalogRepository {
-  findActiveCategories(manager: EntityManager): Promise<Category[]> {
+  public findActiveCategories(manager: EntityManager): Promise<Category[]> {
     return manager.find(Category, ACTIVE);
   }
 
-  findActiveGroups(manager: EntityManager): Promise<ProcedureGroup[]> {
+  public findActiveGroups(manager: EntityManager): Promise<ProcedureGroup[]> {
     return manager.find(ProcedureGroup, ACTIVE);
   }
 
   /** Slugs of the active categories in which the public search finds a business of the city. */
-  async findSlugsWithBusinesses(manager: EntityManager, city: string): Promise<string[]> {
+  public async findSlugsWithBusinesses(manager: EntityManager, city: string): Promise<string[]> {
     const rows = await manager.query<{ slug: string }[]>(
       `SELECT "category"."slug" FROM "categories" AS "category"
        WHERE "category"."is_active" AND EXISTS (
@@ -34,12 +34,12 @@ export class CatalogRepository {
     return rows.map(({ slug }) => slug);
   }
 
-  existsActiveCategory(manager: EntityManager, id: string): Promise<boolean> {
+  public existsActiveCategory(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(Category, { id, is_active: true });
   }
 
   /** An active group of an active category. */
-  existsActiveGroup(manager: EntityManager, id: string): Promise<boolean> {
+  public existsActiveGroup(manager: EntityManager, id: string): Promise<boolean> {
     return manager.existsBy(ProcedureGroup, {
       id,
       is_active: true,
@@ -51,7 +51,11 @@ export class CatalogRepository {
    * Whether an active category, or a group of the given one, has this name. Compares names in every
    * language, whatever the letter case.
    */
-  existsByName(manager: EntityManager, name: string, category_id?: string): Promise<boolean> {
+  public existsByName(
+    manager: EntityManager,
+    name: string,
+    category_id?: string,
+  ): Promise<boolean> {
     const nodes = category_id
       ? manager
           .createQueryBuilder(ProcedureGroup, 'node')
@@ -70,11 +74,14 @@ export class CatalogRepository {
   }
 
   /** The group `other` of a category, active or not, for procedures without a group of their own. */
-  findOtherGroup(manager: EntityManager, category_id: string): Promise<ProcedureGroup | null> {
+  public findOtherGroup(
+    manager: EntityManager,
+    category_id: string,
+  ): Promise<ProcedureGroup | null> {
     return manager.findOneBy(ProcedureGroup, { category_id, slug: otherGroup.slug });
   }
 
-  lockActiveCategory(manager: EntityManager, id: string): Promise<Category | null> {
+  public lockActiveCategory(manager: EntityManager, id: string): Promise<Category | null> {
     return manager.findOne(Category, {
       where: { id, is_active: true },
       lock: { mode: 'for_no_key_update' },
@@ -82,27 +89,30 @@ export class CatalogRepository {
   }
 
   /** Until the end of the transaction. Two additions at once would otherwise get the same place. */
-  async lockCategoryOrder(manager: EntityManager): Promise<void> {
+  public async lockCategoryOrder(manager: EntityManager): Promise<void> {
     await manager.query(`SELECT pg_advisory_xact_lock(hashtext('salonhub-categories'))`);
   }
 
-  findLastCategorySort(manager: EntityManager): Promise<number | null> {
+  public findLastCategorySort(manager: EntityManager): Promise<number | null> {
     return manager.maximum(Category, 'sort', {});
   }
 
   /** The last place before the group `other`. */
-  findLastGroupSort(manager: EntityManager, category_id: string): Promise<number | null> {
+  public findLastGroupSort(manager: EntityManager, category_id: string): Promise<number | null> {
     return manager.maximum(ProcedureGroup, 'sort', {
       category_id,
       sort: LessThan(otherGroup.sort),
     });
   }
 
-  createCategory(manager: EntityManager, values: Partial<Category>): Promise<Category> {
+  public createCategory(manager: EntityManager, values: Partial<Category>): Promise<Category> {
     return manager.save(manager.create(Category, values));
   }
 
-  createGroup(manager: EntityManager, values: Partial<ProcedureGroup>): Promise<ProcedureGroup> {
+  public createGroup(
+    manager: EntityManager,
+    values: Partial<ProcedureGroup>,
+  ): Promise<ProcedureGroup> {
     return manager.save(manager.create(ProcedureGroup, values));
   }
 }

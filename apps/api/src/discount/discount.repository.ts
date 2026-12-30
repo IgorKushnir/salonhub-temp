@@ -4,12 +4,12 @@ import { Discount } from '../database/entities';
 
 @Injectable()
 export class DiscountRepository {
-  findOfBusiness(manager: EntityManager, business_id: string): Promise<Discount[]> {
+  public findOfBusiness(manager: EntityManager, business_id: string): Promise<Discount[]> {
     return manager.find(Discount, { where: { business_id }, order: { position: 'ASC' } });
   }
 
   /** Replaces the whole list. Needs the lock of the business. */
-  async replace(
+  public async replace(
     manager: EntityManager,
     business_id: string,
     discounts: Partial<Discount>[],

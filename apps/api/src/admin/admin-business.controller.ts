@@ -18,18 +18,18 @@ export class AdminBusinessController {
   constructor(private readonly businesses: AdminBusinessService) {}
 
   @Get()
-  list(@Query() query: PaginationDto): Promise<Paginated<AdminBusinessItemDto>> {
+  public list(@Query() query: PaginationDto): Promise<Paginated<AdminBusinessItemDto>> {
     return this.businesses.listWaiting(query);
   }
 
   @Get(':id')
-  details(@Param() { id }: IdParamsDto): Promise<AdminBusinessDetailsDto> {
+  public details(@Param() { id }: IdParamsDto): Promise<AdminBusinessDetailsDto> {
     return this.businesses.details(id);
   }
 
   @Post(':id/decision')
   @HttpCode(200)
-  decide(
+  public decide(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() decision: ReviewDecisionDto,
