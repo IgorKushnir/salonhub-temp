@@ -8,11 +8,24 @@ import { Employee } from './employee.entity';
 @CheckIn('time_off', 'type', TIME_OFF_TYPES)
 @Check('ck_time_off_times', '"starts_at" < "ends_at"')
 export class TimeOff {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) employee_id!: string;
-  @BelongsTo(() => Employee, 'employee_id', 'CASCADE') employee?: Employee;
-  @Column({ type: 'timestamptz' }) starts_at!: Date;
-  @Column({ type: 'timestamptz' }) ends_at!: Date;
-  @Column({ type: 'text' }) type!: TimeOffType;
-  @Column({ type: 'text', nullable: true }) note!: string | null;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  employee_id!: string;
+
+  @BelongsTo(() => Employee, 'employee_id', 'CASCADE')
+  employee?: Employee;
+
+  @Column({ type: 'timestamptz' })
+  starts_at!: Date;
+
+  @Column({ type: 'timestamptz' })
+  ends_at!: Date;
+
+  @Column({ type: 'text' })
+  type!: TimeOffType;
+
+  @Column({ type: 'text', nullable: true })
+  note!: string | null;
 }

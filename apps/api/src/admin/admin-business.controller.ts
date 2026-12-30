@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { AdminBusinessService } from './admin-business.service';
 import { AdminGuard } from './admin.guard';

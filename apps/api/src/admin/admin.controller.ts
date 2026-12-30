@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { AdminInviteService } from './admin-invite.service';
 import { AdminGuard } from './admin.guard';

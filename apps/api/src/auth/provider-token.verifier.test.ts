@@ -2,7 +2,8 @@ import type { ConfigService } from '@nestjs/config';
 import { generateKeyPair } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { APPLE_CLIENT_ID, GOOGLE_CLIENT_ID, localProvider } from '../test/http';
-import { type ProviderKeys, ProviderTokenVerifier } from './provider-token.verifier';
+import { ProviderTokenVerifier } from './provider-token.verifier';
+import type { ProviderKeys } from './types/auth.types';
 
 const config = (values: Record<string, string>) =>
   ({ get: (key: string) => values[key] }) as unknown as ConfigService;

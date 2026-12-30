@@ -16,12 +16,16 @@ import {
   type ReviewQuery,
   ReviewSchema,
 } from '@salonhub/shared';
-import { DataSource, type EntityManager, type FindOptionsWhere, IsNull, Not } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AppointmentRepository } from '../appointment/appointment.repository';
 import { BusinessAccessService } from '../business/business-access.service';
+import { BusinessRepository } from '../business/business.repository';
 import { conflict, forbidden, notFound } from '../common/errors';
-import { Appointment, Business, Employee, Review } from '../database/entities';
+import { Appointment, Review } from '../database/entities';
+import { EmployeeRepository } from '../employee/employee.repository';
 import { assertCanManage } from '../employee/permissions';
 import type { CreateReviewDto, ModerateReviewDto, ReplyToReviewDto } from './dto/review.dto';
+import { ReviewRepository } from './review.repository';
 
 /**
  * Only the account that booked the visit online can review it, and only a visit that took place. A
@@ -39,15 +43,6 @@ export function assertCanReview(
 }
 
 const notReviewable = () => conflict('APPOINTMENT_NOT_REVIEWABLE', 'This visit cannot be reviewed');
-
-/** Published reviews that nobody sees an answer to. */
-const unansweredOf = (business_id: string): FindOptionsWhere<Review>[] => [
-  { business_id, status: 'PUBLISHED', reply_text: IsNull() },
-  { business_id, status: 'PUBLISHED', reply_deleted_at: Not(IsNull()) },
-];
-
-const RELATIONS = { user: true, employee: true, appointment: { procedure: true } } as const;
-const NEWEST = { created_at: 'DESC', id: 'ASC' } as const;
 
 /** What a response shows of a stored review. A deleted reply is none. */
 function toView({ user, employee, appointment, ...review }: Review) {
@@ -68,6 +63,10 @@ export class ReviewService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly reviewRepository: ReviewRepository,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly businessRepository: BusinessRepository,
+    private readonly employeeRepository: EmployeeRepository,
   ) {}
 
   /** Published reviews, newest first. The caller has checked that the business is public. */
@@ -75,26 +74,22 @@ export class ReviewService {
     business_id: string,
     { employee_id, page, page_size }: ReviewQuery,
   ): Promise<Paginated<PublicReview>> {
-    const [reviews, total] = await this.dataSource.manager.findAndCount(Review, {
-      where: { business_id, status: 'PUBLISHED', ...(employee_id && { employee_id }) },
-      relations: RELATIONS,
-      order: NEWEST,
-      take: page_size,
-      skip: (page - 1) * page_size,
-    });
+    const [reviews, total] = await this.reviewRepository.findPublishedPage(
+      this.dataSource.manager,
+      business_id,
+      { employee_id, page, page_size },
+    );
     const items = reviews.map((review) => PublicReviewSchema.parse(toView(review)));
     return { items, total, page, page_size };
   }
 
   /** What the account has written, hidden reviews too, newest first. */
   async listOwn(user_id: string, { page, page_size }: MyReviewQuery): Promise<Paginated<MyReview>> {
-    const [reviews, total] = await this.dataSource.manager.findAndCount(Review, {
-      where: { user_id },
-      relations: { ...RELATIONS, business: true },
-      order: NEWEST,
-      take: page_size,
-      skip: (page - 1) * page_size,
-    });
+    const [reviews, total] = await this.reviewRepository.findPageOfUser(
+      this.dataSource.manager,
+      user_id,
+      { page, page_size },
+    );
     const items = reviews.map((review) => {
       const business = review.business!;
       return MyReviewSchema.parse({
@@ -120,14 +115,12 @@ export class ReviewService {
     assertCanManage(await this.access.actor(user_id, business_id));
     const { manager } = this.dataSource;
     const [[reviews, total], waiting] = await Promise.all([
-      manager.findAndCount(Review, {
-        where: unanswered ? unansweredOf(business_id) : { business_id },
-        relations: RELATIONS,
-        order: NEWEST,
-        take: page_size,
-        skip: (page - 1) * page_size,
+      this.reviewRepository.findPageOfBusiness(manager, business_id, {
+        unanswered,
+        page,
+        page_size,
       }),
-      manager.count(Review, { where: unansweredOf(business_id) }),
+      this.reviewRepository.countUnanswered(manager, business_id),
     ]);
     const items = reviews.map((review) => {
       const view = toView(review);
@@ -146,23 +139,28 @@ export class ReviewService {
     now = new Date(),
   ): Promise<ReviewView> {
     const review = await this.dataSource.transaction(async (manager) => {
-      const found = await manager.findOneBy(Appointment, { id: appointment_id });
+      const found = await this.appointmentRepository.findById(manager, appointment_id);
       if (!found) throw notFound('Appointment');
-      const business = await this.lockBusiness(manager, found.business_id);
+      const business = await this.businessRepository.lockRating(manager, found.business_id);
       // Read after the lock: a change of the status that was under way has finished.
-      const appointment = await manager.findOneByOrFail(Appointment, { id: appointment_id });
+      const appointment = await this.appointmentRepository.getById(manager, appointment_id);
       assertCanReview(user_id, appointment, now);
       const { business_id, employee_id } = appointment;
       if (business.deleted_at) throw notReviewable();
-      if (await manager.existsBy(Employee, { business_id, user_id, deleted_at: IsNull() })) {
+      if (await this.employeeRepository.worksIn(manager, user_id, business_id)) {
         throw forbidden('You cannot review a business where you work');
       }
       // A second review of the same visit violates the unique constraint and becomes a 409.
-      const saved = await manager.save(
-        manager.create(Review, { appointment_id, business_id, employee_id, user_id, rating, text }),
-      );
+      const saved = await this.reviewRepository.create(manager, {
+        appointment_id,
+        business_id,
+        employee_id,
+        user_id,
+        rating,
+        text,
+      });
       await this.updateRating(manager, business_id);
-      return manager.findOneByOrFail(Review, { id: saved.id });
+      return this.reviewRepository.getById(manager, saved.id);
     });
     return ReviewSchema.parse(JSON.parse(JSON.stringify(review)));
   }
@@ -179,7 +177,7 @@ export class ReviewService {
       if (review.status === 'HIDDEN') {
         throw conflict('REVIEW_HIDDEN', 'A hidden review cannot be answered');
       }
-      await manager.update(Review, id, {
+      await this.reviewRepository.update(manager, id, {
         reply_text,
         replied_at: review.replied_at ?? now,
         reply_deleted_at: null,
@@ -199,16 +197,19 @@ export class ReviewService {
       if (!canDeleteReply(review.replied_at, now)) {
         throw conflict('REPLY_NOT_DELETABLE', 'This reply can no longer be deleted');
       }
-      await manager.update(Review, id, { reply_deleted_at: now });
+      await this.reviewRepository.update(manager, id, { reply_deleted_at: now });
     });
   }
 
   moderate(id: string, { status, reason }: ModerateReviewDto): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
-      const review = await manager.findOneBy(Review, { id });
+      const review = await this.reviewRepository.findById(manager, id);
       if (!review) throw notFound('Review');
-      await this.lockBusiness(manager, review.business_id);
-      await manager.update(Review, id, { status, moderation_reason: reason ?? null });
+      await this.businessRepository.lockRating(manager, review.business_id);
+      await this.reviewRepository.update(manager, id, {
+        status,
+        moderation_reason: reason ?? null,
+      });
       await this.updateRating(manager, review.business_id);
     });
   }
@@ -222,26 +223,16 @@ export class ReviewService {
   ): Promise<void> {
     assertCanManage(await this.access.actor(user_id, business_id));
     await this.dataSource.transaction(async (manager) => {
-      const review = await manager.findOne(Review, {
-        where: { id, business_id },
-        lock: { mode: 'for_no_key_update' },
-      });
+      const review = await this.reviewRepository.lockInBusiness(manager, business_id, id);
       if (!review) throw notFound('Review');
       await change(manager, review);
     });
   }
 
-  /** Serializes rating changes, so two reviews at once cannot overwrite each other's total. */
-  private lockBusiness(manager: EntityManager, id: string): Promise<Business> {
-    return manager.findOneOrFail(Business, { where: { id }, lock: { mode: 'pessimistic_write' } });
-  }
-
+  /** Needs the lock of the rating, so that two reviews at once cannot overwrite the total. */
   private async updateRating(manager: EntityManager, business_id: string): Promise<void> {
-    const reviews = await manager.find(Review, {
-      select: { id: true, rating: true },
-      where: { business_id, status: 'PUBLISHED' },
-    });
-    const totals = recalculateRating(reviews.map((review) => review.rating));
-    await manager.update(Business, business_id, totals);
+    const ratings = await this.reviewRepository.findPublishedRatings(manager, business_id);
+    const totals = recalculateRating(ratings);
+    await this.businessRepository.update(manager, business_id, totals);
   }
 }

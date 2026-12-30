@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
 import type { Discount } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessParamsDto } from '../common/dto/id-params.dto';
 import { SaveDiscountsDto } from './dto/discount.dto';
 import { DiscountService } from './discount.service';

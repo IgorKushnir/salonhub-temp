@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import type { MyReview, Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { MyReviewQueryDto } from './dto/review.dto';
 import { ReviewService } from './review.service';
 

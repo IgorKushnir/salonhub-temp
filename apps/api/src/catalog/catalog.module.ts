@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { DatabaseModule } from '../database/database.module';
+import { RepositoriesModule } from '../repositories.module';
 import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 
 @Module({
-  imports: [DatabaseModule],
+  imports: [RepositoriesModule],
   controllers: [CatalogController],
   providers: [CatalogService],
 })

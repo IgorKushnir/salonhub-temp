@@ -5,14 +5,15 @@ import {
   type InvitePreview,
   inviteExpiresAt,
 } from '@salonhub/shared';
-import { DataSource, type EntityManager, IsNull } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { BusinessAccessService } from '../business/business-access.service';
 import { createToken, hashToken } from '../common/crypto/hash';
 import { conflict, notFound, unprocessable } from '../common/errors';
-import { Employee, EmployeeInvite } from '../database/entities';
+import { Employee } from '../database/entities';
 import { violatedUnique } from '../database/unique-violation';
+import { EmployeeInviteRepository } from './employee-invite.repository';
+import { EmployeeRepository } from './employee.repository';
 import { inviteStatus, toInviteView } from './invite-view';
-import { endPendingInvite } from './pending-invite';
 import { assertCanManage } from './permissions';
 
 function alreadyEmployee(error: unknown): never {
@@ -27,6 +28,8 @@ export class InviteService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly employeeInviteRepository: EmployeeInviteRepository,
   ) {}
 
   /** The previous link stops working. Only this answer contains the token. */
@@ -45,16 +48,14 @@ export class InviteService {
       if (!employee.email) {
         throw unprocessable('EMPLOYEE_EMAIL_REQUIRED', 'Add an email of the employee first');
       }
-      await endPendingInvite(manager, employee_id, now);
+      await this.employeeInviteRepository.endPending(manager, employee_id, now);
       const token = createToken();
-      const invite = await manager.save(
-        manager.create(EmployeeInvite, {
-          employee_id,
-          email: employee.email,
-          token_hash: hashToken(token),
-          expires_at: inviteExpiresAt(now),
-        }),
-      );
+      const invite = await this.employeeInviteRepository.create(manager, {
+        employee_id,
+        email: employee.email,
+        token_hash: hashToken(token),
+        expires_at: inviteExpiresAt(now),
+      });
       return { ...toInviteView(invite, now), token };
     });
   }
@@ -68,7 +69,7 @@ export class InviteService {
     return this.dataSource
       .transaction(async (manager) => {
         await this.enter(manager, user_id, business_id, employee_id);
-        return endPendingInvite(manager, employee_id, now);
+        return this.employeeInviteRepository.endPending(manager, employee_id, now);
       })
       .then((ended) => {
         if (!ended) throw notFound('Invite');
@@ -92,8 +93,8 @@ export class InviteService {
         // The same lock as for changes of the staff; the invite may have been used meanwhile.
         await this.access.lock(manager, employee.business_id);
         const { invite } = await this.find(manager, token, now);
-        await manager.update(Employee, employee.id, { user_id });
-        await manager.update(EmployeeInvite, invite.id, { status: 'ACCEPTED' });
+        await this.employeeRepository.update(manager, employee.id, { user_id });
+        await this.employeeInviteRepository.accept(manager, invite.id);
         return { business_id: employee.business_id };
       })
       .catch(alreadyEmployee);
@@ -107,18 +108,14 @@ export class InviteService {
   ): Promise<Employee> {
     const { actor } = await this.access.enter(manager, user_id, business_id);
     assertCanManage(actor);
-    const where = { id, business_id, deleted_at: IsNull() };
-    const employee = await manager.findOneBy(Employee, where);
+    const employee = await this.employeeRepository.findInBusiness(manager, business_id, id);
     if (!employee) throw notFound('Employee');
     return employee;
   }
 
   /** An invite that can be accepted, with its employee and business. */
   private async find(manager: EntityManager, token: string, now: Date) {
-    const invite = await manager.findOne(EmployeeInvite, {
-      where: { token_hash: hashToken(token) },
-      relations: { employee: { business: true } },
-    });
+    const invite = await this.employeeInviteRepository.findByToken(manager, hashToken(token));
     if (!invite) throw notFound('Invite');
     const employee = invite.employee!;
     if (

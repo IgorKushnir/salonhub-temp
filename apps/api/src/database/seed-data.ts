@@ -1,18 +1,12 @@
-import type { LocalizedName } from '@salonhub/shared';
+import type { SeedCategory, SeedNode } from './types/seed-data.types';
 
-interface Node {
-  slug: string;
-  name: LocalizedName;
-}
-type Category = Node & { groups: Node[] };
-
-const node = (slug: string, en: string, ua: string): Node => ({
+const node = (slug: string, en: string, ua: string): SeedNode => ({
   slug,
   name: { en, ua },
 });
 
 /** Cities themselves come from `data/cities.json`; only Kyiv has districts for now. */
-export const seedDistricts: Record<string, Node[]> = {
+export const seedDistricts: Record<string, SeedNode[]> = {
   kyiv: [
     node('darnytskyi', 'Darnytskyi', 'Дарницький'),
     node('desnianskyi', 'Desnianskyi', 'Деснянський'),
@@ -31,7 +25,7 @@ export const seedDistricts: Record<string, Node[]> = {
  * The order of this list is the order in the catalog. `other` is not here: the seed adds it to
  * every category.
  */
-export const seedCatalog: Category[] = [
+export const seedCatalog: SeedCategory[] = [
   {
     ...node('nails', 'Nail services', 'Нігтьовий сервіс'),
     groups: [

@@ -41,27 +41,72 @@ import { User } from './user.entity';
   `USING gist ("employee_id" WITH =, tstzrange("starts_at", "buffer_end_at", '[)') WITH &&) WHERE ("status" <> 'CANCELLED')`,
 )
 export class Appointment {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'RESTRICT') business?: Business;
-  @Column({ type: 'uuid' }) employee_id!: string;
-  @BelongsTo(() => Employee, 'employee_id', 'RESTRICT') employee?: Employee;
-  @Index() @Column({ type: 'uuid' }) client_id!: string;
-  @BelongsTo(() => Client, 'client_id', 'RESTRICT') client?: Client;
-  @Index() @Column({ type: 'uuid' }) procedure_id!: string;
-  @BelongsTo(() => Procedure, 'procedure_id', 'RESTRICT') procedure?: Procedure;
-  @Column({ type: 'timestamptz' }) starts_at!: Date;
-  @Column({ type: 'timestamptz' }) ends_at!: Date;
-  @Column({ type: 'timestamptz' }) buffer_end_at!: Date;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'RESTRICT')
+  business?: Business;
+
+  @Column({ type: 'uuid' })
+  employee_id!: string;
+
+  @BelongsTo(() => Employee, 'employee_id', 'RESTRICT')
+  employee?: Employee;
+
+  @Index()
+  @Column({ type: 'uuid' })
+  client_id!: string;
+
+  @BelongsTo(() => Client, 'client_id', 'RESTRICT')
+  client?: Client;
+
+  @Index()
+  @Column({ type: 'uuid' })
+  procedure_id!: string;
+
+  @BelongsTo(() => Procedure, 'procedure_id', 'RESTRICT')
+  procedure?: Procedure;
+
+  @Column({ type: 'timestamptz' })
+  starts_at!: Date;
+
+  @Column({ type: 'timestamptz' })
+  ends_at!: Date;
+
+  @Column({ type: 'timestamptz' })
+  buffer_end_at!: Date;
+
   /** Snapshot taken at booking (see `snapshotAppointment` in shared). */
-  @Column({ type: 'integer' }) price!: number;
-  @Column({ type: 'text' }) currency!: Currency;
-  @Column({ type: 'integer' }) duration_min!: number;
-  @Column({ type: 'integer' }) buffer_after_min!: number;
-  @Column({ type: 'text', default: 'SCHEDULED' }) status!: AppointmentStatus;
-  @Column({ type: 'text' }) source!: AppointmentSource;
-  @Column({ type: 'text', nullable: true }) comment!: string | null;
-  @Column({ type: 'uuid', nullable: true }) created_by!: string | null;
-  @BelongsTo(() => User, 'created_by', 'RESTRICT') creator?: User;
-  @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
+  @Column({ type: 'integer' })
+  price!: number;
+
+  @Column({ type: 'text' })
+  currency!: Currency;
+
+  @Column({ type: 'integer' })
+  duration_min!: number;
+
+  @Column({ type: 'integer' })
+  buffer_after_min!: number;
+
+  @Column({ type: 'text', default: 'SCHEDULED' })
+  status!: AppointmentStatus;
+
+  @Column({ type: 'text' })
+  source!: AppointmentSource;
+
+  @Column({ type: 'text', nullable: true })
+  comment!: string | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  created_by!: string | null;
+
+  @BelongsTo(() => User, 'created_by', 'RESTRICT')
+  creator?: User;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
 }

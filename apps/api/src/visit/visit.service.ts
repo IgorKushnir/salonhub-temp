@@ -6,16 +6,11 @@ import {
   type Paginated,
   type VisitQuery,
 } from '@salonhub/shared';
-import {
-  DataSource,
-  type FindOptionsWhere,
-  In,
-  IsNull,
-  LessThanOrEqual,
-  MoreThan,
-  Not,
-} from 'typeorm';
-import { Appointment, BusinessLocation, Employee, Review } from '../database/entities';
+import { DataSource } from 'typeorm';
+import { AppointmentRepository } from '../appointment/appointment.repository';
+import { BusinessLocationRepository } from '../business/business-location.repository';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { ReviewRepository } from '../review/review.repository';
 
 /**
  * The visits of a person who booked them online with their account. Never by a client record: it may
@@ -23,7 +18,13 @@ import { Appointment, BusinessLocation, Employee, Review } from '../database/ent
  */
 @Injectable()
 export class VisitService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly businessLocationRepository: BusinessLocationRepository,
+    private readonly reviewRepository: ReviewRepository,
+    private readonly employeeRepository: EmployeeRepository,
+  ) {}
 
   async list(
     user_id: string,
@@ -31,29 +32,18 @@ export class VisitService {
     now = new Date(),
   ): Promise<Paginated<ClientVisit>> {
     const { manager } = this.dataSource;
-    const own = { created_by: user_id, source: 'ONLINE' } as const;
-    const upcoming = period === 'upcoming';
-    const where: FindOptionsWhere<Appointment> | FindOptionsWhere<Appointment>[] = upcoming
-      ? { ...own, status: 'SCHEDULED', ends_at: MoreThan(now) }
-      : [
-          { ...own, status: Not('SCHEDULED') },
-          { ...own, status: 'SCHEDULED', ends_at: LessThanOrEqual(now) },
-        ];
-    const [visits, total] = await manager.findAndCount(Appointment, {
-      where,
-      relations: { business: true, employee: true, procedure: true },
-      order: { starts_at: upcoming ? 'ASC' : 'DESC', id: 'ASC' },
-      take: page_size,
-      skip: (page - 1) * page_size,
-    });
-    const businesses = In([...new Set(visits.map((visit) => visit.business_id))]);
+    const [visits, total] = await this.appointmentRepository.findPageOfBooker(
+      manager,
+      user_id,
+      { period, page, page_size },
+      now,
+    );
+    const visit_ids = visits.map((visit) => visit.id);
+    const business_ids = [...new Set(visits.map((visit) => visit.business_id))];
     const [locations, reviews, jobs] = await Promise.all([
-      manager.find(BusinessLocation, {
-        where: { business_id: businesses },
-        relations: { city: true },
-      }),
-      manager.findBy(Review, { appointment_id: In(visits.map((visit) => visit.id)) }),
-      manager.findBy(Employee, { user_id, business_id: businesses, deleted_at: IsNull() }),
+      this.businessLocationRepository.findByBusinesses(manager, business_ids),
+      this.reviewRepository.findByAppointments(manager, visit_ids),
+      this.employeeRepository.findOfUser(manager, user_id, business_ids),
     ]);
 
     const items = visits.map((visit) => {

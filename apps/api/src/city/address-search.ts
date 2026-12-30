@@ -1,11 +1,5 @@
-import type { AddressQuery, AddressSuggestion, GeoPoint, LocalizedName } from '@salonhub/shared';
-
-/** What the search needs to know about the chosen city. */
-export interface AddressCity {
-  name: LocalizedName;
-  region: LocalizedName | null;
-  center: GeoPoint | null;
-}
+import type { AddressQuery, AddressSuggestion } from '@salonhub/shared';
+import type { AddressCity } from './types/address-search.types';
 
 /** Source of address suggestions. Tests replace it, and another provider means another class. */
 export abstract class AddressSearch {

@@ -1,11 +1,6 @@
 import type { EmployeeRole } from '@salonhub/shared';
 import { conflict, forbidden } from '../common/errors';
-
-/** The signed-in person's employee record in the business they are acting on. */
-export interface Actor {
-  employee_id: string;
-  role: EmployeeRole;
-}
+import type { Actor, EmployeeTarget } from './types/permissions.types';
 
 /** Staff, procedures, clients and business settings: owners and managers. */
 export function assertCanManage(actor: Actor): void {
@@ -24,15 +19,10 @@ export function assertCanManageSchedule(actor: Actor, employee_id: string): void
   }
 }
 
-interface Target {
-  id: string;
-  role: EmployeeRole;
-}
-
 /** Employees change only their own hours, and nobody but the owner changes the owner's record. */
 export function assertCanEditEmployee(
   actor: Actor,
-  target: Target,
+  target: EmployeeTarget,
   update: { role?: EmployeeRole; is_active?: boolean; weekly_hours?: unknown },
 ): void {
   assertCanManageSchedule(actor, target.id);
@@ -47,13 +37,13 @@ export function assertCanEditEmployee(
   }
 }
 
-export function assertCanDeleteEmployee(actor: Actor, target: Target): void {
+export function assertCanDeleteEmployee(actor: Actor, target: EmployeeTarget): void {
   assertCanManage(actor);
   assertNotOwnerOfOthers(actor, target);
   if (actor.employee_id === target.id) throw ownRecord('You cannot delete your own record');
 }
 
-function assertNotOwnerOfOthers(actor: Actor, target: Target): void {
+function assertNotOwnerOfOthers(actor: Actor, target: EmployeeTarget): void {
   if (target.role === 'OWNER' && actor.role !== 'OWNER') {
     throw forbidden("Only the owner can change the owner's record");
   }

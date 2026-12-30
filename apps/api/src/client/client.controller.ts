@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import { ClientService } from './client.service';
 import {

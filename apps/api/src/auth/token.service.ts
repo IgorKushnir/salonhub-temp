@@ -2,15 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ACCESS_TOKEN_TTL_MINUTES, UuidSchema } from '@salonhub/shared';
 import { jwtVerify, SignJWT } from 'jose';
+import type { Auth } from './types/auth.types';
 
 const MIN_SECRET_LENGTH = 32;
 const ALGORITHM = 'HS256';
-
-/** Who sent a request, and with which session. */
-export interface Auth {
-  user_id: string;
-  session_id: string;
-}
 
 /** Signs and reads access tokens. A valid token alone is not enough: see `AuthGuard`. */
 @Injectable()

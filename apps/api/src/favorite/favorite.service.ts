@@ -1,51 +1,50 @@
 import { Injectable } from '@nestjs/common';
 import type { FavoriteQuery, Paginated } from '@salonhub/shared';
-import { DataSource, IsNull } from 'typeorm';
+import { DataSource } from 'typeorm';
+import { BusinessRepository } from '../business/business.repository';
 import { conflict, notFound } from '../common/errors';
-import { Business, Favorite } from '../database/entities';
+import { Favorite } from '../database/entities';
+import { FavoriteRepository } from './favorite.repository';
 
 /** Every method takes the signed-in user's id: favorites are private to their owner. */
 @Injectable()
 export class FavoriteService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly favoriteRepository: FavoriteRepository,
+    private readonly businessRepository: BusinessRepository,
+  ) {}
 
   has(user_id: string, business_id: string): Promise<boolean> {
-    return this.dataSource.manager.existsBy(Favorite, { user_id, business_id });
+    return this.favoriteRepository.exists(this.dataSource.manager, user_id, business_id);
   }
 
   /** Saving twice has no extra effect. */
   async add(user_id: string, business_id: string): Promise<void> {
-    const business = await this.dataSource.manager.findOneBy(Business, {
-      id: business_id,
-      deleted_at: IsNull(),
-    });
+    const { manager } = this.dataSource;
+    const business = await this.businessRepository.findById(manager, business_id);
     if (!business) throw notFound('Business');
     if (business.status !== 'PUBLISHED') {
       throw conflict('BUSINESS_NOT_PUBLISHED', 'Only a published business can be saved');
     }
-    await this.dataSource
-      .createQueryBuilder()
-      .insert()
-      .into(Favorite)
-      .values({ user_id, business_id })
-      .orIgnore()
-      .execute();
+    await this.favoriteRepository.add(manager, user_id, business_id);
   }
 
   /** Removing a missing favorite succeeds. */
   async remove(user_id: string, business_id: string): Promise<void> {
-    await this.dataSource.manager.delete(Favorite, { user_id, business_id });
+    await this.favoriteRepository.remove(this.dataSource.manager, user_id, business_id);
   }
 
   /** Newest first. Unpublished businesses are hidden, not removed. */
   async list(user_id: string, { page, page_size }: FavoriteQuery): Promise<Paginated<Favorite>> {
-    const [items, total] = await this.dataSource.manager.findAndCount(Favorite, {
-      where: { user_id, business: { status: 'PUBLISHED' } },
-      relations: { business: true },
-      order: { created_at: 'DESC' },
-      take: page_size,
-      skip: (page - 1) * page_size,
-    });
+    const [items, total] = await this.favoriteRepository.findPage(
+      this.dataSource.manager,
+      user_id,
+      {
+        page,
+        page_size,
+      },
+    );
     return { items, total, page, page_size };
   }
 }

@@ -10,12 +10,25 @@ import { Employee } from './employee.entity';
   'USING gist ("employee_id" WITH =, tsrange("date" + "start", "date" + "end") WITH &&)',
 )
 export class EmployeeShift {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) employee_id!: string;
-  @BelongsTo(() => Employee, 'employee_id', 'CASCADE') employee?: Employee;
-  @Column({ type: 'date' }) date!: string;
-  @Column({ type: 'time', transformer: timeTransformer }) start!: string;
-  @Column({ type: 'time', transformer: timeTransformer }) end!: string;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  employee_id!: string;
+
+  @BelongsTo(() => Employee, 'employee_id', 'CASCADE')
+  employee?: Employee;
+
+  @Column({ type: 'date' })
+  date!: string;
+
+  @Column({ type: 'time', transformer: timeTransformer })
+  start!: string;
+
+  @Column({ type: 'time', transformer: timeTransformer })
+  end!: string;
+
   /** Added or edited by hand: generation from a template leaves the date alone. */
-  @Column({ type: 'boolean', default: true }) is_manual!: boolean;
+  @Column({ type: 'boolean', default: true })
+  is_manual!: boolean;
 }

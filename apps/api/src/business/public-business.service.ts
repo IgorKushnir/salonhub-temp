@@ -3,30 +3,22 @@ import {
   type BusinessCard,
   BusinessCardSchema,
   type BusinessQuery,
-  MAX_CARD_PROCEDURES,
   type Paginated,
-  POPULAR_START,
   type PublicBusinessDetails,
   PublicBusinessDetailsSchema,
-  searchWords,
 } from '@salonhub/shared';
-import { DataSource, In, IsNull } from 'typeorm';
+import { DataSource } from 'typeorm';
 import { notFound } from '../common/errors';
-import {
-  Business,
-  BusinessLocation,
-  BusinessSlugRedirect,
-  BusinessWorkingHour,
-  Employee,
-  Media,
-  Procedure,
-} from '../database/entities';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { MediaRepository } from '../media/media.repository';
+import { ProcedureRepository } from '../procedure/procedure.repository';
 import { ProcedureService } from '../procedure/procedure.service';
-import { inCategory } from './category-match';
+import { BusinessLocationRepository } from './business-location.repository';
+import { BusinessSearchRepository } from './business-search.repository';
+import { BusinessWorkingHourRepository } from './business-working-hour.repository';
+import { BusinessRepository } from './business.repository';
 
 const KIND_ORDER = ['LOGO', 'COVER', 'GALLERY'];
-
-type CardRow = Omit<BusinessCard, 'image' | 'procedures'>;
 
 /** What anybody may read, without an account. The answers never depend on who asks. */
 @Injectable()
@@ -34,6 +26,13 @@ export class PublicBusinessService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly procedures: ProcedureService,
+    private readonly businessRepository: BusinessRepository,
+    private readonly businessSearchRepository: BusinessSearchRepository,
+    private readonly businessLocationRepository: BusinessLocationRepository,
+    private readonly businessWorkingHourRepository: BusinessWorkingHourRepository,
+    private readonly procedureRepository: ProcedureRepository,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly mediaRepository: MediaRepository,
   ) {}
 
   /**
@@ -42,81 +41,13 @@ export class PublicBusinessService {
    * With `ids` only those businesses are looked at.
    */
   async search(query: BusinessQuery, ids?: string[]): Promise<Paginated<BusinessCard>> {
-    const { city, district, category, near, q, sort, page, page_size } = query;
-    const values: unknown[] = [];
-    const param = (value: unknown) => `$${values.push(value)}`;
-
-    const where = [`"business"."status" = 'PUBLISHED'`];
-    if (ids) where.push(`"business"."id" = ANY(${param(ids)})`);
-    if (city) where.push(`"city"."slug" = ${param(city)} AND "city"."is_active"`);
-    if (district) {
-      where.push(`"location"."district_id" IN (
-        SELECT "id" FROM "districts"
-        WHERE "city_id" = "location"."city_id" AND "slug" = ${param(district)})`);
-    }
-    const category_id =
-      category &&
-      `(SELECT "id" FROM "categories" WHERE "slug" = ${param(category)} AND "is_active")`;
-    if (category_id) where.push(inCategory('"business"', category_id));
-    if (q !== undefined) {
-      // Only letters and digits are left, so the text cannot contain an operator of the query.
-      const words = searchWords(q).map((word) => `'${word}':*`);
-      where.push(
-        words.length ? `"search"."words" @@ CAST(${param(words.join(' & '))} AS tsquery)` : 'false',
-      );
-    }
-
-    let order: string;
-    if (near) {
-      const point = `CAST(ST_SetSRID(ST_MakePoint(${param(near.lng)}, ${param(near.lat)}), 4326) AS geography)`;
-      where.push(`ST_DWithin("location"."geo", ${point}, ${param(near.radius_m)})`);
-      order = `ST_Distance("location"."geo", ${point})`;
-    } else if (sort === 'new') {
-      order = `"business"."published_at" DESC NULLS LAST`;
-    } else {
-      const { rating, reviews } = POPULAR_START;
-      order = `("business"."rating_avg" * "business"."reviews_count" + ${rating * reviews})
-          / ("business"."reviews_count" + ${reviews}) DESC, "business"."reviews_count" DESC`;
-    }
-
-    // The total is also needed for a page after the last one, so it is joined with the page.
-    const rows = (await this.dataSource.query(
-      `WITH "found" AS (
-         SELECT "business"."id",
-           row_number() OVER (ORDER BY ${order}, "business"."id") AS "position"
-         FROM "businesses" AS "business"
-         JOIN "business_locations" AS "location" ON "location"."business_id" = "business"."id"
-         JOIN "cities" AS "city" ON "city"."id" = "location"."city_id"
-         JOIN "business_search" AS "search" ON "search"."business_id" = "business"."id"
-         WHERE ${where.join(' AND ')}
-       ), "items" AS (
-         SELECT "found"."position", "business"."id", "business"."slug", "business"."name",
-           "business"."type", "business"."currency", "business"."reviews_count",
-           CAST("business"."rating_avg" AS float8) AS "rating_avg", "location"."address",
-           jsonb_build_object('slug', "category"."slug", 'name', "category"."name") AS "category",
-           jsonb_build_object('slug', "city"."slug", 'name', "city"."name",
-             'region', "city"."region") AS "city"
-         FROM (
-           SELECT * FROM "found" ORDER BY "position"
-           LIMIT ${param(page_size)} OFFSET ${param((page - 1) * page_size)}
-         ) AS "found"
-         JOIN "businesses" AS "business" ON "business"."id" = "found"."id"
-         JOIN "categories" AS "category" ON "category"."id" = "business"."category_id"
-         JOIN "business_locations" AS "location" ON "location"."business_id" = "business"."id"
-         JOIN "cities" AS "city" ON "city"."id" = "location"."city_id"
-       )
-       SELECT "count"."total", to_jsonb("items") AS "item"
-       FROM (SELECT CAST(count(*) AS int) AS "total" FROM "found") AS "count"
-       LEFT JOIN "items" ON true
-       ORDER BY "items"."position"`,
-      values,
-    )) as { total: number; item: CardRow | null }[];
-    const items = rows.flatMap(({ item }) => item ?? []);
-    const total = rows[0]!.total;
-    const [images, procedures] = await this.cardParts(
-      items.map((item) => item.id),
-      category,
-    );
+    const { manager } = this.dataSource;
+    const { items, total } = await this.businessSearchRepository.search(manager, query, ids);
+    const found_ids = items.map((item) => item.id);
+    const [images, procedures] = await Promise.all([
+      this.businessSearchRepository.findCardImages(manager, found_ids),
+      this.businessSearchRepository.findCardProcedures(manager, found_ids, query.category),
+    ]);
     return {
       items: items.map((item) =>
         BusinessCardSchema.parse({
@@ -126,39 +57,9 @@ export class PublicBusinessService {
         }),
       ),
       total,
-      page,
-      page_size,
+      page: query.page,
+      page_size: query.page_size,
     };
-  }
-
-  /** One image per business, and the first procedures: those of the chosen category go first. */
-  private cardParts(ids: string[], category?: string) {
-    return Promise.all([
-      this.dataSource.query(
-        `SELECT DISTINCT ON ("owner_id") * FROM "media"
-         WHERE "owner_type" = 'BUSINESS' AND "owner_id" = ANY($1) AND "kind" IN ('COVER', 'GALLERY')
-         ORDER BY "owner_id", "kind" = 'COVER' DESC, "sort", "id"`,
-        [ids],
-      ) as Promise<{ owner_id: string }[]>,
-      this.dataSource.query(
-        `SELECT * FROM (
-           SELECT "procedure"."id", "procedure"."business_id", "procedure"."name",
-             "procedure"."price", "procedure"."price_type",
-             row_number() OVER (
-               PARTITION BY "procedure"."business_id"
-               ORDER BY coalesce("category"."slug" = $2, false) DESC, "procedure"."name",
-                 "procedure"."id"
-             ) AS "position"
-           FROM "procedures" AS "procedure"
-           JOIN "procedure_groups" AS "group" ON "group"."id" = "procedure"."group_id"
-           JOIN "categories" AS "category" ON "category"."id" = "group"."category_id"
-           WHERE "procedure"."business_id" = ANY($1) AND "procedure"."status" = 'ACTIVE'
-         ) AS "ranked"
-         WHERE "position" <= $3
-         ORDER BY "business_id", "position"`,
-        [ids, category ?? null, MAX_CARD_PROCEDURES],
-      ) as Promise<{ business_id: string }[]>,
-    ]);
   }
 
   /**
@@ -169,42 +70,18 @@ export class PublicBusinessService {
     const { manager } = this.dataSource;
     const id = await this.idOf(slug);
     const [business, location, working_hours, procedures, employees, bookable] = await Promise.all([
-      manager.findOne(Business, {
-        where: { id, status: 'PUBLISHED' },
-        relations: { category: true },
-      }),
-      manager.findOne(BusinessLocation, {
-        where: { business_id: id },
-        relations: { city: true, district: true },
-      }),
-      manager.find(BusinessWorkingHour, {
-        where: { business_id: id },
-        order: { weekday: 'ASC' },
-      }),
-      manager.find(Procedure, {
-        where: { business_id: id, status: 'ACTIVE' },
-        relations: { group: { category: true } },
-        order: {
-          group: { category: { sort: 'ASC', slug: 'ASC' }, sort: 'ASC', slug: 'ASC' },
-          name: 'ASC',
-          id: 'ASC',
-        },
-      }),
-      manager.find(Employee, {
-        where: { business_id: id, bookable: true, is_active: true, deleted_at: IsNull() },
-        order: { first_name: 'ASC', last_name: 'ASC', id: 'ASC' },
-      }),
+      this.businessRepository.findPublished(manager, id),
+      this.businessLocationRepository.findWithPlace(manager, id),
+      this.businessWorkingHourRepository.findOfBusiness(manager, id),
+      this.procedureRepository.findActive(manager, id),
+      this.employeeRepository.findBookable(manager, id),
       this.procedures.listBookable(id),
     ]);
     // It may have been hidden since the address was looked up.
     if (!business || !location) throw notFound('Business');
-    const media = await manager.find(Media, {
-      where: [
-        { owner_type: 'BUSINESS', owner_id: id },
-        { owner_type: 'PROCEDURE', owner_id: In(procedures.map((procedure) => procedure.id)) },
-        { owner_type: 'EMPLOYEE', owner_id: In(employees.map((employee) => employee.id)) },
-      ],
-      order: { sort: 'ASC', id: 'ASC' },
+    const media = await this.mediaRepository.findForBusinessPage(manager, id, {
+      procedure_ids: procedures.map((procedure) => procedure.id),
+      employee_ids: employees.map((employee) => employee.id),
     });
     const imagesOf = (owner_id: string) => media.filter((image) => image.owner_id === owner_id);
     return PublicBusinessDetailsSchema.parse({
@@ -227,17 +104,8 @@ export class PublicBusinessService {
 
   /** The public business with this address now, or else the one that had it before. */
   async idOf(slug: string): Promise<string> {
-    const { manager } = this.dataSource;
-    const current = await manager.findOne(Business, {
-      select: { id: true },
-      where: { slug, status: 'PUBLISHED' },
-    });
-    if (current) return current.id;
-    const earlier = await manager.findOneBy(BusinessSlugRedirect, {
-      slug,
-      business: { status: 'PUBLISHED' },
-    });
-    if (!earlier) throw notFound('Business');
-    return earlier.business_id;
+    const id = await this.businessRepository.findPublishedId(this.dataSource.manager, slug);
+    if (!id) throw notFound('Business');
+    return id;
   }
 }

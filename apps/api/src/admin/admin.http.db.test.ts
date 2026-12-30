@@ -294,7 +294,7 @@ describe('POST /admin-invites/accept', () => {
 
   it('works for an invite of the server command, also when no admin is left', async () => {
     const guest = await person();
-    const { token } = await new AdminInviteService(api.db).create(guest.email, null);
+    const { token } = await api.app.get(AdminInviteService).create(guest.email, null);
     expect((await accept(guest, token)).status).toBe(204);
     expect(await isAdmin(guest.id)).toBe(true);
   });

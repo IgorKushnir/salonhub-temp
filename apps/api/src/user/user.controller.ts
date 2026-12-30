@@ -12,7 +12,7 @@ import {
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import type { AuthResultDto } from '../auth/dto/auth.dto';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { RegisterUserDto, UpdateUserDto, type UserDto } from './dto/user.dto';
 import { UserService } from './user.service';
 

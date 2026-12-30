@@ -7,13 +7,8 @@ import { assertCanManage } from '../employee/permissions';
 import { BusinessAccessService } from '../business/business-access.service';
 import { SmsSender } from '../sms/sms-sender';
 import type { SaveReminderSettingsDto } from './dto/reminder.dto';
-
-/** What the visit reminders page holds. */
-export interface ReminderSettingsView {
-  offsets: number[];
-  channels: ReminderPageChannel[];
-  copy_to_roles: ReminderSettings['copy_to_roles'];
-}
+import { ReminderSettingsRepository } from './reminder-settings.repository';
+import type { ReminderSettingsView } from './types/reminder.types';
 
 /**
  * The channels the platform can send. SMS is there when `SMS_SENDER` names a sender. Email has no
@@ -37,12 +32,15 @@ export class ReminderService {
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
     private readonly sms: SmsSender,
+    private readonly reminderSettingsRepository: ReminderSettingsRepository,
   ) {}
 
   async settings(user_id: string, business_id: string): Promise<ReminderSettingsView> {
     const actor = await this.access.actor(user_id, business_id);
     assertCanManage(actor);
-    return view(await this.dataSource.manager.findOneBy(ReminderSettings, { business_id }));
+    return view(
+      await this.reminderSettingsRepository.findByBusiness(this.dataSource.manager, business_id),
+    );
   }
 
   async channels(user_id: string, business_id: string): Promise<ReminderPageChannel[]> {
@@ -72,17 +70,13 @@ export class ReminderService {
           { channels: unavailable },
         );
       }
-      await manager.upsert(
-        ReminderSettings,
-        {
-          business_id,
-          offsets: dto.offsets,
-          channels: dto.channels,
-          copy_to_roles: dto.copy_to_roles,
-        },
-        ['business_id'],
-      );
-      return view(await manager.findOneByOrFail(ReminderSettings, { business_id }));
+      const saved = await this.reminderSettingsRepository.save(manager, {
+        business_id,
+        offsets: dto.offsets,
+        channels: dto.channels,
+        copy_to_roles: dto.copy_to_roles,
+      });
+      return view(saved);
     });
   }
 }
