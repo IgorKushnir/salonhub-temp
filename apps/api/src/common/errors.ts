@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   HttpException,
   NotFoundException,
+  PayloadTooLargeException,
   ServiceUnavailableException,
   UnauthorizedException,
   UnprocessableEntityException,
@@ -30,6 +31,9 @@ export const tooManyRequests = (
   message = 'Too many attempts, try again later',
   extra?: object,
 ) => new HttpException(body(429, code, message, extra), 429);
+
+export const tooLarge = (code: string, message: string) =>
+  new PayloadTooLargeException(body(413, code, message));
 
 export const unavailable = (code: string, message: string) =>
   new ServiceUnavailableException(body(503, code, message));

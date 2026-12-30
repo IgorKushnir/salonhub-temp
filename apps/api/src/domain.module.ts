@@ -15,6 +15,8 @@ import { DatabaseModule } from './database/database.module';
 import { EmployeeService } from './employee/employee.service';
 import { InviteService } from './employee/invite.service';
 import { FavoriteService } from './favorite/favorite.service';
+import { createImageStorage, ImageStorage } from './media/image-storage';
+import { MediaUploadService } from './media/media-upload.service';
 import { MediaService } from './media/media.service';
 import { NotificationService } from './notification/notification.service';
 import { OtpService } from './otp/otp.service';
@@ -41,6 +43,7 @@ const services = [
   FavoriteService,
   InviteService,
   MediaService,
+  MediaUploadService,
   NotificationService,
   OtpService,
   ProcedureService,
@@ -60,6 +63,17 @@ const services = [
       inject: [ConfigService],
       useFactory: (config: ConfigService) =>
         createSmsSender(config.get('SMS_SENDER'), config.get('NODE_ENV')),
+    },
+    {
+      provide: ImageStorage,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) =>
+        createImageStorage({
+          endpoint: config.get('R2_ENDPOINT'),
+          bucket: config.get('R2_BUCKET'),
+          access_key_id: config.get('R2_ACCESS_KEY_ID'),
+          secret_access_key: config.get('R2_SECRET_ACCESS_KEY'),
+        }),
     },
   ],
   exports: [...services, SmsSender],

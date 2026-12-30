@@ -10,10 +10,15 @@ export const queryKeys = {
   unansweredReviews: (business_id: string) =>
     ['businesses', business_id, 'reviews', 'unanswered'] as const,
   me: ['users', 'me'] as const,
+  /** Private: the avatar of the signed-in user. */
+  myImages: ['me', 'images'] as const,
   myBusinesses: ['businesses', 'mine'] as const,
   business: (id: string) => ['businesses', id] as const,
   /** Businesses of others where the user works. */
   workingBusinesses: ['businesses', 'working'] as const,
+  /** Images of a business, or of one of its procedures or employees. */
+  businessImages: (business_id: string, owner_type: string, owner_id: string) =>
+    ['businesses', business_id, 'images', owner_type, owner_id] as const,
   discounts: (business_id: string) => ['businesses', business_id, 'discounts'] as const,
   reminderSettings: (business_id: string) =>
     ['businesses', business_id, 'reminder-settings'] as const,

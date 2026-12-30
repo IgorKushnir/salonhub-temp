@@ -10,6 +10,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
+import { ImagesPanel } from '@/components/ImagesPanel';
 import { QueryLoader } from '@/components/QueryLoader';
 import { useRouter } from '@/i18n/navigation';
 import { useEmployeeErrorMessage } from '@/lib/employee-errors';
@@ -63,6 +64,13 @@ function Edit({ business, employee_id }: { business: OwnedBusinessDetails; emplo
         return (
           <>
             <EmployeeForm business={business} procedures={all} employee={saved} rights={rights} />
+            {rights.details ? (
+              <ImagesPanel
+                owner={{ business_id: business.id, owner_type: 'EMPLOYEE', owner_id: saved.id }}
+                kind="AVATAR"
+                name={saved.first_name}
+              />
+            ) : null}
             {rights.membership ? (
               <>
                 <InviteBlock business={business} employee={saved} />

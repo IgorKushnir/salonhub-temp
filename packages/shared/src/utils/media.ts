@@ -3,7 +3,7 @@ declare const process: { env: Record<string, string | undefined> };
 
 /**
  * Address of an image, or `null` when it has none, so that a placeholder is shown. It is always the
- * original file: how smaller variants are stored is decided together with the upload.
+ * original file: smaller variants are not generated yet.
  */
 export function mediaUrl(
   image: { storage_key: string } | null | undefined,

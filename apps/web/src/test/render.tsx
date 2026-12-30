@@ -37,7 +37,7 @@ export const authResult = {
 type ApiMocks = Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 const mocks = (): ApiMocks => ({
-  get: vi.fn().mockResolvedValue(user),
+  get: vi.fn((url: string) => Promise.resolve<unknown>(url === '/users/me/media' ? [] : user)),
   post: vi.fn(),
   put: vi.fn(),
   patch: vi.fn(),

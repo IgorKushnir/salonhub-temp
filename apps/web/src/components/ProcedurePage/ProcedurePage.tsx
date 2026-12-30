@@ -10,6 +10,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { BusinessSection } from '@/components/BusinessSection';
 import { DeleteButton } from '@/components/DeleteButton';
+import { ImagesPanel } from '@/components/ImagesPanel';
 import { QueryLoader } from '@/components/QueryLoader';
 import { useRouter } from '@/i18n/navigation';
 import { ProcedureForm } from './ProcedureForm';
@@ -63,6 +64,11 @@ function Edit({
       {(tree, staff, saved) => (
         <>
           <ProcedureForm business={business} catalog={tree} employees={staff} procedure={saved} />
+          <ImagesPanel
+            owner={{ business_id: business.id, owner_type: 'PROCEDURE', owner_id: saved.id }}
+            kind="GALLERY"
+            name={saved.name}
+          />
           <DeleteProcedure business_id={business.id} id={saved.id} name={saved.name} />
         </>
       )}

@@ -22,6 +22,13 @@ export const MAX_PROCEDURE_IMAGES = 3;
 /** At most one per owner: a new upload replaces the previous one. */
 export const SINGLETON_MEDIA_KINDS = ['LOGO', 'COVER', 'AVATAR'] as const satisfies MediaKind[];
 
+/** Gallery photos of a business. Checked by the API only. */
+export const MAX_GALLERY_IMAGES = 30;
+
+/** What can be uploaded. The API stores every image as WebP. */
+export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
 export const MediaVariantSchema = z.object({
   name: z.string().min(1).max(40),
   width: z.int().positive(),
@@ -69,6 +76,21 @@ export const CreateMediaSchema = z
   .strictObject({ ...media, variants: media.variants.default([]), sort: media.sort.default(0) })
   .superRefine(refineOwner);
 export type CreateMediaInput = z.input<typeof CreateMediaSchema>;
+
+const businessImageOwner = {
+  owner_type: MediaOwnerTypeSchema.exclude(['USER']),
+  owner_id: UuidSchema,
+};
+
+/** Whose images of a business are read. */
+export const BusinessImageQuerySchema = z.strictObject(businessImageOwner);
+export type BusinessImageQuery = z.infer<typeof BusinessImageQuerySchema>;
+
+/** The fields next to the uploaded `file`. */
+export const UploadBusinessImageSchema = z
+  .strictObject({ ...businessImageOwner, kind: MediaKindSchema })
+  .superRefine(refineOwner);
+export type UploadBusinessImageInput = z.input<typeof UploadBusinessImageSchema>;
 
 export const UpdateMediaSchema = z.strictObject({ sort: media.sort });
 export type UpdateMediaInput = z.input<typeof UpdateMediaSchema>;

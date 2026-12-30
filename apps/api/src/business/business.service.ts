@@ -27,7 +27,6 @@ import {
   District,
   Employee,
   EmployeeInvite,
-  Media,
   ModerationEvent,
   Procedure,
   Review,
@@ -36,6 +35,7 @@ import {
 import { violatedUnique } from '../database/unique-violation';
 import { assertCanManage, assertIsOwner } from '../employee/permissions';
 import type { SetLocationDto } from '../location/dto/location.dto';
+import { MediaService } from '../media/media.service';
 import { NotificationService } from '../notification/notification.service';
 import { BusinessAccessService } from './business-access.service';
 import { applyModeration, assertReadyForReview } from './business-rules';
@@ -64,6 +64,7 @@ export class BusinessService {
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
     private readonly notifications: NotificationService,
+    private readonly media: MediaService,
   ) {}
 
   /** Creates a draft together with its `OWNER` employee, bookable for a solo master. */
@@ -174,15 +175,16 @@ export class BusinessService {
    * Removes a business without history. Otherwise it is marked as deleted, because appointments,
    * reviews and moderation records are also the history of other people.
    */
-  remove(user_id: string, id: string, now = new Date()): Promise<'removed' | 'hidden'> {
-    return this.dataSource.transaction(async (manager) => {
+  async remove(user_id: string, id: string, now = new Date()): Promise<'removed' | 'hidden'> {
+    const files: string[] = [];
+    const result = await this.dataSource.transaction(async (manager) => {
       assertIsOwner(await this.access.actor(user_id, id, manager));
       // The lock also blocks new rows that would refer to the business.
       await this.lock(manager, id);
       if (await this.hasHistory(manager, id)) {
         await this.endActivity(manager, id, now);
         await manager.update(Business, id, { status: 'HIDDEN', deleted_at: now });
-        return 'hidden';
+        return 'hidden' as const;
       }
       // Media has no foreign key to its owner; everything else is removed by cascades.
       const staff = await manager.find(Employee, { where: { business_id: id } });
@@ -195,12 +197,16 @@ export class BusinessService {
         lock: { mode: 'pessimistic_write' },
       });
       const procedure_ids = procedures.map((procedure) => procedure.id);
-      await manager.delete(Media, { owner_type: 'PROCEDURE', owner_id: In(procedure_ids) });
-      await manager.delete(Media, { owner_type: 'EMPLOYEE', owner_id: In(employee_ids) });
-      await manager.delete(Media, { owner_type: 'BUSINESS', owner_id: id });
+      files.push(
+        ...(await this.media.detachAll(manager, 'PROCEDURE', procedure_ids)),
+        ...(await this.media.detachAll(manager, 'EMPLOYEE', employee_ids)),
+        ...(await this.media.detachAll(manager, 'BUSINESS', [id])),
+      );
       await manager.delete(Business, id);
-      return 'removed';
+      return 'removed' as const;
     });
+    await this.media.removeFiles(files);
+    return result;
   }
 
   /** Creates the location or replaces it as a whole. */

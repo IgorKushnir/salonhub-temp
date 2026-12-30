@@ -20,6 +20,7 @@ import {
   User,
 } from '../database/entities';
 import { violatedUnique } from '../database/unique-violation';
+import { MediaService } from '../media/media.service';
 import { SessionService } from '../session/session.service';
 import type { RegisterUserDto, UpdateUserDto } from './dto/user.dto';
 import { toUserView } from './user-view';
@@ -32,6 +33,7 @@ export class UserService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly sessions: SessionService,
+    private readonly media: MediaService,
   ) {}
 
   /** Creates the account and signs the person in. */
@@ -70,8 +72,9 @@ export class UserService {
   }
 
   /** Removes the account, or anonymizes it when the history of a business refers to it. */
-  remove(id: string): Promise<'deleted' | 'anonymized'> {
-    return this.dataSource.transaction(async (manager) => {
+  async remove(id: string): Promise<'deleted' | 'anonymized'> {
+    let files: string[] = [];
+    const result = await this.dataSource.transaction(async (manager) => {
       // The lock also blocks new rows that would refer to the user.
       const user = await manager.findOne(User, {
         where: { id },
@@ -82,7 +85,7 @@ export class UserService {
         throw conflict('USER_OWNS_BUSINESS', 'Delete the businesses before the account');
       }
       // Neither has a foreign key to the user.
-      await manager.delete(Media, { owner_type: 'USER', owner_id: id });
+      files = await this.media.detachAll(manager, 'USER', [id]);
       const contacts = [user.email, user.phone].filter((contact) => contact !== null);
       await manager.delete(OtpCode, { destination: In(contacts) });
 
@@ -90,11 +93,13 @@ export class UserService {
 
       if (await this.hasHistory(manager, id)) {
         await this.anonymize(manager, id);
-        return 'anonymized';
+        return 'anonymized' as const;
       }
       await manager.delete(User, id);
-      return 'deleted';
+      return 'deleted' as const;
     });
+    await this.media.removeFiles(files);
+    return result;
   }
 
   private async hasHistory(manager: EntityManager, id: string): Promise<boolean> {

@@ -5,6 +5,8 @@ import { connect, recreateMigratedDatabase, testDatabaseUrl } from '../test/data
 import { markets } from '../test/market';
 import { PublicBusinessService } from './public-business.service';
 import { BusinessAccessService } from './business-access.service';
+import { DisabledImageStorage } from '../media/image-storage';
+import { MediaService } from '../media/media.service';
 import { ProcedureService } from '../procedure/procedure.service';
 
 // Its own database, because so many rows would slow down the tests that run next to it.
@@ -54,7 +56,11 @@ it('uses the index, and is fast with 20,000 businesses of ten procedures', async
 
   const service = new PublicBusinessService(
     db,
-    new ProcedureService(db, new BusinessAccessService(db)),
+    new ProcedureService(
+      db,
+      new BusinessAccessService(db),
+      new MediaService(db, new DisabledImageStorage()),
+    ),
   );
   const search = async (q: string) => {
     let ms = Infinity;

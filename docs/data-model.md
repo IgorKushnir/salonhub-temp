@@ -83,6 +83,11 @@ their nullability with the contracts, so the two cannot drift apart.
 - A procedure can have up to three images: `media` with the owner type `PROCEDURE` and the kind
   `GALLERY`. `sort` is the place, 0 to 2. They are removed together with the procedure, but stay,
   unseen, with one that is kept for its history.
+- The files of `media` are in Cloudflare R2 under `storage_key`
+  (`<owner type>/<owner id>/<random>.webp`), and are read from `NEXT_PUBLIC_MEDIA_URL`. A file is
+  stored before its record and removed after the commit that removes the record, so a record never
+  points to nothing. Code that deletes owners calls `MediaService.detachAll` in the transaction and
+  `removeFiles` after it. A file that could not be removed is only logged.
 - Deleting a procedure with appointments, or an employee with appointments or reviews, keeps the row
   with `deleted_at` set. A deleted procedure is always `INACTIVE` (`ck_procedures_deleted`) and a
   deleted employee is never active (`ck_employees_deleted`), so queries for active records need no

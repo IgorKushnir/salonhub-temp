@@ -29,13 +29,26 @@ import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BusinessSection } from '@/components/BusinessSection';
 import { CategoryField } from '@/components/CategoryField';
+import { ImagesPanel } from '@/components/ImagesPanel';
 import { isSlugTaken, TAKEN, useFieldError, useFocusFirstError } from '@/lib/form-errors';
 import { keepNewer } from '@/lib/keep-newer';
 
 export function BusinessInfo({ business_id }: { business_id: string }) {
   return (
     <BusinessSection business_id={business_id} back="business" managersOnly>
-      {(business) => <InfoForm key={business.id} business={business} />}
+      {(business) => (
+        <>
+          <InfoForm key={business.id} business={business} />
+          {(['LOGO', 'COVER', 'GALLERY'] as const).map((kind) => (
+            <ImagesPanel
+              key={kind}
+              owner={{ business_id, owner_type: 'BUSINESS', owner_id: business_id }}
+              kind={kind}
+              name={business.name}
+            />
+          ))}
+        </>
+      )}
     </BusinessSection>
   );
 }

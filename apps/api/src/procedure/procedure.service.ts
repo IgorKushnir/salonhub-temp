@@ -9,12 +9,12 @@ import {
   CatalogSuggestion,
   Employee,
   EmployeeProcedure,
-  Media,
   Procedure,
   ProcedureGroup,
 } from '../database/entities';
 import { setPerformers } from '../employee/assignments';
 import { type Actor, assertCanManage } from '../employee/permissions';
+import { MediaService } from '../media/media.service';
 import type { CreateProcedureDto, UpdateProcedureDto } from './dto/procedure.dto';
 
 const groupNotAvailable = () => unprocessable('GROUP_NOT_AVAILABLE', 'The group is not available');
@@ -26,6 +26,7 @@ export class ProcedureService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly media: MediaService,
   ) {}
 
   /** All procedures in every status, ordered by category, group and name. */
@@ -83,20 +84,21 @@ export class ProcedureService {
    * Removes a never-booked procedure; its assignments go with it. Otherwise the record is marked as
    * deleted, because appointments show its name. Upcoming visits still take place.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
-    return this.dataSource.transaction(async (manager) => {
+  async remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+    const files = await this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
       await this.lock(manager, business_id, id);
       if (!(await manager.existsBy(Appointment, { procedure_id: id }))) {
-        // Media has no foreign key to its owner.
-        await manager.delete(Media, { owner_type: 'PROCEDURE', owner_id: id });
+        const keys = await this.media.detachAll(manager, 'PROCEDURE', [id]);
         await manager.delete(Procedure, id);
-        return;
+        return keys;
       }
       await manager.delete(EmployeeProcedure, { procedure_id: id });
       await manager.update(Procedure, id, { status: 'INACTIVE', deleted_at: now });
+      return [];
     });
+    await this.media.removeFiles(files);
   }
 
   /** What clients may book online: active, online, performed by a bookable employee. */

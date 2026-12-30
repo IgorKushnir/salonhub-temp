@@ -9,10 +9,10 @@ import {
   EmployeeInvite,
   EmployeeProcedure,
   EmployeeShiftTemplate,
-  Media,
   Procedure,
   Review,
 } from '../database/entities';
+import { MediaService } from '../media/media.service';
 import { refuseConflicts } from '../schedule/conflicts';
 import { setProcedures } from './assignments';
 import type { AssignProcedureDto, CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
@@ -30,6 +30,7 @@ export class EmployeeService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly media: MediaService,
   ) {}
 
   /** All employees, active and inactive, the owner first and then by name. */
@@ -98,8 +99,8 @@ export class EmployeeService {
    * Removes an employee without history. Otherwise the record is marked as deleted, because
    * appointments and reviews show the name.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
-    return this.dataSource.transaction(async (manager) => {
+  async remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+    const files = await this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
       const employee = await this.lock(manager, business_id, id);
@@ -109,15 +110,17 @@ export class EmployeeService {
         (await manager.existsBy(Appointment, { employee_id: id })) ||
         (await manager.existsBy(Review, { employee_id: id }));
       if (!history) {
-        // Media has no foreign key to its owner; everything else is removed by cascades.
-        await manager.delete(Media, { owner_type: 'EMPLOYEE', owner_id: id });
+        // Everything else is removed by cascades.
+        const keys = await this.media.detachAll(manager, 'EMPLOYEE', [id]);
         await manager.delete(Employee, id);
-        return;
+        return keys;
       }
       await manager.delete(EmployeeProcedure, { employee_id: id });
       await endPendingInvite(manager, id, now);
       await manager.update(Employee, id, { is_active: false, deleted_at: now });
+      return [];
     });
+    await this.media.removeFiles(files);
   }
 
   /** Assigns a procedure of the employee's own business, with optional overrides. */

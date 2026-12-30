@@ -146,7 +146,11 @@
     "REMINDER_CHANNEL_UNAVAILABLE": "A channel without a provider cannot be turned on",
     "APPOINTMENT_NOT_REVIEWABLE": "This visit cannot be reviewed",
     "REVIEW_HIDDEN": "A hidden review cannot be answered",
-    "REPLY_NOT_DELETABLE": "This reply can no longer be deleted"
+    "REPLY_NOT_DELETABLE": "This reply can no longer be deleted",
+    "IMAGE_TOO_LARGE": "The image is larger than 10 MB. Choose a smaller one",
+    "IMAGE_NOT_SUPPORTED": "This file cannot be used. Choose a JPEG, PNG or WebP image",
+    "IMAGE_STORAGE_UNAVAILABLE": "Images cannot be uploaded now. Try again later",
+    "TOO_MANY_IMAGES": "There is no place for another image. Delete one first"
   },
   "login": {
     "title": "Log in to your account",
@@ -1236,7 +1240,9 @@
     "code_sent": "The code is sent",
     "review_sent": "Your review is published",
     "reply_saved": "The reply is saved",
-    "reply_deleted": "The reply is deleted"
+    "reply_deleted": "The reply is deleted",
+    "image_uploaded": "The image is uploaded",
+    "image_deleted": "The image is deleted"
   },
   "visits": {
     "title": "My visits",
@@ -1298,5 +1304,20 @@
     "clients": "Clients",
     "reviews": "Reviews",
     "statistics": "Statistics"
+  },
+  "images": {
+    "logo": "Logo",
+    "cover": "Cover",
+    "gallery": "Photos",
+    "avatar": "Photo",
+    "add": "Upload",
+    "replace": "Replace",
+    "uploading": "Uploading…",
+    "hint": "JPEG, PNG or WebP, up to 10 MB",
+    "count": "{count} of {max}. JPEG, PNG or WebP, up to 10 MB",
+    "item": "{title}, image {number}",
+    "delete": "Delete image {number}",
+    "delete_title": "Delete this image?",
+    "delete_text": "It will disappear from your pages. This cannot be undone."
   }
 }

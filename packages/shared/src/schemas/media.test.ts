@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { expectValid, ID, issues } from '../test/helpers';
-import { CreateMediaSchema, findMediaVariant, MediaSchema } from './media';
+import {
+  CreateMediaSchema,
+  findMediaVariant,
+  MediaSchema,
+  UploadBusinessImageSchema,
+} from './media';
 
 const item = {
   owner_type: 'BUSINESS',
@@ -30,6 +35,15 @@ describe('media', () => {
     for (const kind of ['COVER', 'LOGO', 'AVATAR']) {
       expect(issues(CreateMediaSchema, { ...image, kind })).toEqual(['kind']);
     }
+  });
+
+  it('takes an upload for a business, its procedures and employees', () => {
+    const upload = { owner_type: 'EMPLOYEE', owner_id: ID, kind: 'AVATAR' };
+    expectValid(UploadBusinessImageSchema, upload);
+    expect(issues(UploadBusinessImageSchema, { ...upload, kind: 'LOGO' })).toEqual(['kind']);
+    expect(issues(UploadBusinessImageSchema, { ...upload, owner_type: 'USER' })).toContain(
+      'owner_type',
+    );
   });
 
   it('falls back to the original when a variant is missing', () => {

@@ -122,3 +122,11 @@ describe('removal', () => {
     }
   });
 });
+
+describe('uploading', () => {
+  it('is refused while no storage is configured', async () => {
+    const { user } = await salon();
+    const response = await user.post('/users/me/media');
+    expect([response.status, response.body.code]).toEqual([503, 'IMAGE_STORAGE_UNAVAILABLE']);
+  });
+});

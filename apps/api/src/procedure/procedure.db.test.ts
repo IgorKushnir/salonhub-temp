@@ -11,6 +11,8 @@ import {
 import { EmployeeService } from '../employee/employee.service';
 import { connect, expectSqlState } from '../test/database';
 import { factories } from '../test/factories';
+import { DisabledImageStorage } from '../media/image-storage';
+import { MediaService } from '../media/media.service';
 import { ProcedureService } from './procedure.service';
 
 let db: DataSource;
@@ -88,7 +90,12 @@ describe('active and deleted flags', () => {
 });
 
 describe('ProcedureService', () => {
-  const service = () => new ProcedureService(db, new BusinessAccessService(db));
+  const service = () =>
+    new ProcedureService(
+      db,
+      new BusinessAccessService(db),
+      new MediaService(db, new DisabledImageStorage()),
+    );
 
   it('offers only active online procedures with an active bookable performer', async () => {
     const { business, employee, procedure } = await make.salon();
@@ -113,7 +120,11 @@ describe('ProcedureService', () => {
 describe('EmployeeService', () => {
   it('assigns procedures of the same business once', async () => {
     const [salon, other] = await Promise.all([make.salon(), make.salon()]);
-    const service = new EmployeeService(db, new BusinessAccessService(db));
+    const service = new EmployeeService(
+      db,
+      new BusinessAccessService(db),
+      new MediaService(db, new DisabledImageStorage()),
+    );
     const pair = { employee_id: salon.employee.id, procedure_id: salon.procedure.id };
     await service.assignProcedure({ ...pair, price: 120000 });
     expect(await db.manager.findOneBy(EmployeeProcedure, pair)).toMatchObject({

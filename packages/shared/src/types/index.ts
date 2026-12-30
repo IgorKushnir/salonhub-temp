@@ -66,6 +66,8 @@ export const TOAST_KEYS = [
   'review_sent',
   'reply_saved',
   'reply_deleted',
+  'image_uploaded',
+  'image_deleted',
 ] as const;
 
 export type ToastKey = (typeof TOAST_KEYS)[number];

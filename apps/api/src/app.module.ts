@@ -14,6 +14,7 @@ import { EmployeeModule } from './employee/employee.module';
 import { FavoriteModule } from './favorite/favorite.module';
 import { HealthController } from './health.controller';
 import { DiscountModule } from './discount/discount.module';
+import { MediaModule } from './media/media.module';
 import { ReminderModule } from './reminder/reminder.module';
 import { ProcedureModule } from './procedure/procedure.module';
 import { ReviewModule } from './review/review.module';
@@ -36,6 +37,7 @@ import { VisitModule } from './visit/visit.module';
     ClientModule,
     EmployeeModule,
     FavoriteModule,
+    MediaModule,
     ProcedureModule,
     DiscountModule,
     ReminderModule,

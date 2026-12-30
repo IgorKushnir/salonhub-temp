@@ -15,6 +15,7 @@ export * from './favorite';
 export * from './health';
 export * from './invite';
 export * from './marketplace';
+export * from './media';
 export * from './procedure';
 export * from './reminders';
 export * from './reviews';

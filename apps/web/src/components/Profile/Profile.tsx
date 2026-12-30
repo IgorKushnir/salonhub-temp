@@ -4,6 +4,7 @@ import { Button, ConfirmModal, Notice } from '@salonhub/shared/components';
 import { useDeleteMeMutation, useLogoutMutation, useMeQuery } from '@salonhub/shared/queries';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
+import { ImagesPanel } from '@/components/ImagesPanel';
 import { RequireSignIn } from '@/components/RequireSignIn';
 import { clearTokens } from '@/lib/api';
 import { ProfileForm } from './ProfileForm';
@@ -32,7 +33,10 @@ function Account({ onLeave }: { onLeave: () => void }) {
   return (
     <>
       {me.data ? (
-        <ProfileForm user={me.data} />
+        <>
+          <ProfileForm user={me.data} />
+          <ImagesPanel owner={{ owner_type: 'USER' }} kind="AVATAR" name={me.data.first_name} />
+        </>
       ) : me.isError ? (
         <div className="flex flex-col items-center gap-4">
           <Notice tone="error">{t('load_failed')}</Notice>

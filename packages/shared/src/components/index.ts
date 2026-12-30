@@ -21,6 +21,7 @@ export * from './DurationInput';
 export * from './DropdownMenu';
 export * from './Field';
 export * from './GoogleSignInButton';
+export * from './ImageUpload';
 export * from './ImageViewer';
 export * from './InfoCard';
 export * from './LeaderList';
