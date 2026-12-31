@@ -1,6 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Param, Put, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessParamsDto } from '../common/dto/id-params.dto';
 import type { FavoriteStateDto } from './dto/favorite.dto';
 import { FavoriteService } from './favorite.service';
@@ -12,7 +12,7 @@ export class FavoriteController {
   constructor(private readonly favorites: FavoriteService) {}
 
   @Get()
-  async state(
+  public async state(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<FavoriteStateDto> {
@@ -21,7 +21,7 @@ export class FavoriteController {
 
   @Put()
   @HttpCode(204)
-  add(
+  public add(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<void> {
@@ -30,7 +30,7 @@ export class FavoriteController {
 
   @Delete()
   @HttpCode(204)
-  remove(
+  public remove(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<void> {

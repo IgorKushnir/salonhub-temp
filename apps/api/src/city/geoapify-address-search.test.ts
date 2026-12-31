@@ -2,8 +2,8 @@ import { Logger } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BROVARY, KYIV, SLOBOZHANSKE, TERNOPIL } from '../test/geoapify-answers';
-import type { AddressCity } from './address-search';
 import { GeoapifyAddressSearch, toSuggestions } from './geoapify-address-search';
+import type { AddressCity } from './types/address-search.types';
 
 const city = (ua: string, lng: number, lat: number): AddressCity => ({
   name: { en: ua, ua },

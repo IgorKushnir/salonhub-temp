@@ -8,12 +8,12 @@ export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get()
-  tree(@Query() { locale }: CatalogQueryDto): Promise<CatalogTree> {
+  public tree(@Query() { locale }: CatalogQueryDto): Promise<CatalogTree> {
     return this.catalog.tree(locale);
   }
 
   @Get('with-businesses')
-  withBusinesses(@Query() { city }: CityCategoriesQueryDto): Promise<string[]> {
+  public withBusinesses(@Query() { city }: CityCategoriesQueryDto): Promise<string[]> {
     return this.catalog.withBusinesses(city);
   }
 }

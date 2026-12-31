@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { AdminInviteService } from './admin-invite.service';
 import { AdminGuard } from './admin.guard';
@@ -22,23 +22,23 @@ export class AdminController {
   ) {}
 
   @Get('admins')
-  list(): Promise<AdminDto[]> {
+  public list(): Promise<AdminDto[]> {
     return this.admins.list();
   }
 
   @Delete('admins/:id')
   @HttpCode(204)
-  remove(@CurrentUser() { user_id }: Auth, @Param() { id }: IdParamsDto): Promise<void> {
+  public remove(@CurrentUser() { user_id }: Auth, @Param() { id }: IdParamsDto): Promise<void> {
     return this.admins.remove(user_id, id);
   }
 
   @Get('invites')
-  listInvites(): Promise<AdminInviteDto[]> {
+  public listInvites(): Promise<AdminInviteDto[]> {
     return this.invites.list();
   }
 
   @Post('invites')
-  invite(
+  public invite(
     @CurrentUser() { user_id }: Auth,
     @Body() { email }: CreateAdminInviteDto,
   ): Promise<CreatedAdminInviteDto> {
@@ -47,7 +47,7 @@ export class AdminController {
 
   @Delete('invites/:id')
   @HttpCode(204)
-  revoke(@Param() { id }: IdParamsDto): Promise<void> {
+  public revoke(@Param() { id }: IdParamsDto): Promise<void> {
     return this.invites.revoke(id);
   }
 }

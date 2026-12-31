@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { DatabaseModule } from '../database/database.module';
+import { RepositoriesModule } from '../repositories.module';
 import { SessionService } from '../session/session.service';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
@@ -14,7 +14,7 @@ import { RATE_LIMIT } from './rate-limit.guard';
 import { TokenService } from './token.service';
 
 @Module({
-  imports: [DatabaseModule, ThrottlerModule.forRoot(RATE_LIMIT)],
+  imports: [RepositoriesModule, ThrottlerModule.forRoot(RATE_LIMIT)],
   controllers: [AuthController],
   providers: [
     AuthGuard,

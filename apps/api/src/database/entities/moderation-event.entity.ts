@@ -19,18 +19,33 @@ import { User } from './user.entity';
 @CheckIn('moderation_events', 'action', MODERATION_ACTIONS)
 @Check('ck_moderation_events_reason', `"action" NOT IN ('REJECT', 'HIDE') OR "reason" IS NOT NULL`)
 export class ModerationEvent {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'RESTRICT') business?: Business;
-  @Column({ type: 'text' }) action!: ModerationAction;
-  @Column({ type: 'uuid' }) admin_id!: string;
-  @BelongsTo(() => User, 'admin_id', 'RESTRICT') admin?: User;
-  @Column({ type: 'text', nullable: true }) reason!: string | null;
-  @CreateDateColumn({ type: 'timestamptz' }) created_at!: Date;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'RESTRICT')
+  business?: Business;
+
+  @Column({ type: 'text' })
+  action!: ModerationAction;
+
+  @Column({ type: 'uuid' })
+  admin_id!: string;
+
+  @BelongsTo(() => User, 'admin_id', 'RESTRICT')
+  admin?: User;
+
+  @Column({ type: 'text', nullable: true })
+  reason!: string | null;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
 
   @BeforeUpdate()
   @BeforeRemove()
-  refuseChange(): void {
+  public refuseChange(): void {
     throw new Error('Moderation events cannot be changed or deleted');
   }
 }

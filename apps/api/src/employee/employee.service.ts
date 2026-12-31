@@ -1,45 +1,43 @@
 import { Injectable } from '@nestjs/common';
-import { type StaffEmployee, StaffEmployeeSchema, type WeeklyHour } from '@salonhub/shared';
-import { DataSource, type EntityManager, In, IsNull, MoreThan } from 'typeorm';
+import { type StaffEmployee, StaffEmployeeSchema } from '@salonhub/shared';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AppointmentRepository } from '../appointment/appointment.repository';
 import { BusinessAccessService } from '../business/business-access.service';
 import { notFound, unprocessable } from '../common/errors';
-import {
-  Appointment,
-  Employee,
-  EmployeeInvite,
-  EmployeeProcedure,
-  EmployeeShiftTemplate,
-  Media,
-  Procedure,
-  Review,
-} from '../database/entities';
+import { Employee } from '../database/entities';
+import { MediaRepository } from '../media/media.repository';
+import { ProcedureRepository } from '../procedure/procedure.repository';
+import { ReviewRepository } from '../review/review.repository';
 import { refuseConflicts } from '../schedule/conflicts';
-import { setProcedures } from './assignments';
+import { ScheduleRepository } from '../schedule/schedule.repository';
 import type { AssignProcedureDto, CreateEmployeeDto, UpdateEmployeeDto } from './dto/employee.dto';
+import { EmployeeInviteRepository } from './employee-invite.repository';
+import { EmployeeProcedureRepository } from './employee-procedure.repository';
+import { EmployeeRepository } from './employee.repository';
 import { toInviteView } from './invite-view';
-import { endPendingInvite } from './pending-invite';
-import {
-  type Actor,
-  assertCanDeleteEmployee,
-  assertCanEditEmployee,
-  assertCanManage,
-} from './permissions';
+import { assertCanDeleteEmployee, assertCanEditEmployee, assertCanManage } from './permissions';
+import type { Actor } from './types/permissions.types';
 
 @Injectable()
 export class EmployeeService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly employeeProcedureRepository: EmployeeProcedureRepository,
+    private readonly employeeInviteRepository: EmployeeInviteRepository,
+    private readonly procedureRepository: ProcedureRepository,
+    private readonly scheduleRepository: ScheduleRepository,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly reviewRepository: ReviewRepository,
+    private readonly mediaRepository: MediaRepository,
   ) {}
 
   /** All employees, active and inactive, the owner first and then by name. */
-  async list(user_id: string, business_id: string): Promise<StaffEmployee[]> {
+  public async list(user_id: string, business_id: string): Promise<StaffEmployee[]> {
     const { manager } = this.dataSource;
     const actor = await this.access.actor(user_id, business_id);
-    const employees = await manager.find(Employee, {
-      where: { business_id, deleted_at: IsNull() },
-      order: { first_name: 'ASC', last_name: 'ASC', id: 'ASC' },
-    });
+    const employees = await this.employeeRepository.findOfBusiness(manager, business_id);
     const ownerFirst = (employee: Employee) => (employee.role === 'OWNER' ? 0 : 1);
     return this.views(
       manager,
@@ -48,27 +46,31 @@ export class EmployeeService {
     );
   }
 
-  async get(user_id: string, business_id: string, id: string): Promise<StaffEmployee> {
+  public async get(user_id: string, business_id: string, id: string): Promise<StaffEmployee> {
     const { manager } = this.dataSource;
     const actor = await this.access.actor(user_id, business_id);
     return this.view(manager, actor, business_id, id);
   }
 
   /** Saves the employee with their procedures and hours, or nothing. */
-  create(user_id: string, business_id: string, dto: CreateEmployeeDto): Promise<StaffEmployee> {
+  public create(
+    user_id: string,
+    business_id: string,
+    dto: CreateEmployeeDto,
+  ): Promise<StaffEmployee> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
       const { procedure_ids = [], weekly_hours = [], ...fields } = dto;
-      const employee = await manager.save(manager.create(Employee, { ...fields, business_id }));
-      await setProcedures(manager, employee, procedure_ids);
-      await this.setWeeklyHours(manager, employee.id, weekly_hours);
+      const employee = await this.employeeRepository.create(manager, { ...fields, business_id });
+      await this.setProcedures(manager, employee, procedure_ids);
+      await this.scheduleRepository.replaceWeeklyHours(manager, employee.id, weekly_hours);
       return this.view(manager, actor, business_id, employee.id);
     });
   }
 
   /** Saves only the given parts; a given set replaces the previous one. */
-  update(
+  public update(
     user_id: string,
     business_id: string,
     id: string,
@@ -85,11 +87,15 @@ export class EmployeeService {
       }
       if (fields.is_active === false && employee.is_active) {
         await this.refuseUpcoming(manager, id, now);
-        await endPendingInvite(manager, id, now);
+        await this.employeeInviteRepository.endPending(manager, id, now);
       }
-      if (Object.keys(fields).length) await manager.update(Employee, id, fields);
-      if (procedure_ids) await setProcedures(manager, employee, procedure_ids);
-      if (weekly_hours) await this.setWeeklyHours(manager, id, weekly_hours);
+      if (Object.keys(fields).length) {
+        await this.employeeRepository.update(manager, id, fields);
+      }
+      if (procedure_ids) await this.setProcedures(manager, employee, procedure_ids);
+      if (weekly_hours) {
+        await this.scheduleRepository.replaceWeeklyHours(manager, id, weekly_hours);
+      }
       return this.view(manager, actor, business_id, id);
     });
   }
@@ -98,7 +104,7 @@ export class EmployeeService {
    * Removes an employee without history. Otherwise the record is marked as deleted, because
    * appointments and reviews show the name.
    */
-  remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
+  public remove(user_id: string, business_id: string, id: string, now = new Date()): Promise<void> {
     return this.dataSource.transaction(async (manager) => {
       const { actor } = await this.access.enter(manager, user_id, business_id);
       assertCanManage(actor);
@@ -106,62 +112,59 @@ export class EmployeeService {
       assertCanDeleteEmployee(actor, employee);
       await this.refuseUpcoming(manager, id, now);
       const history =
-        (await manager.existsBy(Appointment, { employee_id: id })) ||
-        (await manager.existsBy(Review, { employee_id: id }));
+        (await this.appointmentRepository.existsFor(manager, { employee_id: id })) ||
+        (await this.reviewRepository.existsFor(manager, { employee_id: id }));
       if (!history) {
         // Media has no foreign key to its owner; everything else is removed by cascades.
-        await manager.delete(Media, { owner_type: 'EMPLOYEE', owner_id: id });
-        await manager.delete(Employee, id);
+        await this.mediaRepository.removeByOwners(manager, 'EMPLOYEE', [id]);
+        await this.employeeRepository.remove(manager, id);
         return;
       }
-      await manager.delete(EmployeeProcedure, { employee_id: id });
-      await endPendingInvite(manager, id, now);
-      await manager.update(Employee, id, { is_active: false, deleted_at: now });
+      await this.employeeProcedureRepository.removeByEmployee(manager, id);
+      await this.employeeInviteRepository.endPending(manager, id, now);
+      await this.employeeRepository.update(manager, id, { is_active: false, deleted_at: now });
     });
   }
 
   /** Assigns a procedure of the employee's own business, with optional overrides. */
-  async assignProcedure(dto: AssignProcedureDto): Promise<void> {
+  public async assignProcedure(dto: AssignProcedureDto): Promise<void> {
     const { manager } = this.dataSource;
-    const find = (entity: typeof Employee | typeof Procedure, id: string) =>
-      manager.findOneBy<Employee | Procedure>(entity, { id, deleted_at: IsNull() });
-    const employee = await find(Employee, dto.employee_id);
+    const employee = await this.employeeRepository.findById(manager, dto.employee_id);
     if (!employee) throw notFound('Employee');
-    const procedure = await find(Procedure, dto.procedure_id);
+    const procedure = await this.procedureRepository.findById(manager, dto.procedure_id);
     if (!procedure) throw notFound('Procedure');
     if (employee.business_id !== procedure.business_id) {
       throw unprocessable('OTHER_BUSINESS', 'The procedure belongs to another business');
     }
-    await manager.insert(EmployeeProcedure, dto);
+    await this.employeeProcedureRepository.create(manager, dto);
   }
 
   /** The lock also blocks new appointments of the employee. */
   private async lock(manager: EntityManager, business_id: string, id: string): Promise<Employee> {
-    const employee = await manager.findOne(Employee, {
-      where: { id, business_id, deleted_at: IsNull() },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const employee = await this.employeeRepository.lockInBusiness(manager, business_id, id);
     if (!employee) throw notFound('Employee');
     return employee;
   }
 
   private async refuseUpcoming(manager: EntityManager, employee_id: string, now: Date) {
-    refuseConflicts(
-      await manager.find(Appointment, {
-        where: { employee_id, status: 'SCHEDULED', starts_at: MoreThan(now) },
-        order: { starts_at: 'ASC' },
-      }),
-    );
+    refuseConflicts(await this.appointmentRepository.findUpcoming(manager, { employee_id }, now));
   }
 
-  private async setWeeklyHours(manager: EntityManager, employee_id: string, hours: WeeklyHour[]) {
-    await manager.delete(EmployeeShiftTemplate, { employee_id });
-    if (hours.length) {
-      await manager.insert(
-        EmployeeShiftTemplate,
-        hours.map((day) => ({ ...day, employee_id })),
-      );
+  /** Refuses procedures of another business, and deleted or missing ones. */
+  private async setProcedures(
+    manager: EntityManager,
+    { id, business_id }: Employee,
+    procedure_ids: string[],
+  ): Promise<void> {
+    const found = await this.procedureRepository.countInBusiness(
+      manager,
+      business_id,
+      procedure_ids,
+    );
+    if (found !== procedure_ids.length) {
+      throw unprocessable('OTHER_BUSINESS', 'Not every procedure is available');
     }
+    await this.employeeProcedureRepository.replaceProcedures(manager, id, procedure_ids);
   }
 
   private async view(
@@ -170,7 +173,7 @@ export class EmployeeService {
     business_id: string,
     id: string,
   ): Promise<StaffEmployee> {
-    const employee = await manager.findOneBy(Employee, { id, business_id, deleted_at: IsNull() });
+    const employee = await this.employeeRepository.findInBusiness(manager, business_id, id);
     const [view] = employee ? await this.views(manager, actor, [employee]) : [];
     if (!view) throw notFound('Employee');
     return view;
@@ -181,22 +184,13 @@ export class EmployeeService {
     actor: Actor,
     employees: Employee[],
   ): Promise<StaffEmployee[]> {
-    const employee_id = In(employees.map((employee) => employee.id));
-    const assignments = await manager.find(EmployeeProcedure, {
-      where: { employee_id },
-      order: { procedure_id: 'ASC' },
-    });
-    const hours = await manager.find(EmployeeShiftTemplate, {
-      where: { employee_id },
-      order: { weekday: 'ASC', start: 'ASC' },
-    });
+    const ids = employees.map((employee) => employee.id);
+    const assignments = await this.employeeProcedureRepository.findByEmployees(manager, ids);
+    const hours = await this.scheduleRepository.findWeeklyHours(manager, ids);
     const invites =
       actor.role === 'EMPLOYEE'
         ? []
-        : await manager.find(EmployeeInvite, {
-            where: { employee_id },
-            order: { created_at: 'DESC', id: 'ASC' },
-          });
+        : await this.employeeInviteRepository.findByEmployees(manager, ids);
     return employees.map((employee) => {
       const own = (row: { employee_id: string }) => row.employee_id === employee.id;
       const newest = invites.find(own);

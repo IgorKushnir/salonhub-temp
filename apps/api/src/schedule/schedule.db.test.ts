@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EmployeeShift, EmployeeShiftTemplate, TimeOff } from '../database/entities';
 import { connect, expectSqlState } from '../test/database';
 import { factories } from '../test/factories';
+import { createService } from '../test/services';
 import { ScheduleService } from './schedule.service';
 
 let db: DataSource;
@@ -11,7 +12,7 @@ beforeAll(async () => {
   db = await connect();
 });
 afterAll(() => db?.destroy());
-const service = () => new ScheduleService(db);
+const service = () => createService(db, ScheduleService);
 
 describe('staff constraints', () => {
   it('allows one owner per business', async () => {

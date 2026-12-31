@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import {
   CreateProcedureDto,
@@ -25,7 +25,7 @@ export class ProcedureController {
   constructor(private readonly procedures: ProcedureService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<StaffProcedureDto[]> {
@@ -33,7 +33,7 @@ export class ProcedureController {
   }
 
   @Post()
-  create(
+  public create(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: CreateProcedureDto,
@@ -42,7 +42,7 @@ export class ProcedureController {
   }
 
   @Get(':id')
-  get(
+  public get(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<StaffProcedureDto> {
@@ -50,7 +50,7 @@ export class ProcedureController {
   }
 
   @Patch(':id')
-  update(
+  public update(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() dto: UpdateProcedureDto,
@@ -60,7 +60,7 @@ export class ProcedureController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(
+  public remove(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<void> {

@@ -1,10 +1,11 @@
 import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
 import type { ReminderPageChannel } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessParamsDto } from '../common/dto/id-params.dto';
 import { SaveReminderSettingsDto } from './dto/reminder.dto';
-import { type ReminderSettingsView, ReminderService } from './reminder.service';
+import { ReminderService } from './reminder.service';
+import type { ReminderSettingsView } from './types/reminder.types';
 
 @Controller('businesses/:business_id')
 @UseGuards(AuthGuard)
@@ -12,7 +13,7 @@ export class ReminderController {
   constructor(private readonly reminders: ReminderService) {}
 
   @Get('reminder-settings')
-  settings(
+  public settings(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<ReminderSettingsView> {
@@ -20,7 +21,7 @@ export class ReminderController {
   }
 
   @Put('reminder-settings')
-  save(
+  public save(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: SaveReminderSettingsDto,
@@ -29,7 +30,7 @@ export class ReminderController {
   }
 
   @Get('reminder-channels')
-  channels(
+  public channels(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<ReminderPageChannel[]> {

@@ -19,7 +19,7 @@ export function toConflict(error: unknown) {
 /** Answers unique, exclusion and foreign-key violations with 409; anything else as usual. */
 @Catch(QueryFailedError)
 export class DatabaseExceptionFilter extends BaseExceptionFilter {
-  override catch(error: QueryFailedError, host: ArgumentsHost) {
+  public override catch(error: QueryFailedError, host: ArgumentsHost) {
     super.catch(toConflict(error) ?? error, host);
   }
 }

@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { type AddressQuery, type AddressSuggestion, searchWords } from '@salonhub/shared';
 import { GeoapifyAnswerSchema, type GeoapifyResult } from '@salonhub/shared/server';
 import { unavailable } from '../common/errors';
-import { type AddressCity, AddressSearch } from './address-search';
+import { AddressSearch } from './address-search';
 import { distanceKm } from './distance';
+import type { AddressCity } from './types/address-search.types';
 
 const URL_BASE = 'https://api.geoapify.com/v1/geocode/autocomplete';
 const TIMEOUT_MS = 3000;
@@ -25,7 +26,7 @@ export class GeoapifyAddressSearch extends AddressSearch {
     super();
   }
 
-  async find({ search }: AddressQuery, city: AddressCity): Promise<AddressSuggestion[]> {
+  public async find({ search }: AddressQuery, city: AddressCity): Promise<AddressSuggestion[]> {
     const key = this.config.get<string>('GEOAPIFY_API_KEY');
     if (!key) throw noAnswer();
     try {

@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { type AcceptedInviteDto, type InvitePreviewDto, InviteTokenDto } from './dto/employee.dto';
 import { InviteService } from './invite.service';
 
@@ -13,14 +13,14 @@ export class InviteController {
 
   @Post('preview')
   @HttpCode(200)
-  preview(@Body() { token }: InviteTokenDto): Promise<InvitePreviewDto> {
+  public preview(@Body() { token }: InviteTokenDto): Promise<InvitePreviewDto> {
     return this.invites.preview(token);
   }
 
   @Post('accept')
   @HttpCode(200)
   @UseGuards(AuthGuard)
-  accept(
+  public accept(
     @CurrentUser() { user_id }: Auth,
     @Body() { token }: InviteTokenDto,
   ): Promise<AcceptedInviteDto> {

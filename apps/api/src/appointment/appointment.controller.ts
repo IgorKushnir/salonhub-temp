@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import { AppointmentService } from './appointment.service';
 import {
@@ -22,7 +22,7 @@ export class AppointmentController {
   constructor(private readonly appointments: AppointmentService) {}
 
   @Get('appointments')
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Query() query: AppointmentQueryDto,
@@ -31,7 +31,7 @@ export class AppointmentController {
   }
 
   @Post('appointments')
-  create(
+  public create(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: CreateManualAppointmentDto,
@@ -41,7 +41,7 @@ export class AppointmentController {
 
   /** Above `appointments/:id`, which would otherwise take `calendar` for an id. */
   @Get('appointments/calendar')
-  calendar(
+  public calendar(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Query() query: CalendarQueryDto,
@@ -50,7 +50,7 @@ export class AppointmentController {
   }
 
   @Get('appointments/:id')
-  get(
+  public get(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<StaffAppointmentDto> {
@@ -58,7 +58,7 @@ export class AppointmentController {
   }
 
   @Patch('appointments/:id')
-  update(
+  public update(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() dto: UpdateAppointmentDto,
@@ -67,7 +67,7 @@ export class AppointmentController {
   }
 
   @Patch('appointments/:id/status')
-  updateStatus(
+  public updateStatus(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() { status }: UpdateAppointmentStatusDto,
@@ -76,7 +76,7 @@ export class AppointmentController {
   }
 
   @Get('employees/:id/busy-times')
-  busyTimes(
+  public busyTimes(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Query() { date }: BusyTimesQueryDto,

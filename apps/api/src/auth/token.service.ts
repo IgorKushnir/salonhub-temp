@@ -2,15 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ACCESS_TOKEN_TTL_MINUTES, UuidSchema } from '@salonhub/shared';
 import { jwtVerify, SignJWT } from 'jose';
+import type { Auth } from './types/auth.types';
 
 const MIN_SECRET_LENGTH = 32;
 const ALGORITHM = 'HS256';
-
-/** Who sent a request, and with which session. */
-export interface Auth {
-  user_id: string;
-  session_id: string;
-}
 
 /** Signs and reads access tokens. A valid token alone is not enough: see `AuthGuard`. */
 @Injectable()
@@ -27,7 +22,7 @@ export class TokenService {
     this.key = new TextEncoder().encode(secret);
   }
 
-  sign({ user_id, session_id }: Auth, now = new Date()): Promise<string> {
+  public sign({ user_id, session_id }: Auth, now = new Date()): Promise<string> {
     const issued_at = Math.floor(now.getTime() / 1000);
     return new SignJWT({ sid: session_id })
       .setProtectedHeader({ alg: ALGORITHM })
@@ -37,7 +32,7 @@ export class TokenService {
       .sign(this.key);
   }
 
-  async verify(token: string): Promise<Auth | null> {
+  public async verify(token: string): Promise<Auth | null> {
     try {
       const { payload } = await jwtVerify(token, this.key, {
         algorithms: [ALGORITHM],

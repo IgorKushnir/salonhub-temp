@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { type ClientVisitDto, VisitQueryDto } from './dto/visit.dto';
 import { VisitService } from './visit.service';
 
@@ -12,7 +12,7 @@ export class VisitController {
   constructor(private readonly visits: VisitService) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Query() query: VisitQueryDto,
   ): Promise<Paginated<ClientVisitDto>> {

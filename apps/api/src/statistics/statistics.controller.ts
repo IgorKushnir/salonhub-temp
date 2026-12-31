@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessParamsDto } from '../common/dto/id-params.dto';
 import { type StatisticsDto, StatisticsQueryDto } from './dto/statistics.dto';
 import { StatisticsService } from './statistics.service';
@@ -11,7 +11,7 @@ export class StatisticsController {
   constructor(private readonly statistics: StatisticsService) {}
 
   @Get()
-  get(
+  public get(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Query() query: StatisticsQueryDto,

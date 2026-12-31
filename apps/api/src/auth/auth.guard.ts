@@ -6,12 +6,8 @@ import {
 } from '@nestjs/common';
 import { unauthorized } from '../common/errors';
 import { SessionService } from '../session/session.service';
-import { type Auth, TokenService } from './token.service';
-
-interface AuthorizedRequest {
-  headers: { authorization?: string };
-  auth?: Auth;
-}
+import { TokenService } from './token.service';
+import type { Auth, AuthorizedRequest } from './types/auth.types';
 
 /**
  * Requires a Bearer access token of a live session. The session is read on every request, so
@@ -24,7 +20,7 @@ export class AuthGuard implements CanActivate {
     private readonly sessions: SessionService,
   ) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  public async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<AuthorizedRequest>();
     const token = /^Bearer (\S+)$/i.exec(request.headers.authorization ?? '')?.[1];
     const auth = token ? await this.tokens.verify(token) : null;

@@ -2,7 +2,7 @@ import { Body, Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
 import { AppointmentService } from '../appointment/appointment.service';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BookingService } from './booking.service';
 import {
   type ClientAppointmentDto,
@@ -25,7 +25,7 @@ export class BookingController {
 
   @Post()
   @UseGuards(AuthGuard)
-  book(
+  public book(
     @CurrentUser() { user_id }: Auth,
     @Body() dto: CreateOnlineAppointmentDto,
   ): Promise<ClientAppointmentDto> {
@@ -34,12 +34,12 @@ export class BookingController {
 
   @Post('guest/code')
   @HttpCode(204)
-  requestCode(@Body() dto: RequestBookingCodeDto): Promise<void> {
+  public requestCode(@Body() dto: RequestBookingCodeDto): Promise<void> {
     return this.bookings.requestCode(dto);
   }
 
   @Post('guest')
-  bookAsGuest(@Body() dto: CreateGuestAppointmentDto): Promise<ClientAppointmentDto> {
+  public bookAsGuest(@Body() dto: CreateGuestAppointmentDto): Promise<ClientAppointmentDto> {
     return this.bookings.bookAsGuest(dto);
   }
 }

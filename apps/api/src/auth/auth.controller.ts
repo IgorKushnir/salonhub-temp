@@ -5,7 +5,7 @@ import { AuthGuard, CurrentUser } from './auth.guard';
 import { AuthService } from './auth.service';
 import { type AuthResultDto, LoginDto, ProviderLoginDto } from './dto/auth.dto';
 import { RateLimitGuard } from './rate-limit.guard';
-import type { Auth } from './token.service';
+import type { Auth } from './types/auth.types';
 
 @Controller('auth')
 export class AuthController {
@@ -17,14 +17,17 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   @UseGuards(RateLimitGuard)
-  login(@Body() dto: LoginDto, @Headers('user-agent') device?: string): Promise<AuthResultDto> {
+  public login(
+    @Body() dto: LoginDto,
+    @Headers('user-agent') device?: string,
+  ): Promise<AuthResultDto> {
     return this.auth.login(dto, device);
   }
 
   @Post('provider')
   @HttpCode(200)
   @UseGuards(RateLimitGuard)
-  loginWithProvider(
+  public loginWithProvider(
     @Body() dto: ProviderLoginDto,
     @Headers('user-agent') device?: string,
   ): Promise<AuthResultDto> {
@@ -33,14 +36,14 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(200)
-  refresh(@Body() { refresh_token }: RefreshSessionDto): Promise<TokenPairDto> {
+  public refresh(@Body() { refresh_token }: RefreshSessionDto): Promise<TokenPairDto> {
     return this.sessions.refresh(refresh_token);
   }
 
   @Post('logout')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  logout(@CurrentUser() { session_id }: Auth): Promise<void> {
+  public logout(@CurrentUser() { session_id }: Auth): Promise<void> {
     return this.sessions.revoke(session_id);
   }
 }

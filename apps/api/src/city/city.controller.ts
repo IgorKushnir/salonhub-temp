@@ -18,22 +18,22 @@ export class CityController {
   constructor(private readonly cities: CityService) {}
 
   @Get()
-  search(@Query() query: CityQueryDto): Promise<CityDto[]> {
+  public search(@Query() query: CityQueryDto): Promise<CityDto[]> {
     return this.cities.search(query);
   }
 
   @Get('with-businesses')
-  withBusinesses(): Promise<CityWithCountDto[]> {
+  public withBusinesses(): Promise<CityWithCountDto[]> {
     return this.cities.withBusinesses();
   }
 
   @Get('by-slug/:slug')
-  bySlug(@Param() { slug }: SlugParamsDto): Promise<CityWithDistrictsDto> {
+  public bySlug(@Param() { slug }: SlugParamsDto): Promise<CityWithDistrictsDto> {
     return this.cities.bySlug(slug);
   }
 
   @Get(':id')
-  get(@Param() { id }: IdParamsDto): Promise<CityWithDistrictsDto> {
+  public get(@Param() { id }: IdParamsDto): Promise<CityWithDistrictsDto> {
     return this.cities.get(id);
   }
 
@@ -41,7 +41,7 @@ export class CityController {
   @Get(':id/addresses')
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @UseGuards(RateLimitGuard, AuthGuard)
-  addresses(
+  public addresses(
     @Param() { id }: IdParamsDto,
     @Query() query: AddressQueryDto,
   ): Promise<AddressSuggestionDto[]> {

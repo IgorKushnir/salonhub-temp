@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, UseGuards } from '@nestjs/common';
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { AdminSuggestionService } from './admin-suggestion.service';
 import { AdminGuard } from './admin.guard';
@@ -13,13 +13,13 @@ export class AdminSuggestionController {
   constructor(private readonly suggestions: AdminSuggestionService) {}
 
   @Get()
-  list(@Query() query: PaginationDto): Promise<Paginated<AdminSuggestionDto>> {
+  public list(@Query() query: PaginationDto): Promise<Paginated<AdminSuggestionDto>> {
     return this.suggestions.listPending(query);
   }
 
   @Post(':id/decision')
   @HttpCode(204)
-  decide(
+  public decide(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() decision: SuggestionDecisionDto,

@@ -1,28 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthResult, User as UserView } from '@salonhub/shared';
-import { DataSource, type EntityManager, In, IsNull, Not } from 'typeorm';
-import { forgetAdminInvites } from '../admin/admin-invites';
+import { DataSource, type EntityManager } from 'typeorm';
+import { AdminInviteRepository } from '../admin/admin-invite.repository';
+import { AppointmentRepository } from '../appointment/appointment.repository';
+import { AuthIdentityRepository } from '../auth/auth-identity.repository';
+import { BusinessRepository } from '../business/business.repository';
+import { ModerationEventRepository } from '../business/moderation-event.repository';
+import { ClientRepository } from '../client/client.repository';
 import { hashSecret } from '../common/crypto/hash';
 import { conflict, notFound, unprocessable } from '../common/errors';
-import {
-  Appointment,
-  AuthIdentity,
-  Business,
-  Client,
-  Employee,
-  Favorite,
-  Media,
-  ModerationEvent,
-  Notification,
-  OtpCode,
-  Review,
-  Session,
-  User,
-} from '../database/entities';
 import { violatedUnique } from '../database/unique-violation';
+import { EmployeeRepository } from '../employee/employee.repository';
+import { FavoriteRepository } from '../favorite/favorite.repository';
+import { MediaRepository } from '../media/media.repository';
+import { NotificationRepository } from '../notification/notification.repository';
+import { OtpRepository } from '../otp/otp.repository';
+import { ReviewRepository } from '../review/review.repository';
+import { SessionRepository } from '../session/session.repository';
 import { SessionService } from '../session/session.service';
 import type { RegisterUserDto, UpdateUserDto } from './dto/user.dto';
 import { toUserView } from './user-view';
+import { UserRepository } from './user.repository';
 
 export const DELETED_USER_NAME = 'Deleted user';
 
@@ -32,15 +30,32 @@ export class UserService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly sessions: SessionService,
+    private readonly userRepository: UserRepository,
+    private readonly adminInviteRepository: AdminInviteRepository,
+    private readonly appointmentRepository: AppointmentRepository,
+    private readonly authIdentityRepository: AuthIdentityRepository,
+    private readonly businessRepository: BusinessRepository,
+    private readonly clientRepository: ClientRepository,
+    private readonly employeeRepository: EmployeeRepository,
+    private readonly favoriteRepository: FavoriteRepository,
+    private readonly mediaRepository: MediaRepository,
+    private readonly moderationEventRepository: ModerationEventRepository,
+    private readonly notificationRepository: NotificationRepository,
+    private readonly otpRepository: OtpRepository,
+    private readonly reviewRepository: ReviewRepository,
+    private readonly sessionRepository: SessionRepository,
   ) {}
 
   /** Creates the account and signs the person in. */
-  async register({ password, ...fields }: RegisterUserDto, device?: string): Promise<AuthResult> {
+  public async register(
+    { password, ...fields }: RegisterUserDto,
+    device?: string,
+  ): Promise<AuthResult> {
     const password_hash = await hashSecret(password);
     try {
       return await this.dataSource.transaction(async (manager) => {
-        const { id } = await manager.save(manager.create(User, { ...fields, password_hash }));
-        const user = await manager.findOneByOrFail(User, { id });
+        const { id } = await this.userRepository.create(manager, { ...fields, password_hash });
+        const user = await this.userRepository.getById(manager, id);
         return { user: toUserView(user), tokens: await this.sessions.start(manager, id, device) };
       });
     } catch (error) {
@@ -51,70 +66,64 @@ export class UserService {
     }
   }
 
-  async get(id: string): Promise<UserView> {
-    const user = await this.dataSource.manager.findOneBy(User, { id });
+  public async get(id: string): Promise<UserView> {
+    const user = await this.userRepository.findById(this.dataSource.manager, id);
     if (!user) throw notFound('User');
     return toUserView(user);
   }
 
-  async update(id: string, dto: UpdateUserDto): Promise<UserView> {
+  public async update(id: string, dto: UpdateUserDto): Promise<UserView> {
     const { manager } = this.dataSource;
-    if (dto.avatar) {
-      const own = { id: dto.avatar, owner_type: 'USER', owner_id: id, kind: 'AVATAR' } as const;
-      if (!(await manager.existsBy(Media, own))) {
-        throw unprocessable('AVATAR_NOT_FOUND', 'The avatar is not an image of this user');
-      }
+    if (dto.avatar && !(await this.mediaRepository.findAvatar(manager, id, dto.avatar))) {
+      throw unprocessable('AVATAR_NOT_FOUND', 'The avatar is not an image of this user');
     }
-    if (Object.keys(dto).length) await manager.update(User, id, dto);
+    if (Object.keys(dto).length) await this.userRepository.update(manager, id, dto);
     return this.get(id);
   }
 
   /** Removes the account, or anonymizes it when the history of a business refers to it. */
-  remove(id: string): Promise<'deleted' | 'anonymized'> {
+  public remove(id: string): Promise<'deleted' | 'anonymized'> {
     return this.dataSource.transaction(async (manager) => {
       // The lock also blocks new rows that would refer to the user.
-      const user = await manager.findOne(User, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const user = await this.userRepository.lockById(manager, id);
       if (!user) throw notFound('User');
-      if (await manager.existsBy(Business, { owner_id: id, deleted_at: IsNull() })) {
+      if (await this.businessRepository.existsOwned(manager, id)) {
         throw conflict('USER_OWNS_BUSINESS', 'Delete the businesses before the account');
       }
       // Neither has a foreign key to the user.
-      await manager.delete(Media, { owner_type: 'USER', owner_id: id });
+      await this.mediaRepository.removeByOwners(manager, 'USER', [id]);
       const contacts = [user.email, user.phone].filter((contact) => contact !== null);
-      await manager.delete(OtpCode, { destination: In(contacts) });
+      await this.otpRepository.removeByDestinations(manager, contacts);
 
-      await forgetAdminInvites(manager, user);
+      await this.adminInviteRepository.forgetUser(manager, user);
 
       if (await this.hasHistory(manager, id)) {
         await this.anonymize(manager, id);
         return 'anonymized';
       }
-      await manager.delete(User, id);
+      await this.userRepository.remove(manager, id);
       return 'deleted';
     });
   }
 
   private async hasHistory(manager: EntityManager, id: string): Promise<boolean> {
     return (
-      (await manager.existsBy(Appointment, { created_by: id })) ||
-      (await manager.existsBy(Review, { user_id: id })) ||
-      (await manager.existsBy(ModerationEvent, { admin_id: id })) ||
-      (await manager.existsBy(Business, { owner_id: id, deleted_at: Not(IsNull()) }))
+      (await this.appointmentRepository.existsFor(manager, { created_by: id })) ||
+      (await this.reviewRepository.existsFor(manager, { user_id: id })) ||
+      (await this.moderationEventRepository.existsFor(manager, { admin_id: id })) ||
+      (await this.businessRepository.existsDeletedOwned(manager, id))
     );
   }
 
   private async anonymize(manager: EntityManager, id: string): Promise<void> {
-    await manager.delete(AuthIdentity, { user_id: id });
-    await manager.delete(Session, { user_id: id });
-    await manager.delete(Favorite, { user_id: id });
-    await manager.delete(Notification, { recipient_user_id: id });
+    await this.authIdentityRepository.removeByUser(manager, id);
+    await this.sessionRepository.removeByUser(manager, id);
+    await this.favoriteRepository.removeByUser(manager, id);
+    await this.notificationRepository.removeByRecipient(manager, id);
     // These records belong to the business; only the link to the account goes.
-    await manager.update(Client, { user_id: id }, { user_id: null });
-    await manager.update(Employee, { user_id: id }, { user_id: null });
-    await manager.update(User, id, {
+    await this.clientRepository.unlinkUser(manager, id);
+    await this.employeeRepository.unlinkUser(manager, id);
+    await this.userRepository.update(manager, id, {
       email: null,
       phone: null,
       first_name: DELETED_USER_NAME,

@@ -13,12 +13,12 @@ export class PublicBookingController {
   constructor(private readonly bookings: BookingService) {}
 
   @Get('booking')
-  options(@Param() { slug, id }: BookingParamsDto): Promise<BookingOptionsDto> {
+  public options(@Param() { slug, id }: BookingParamsDto): Promise<BookingOptionsDto> {
     return this.bookings.options(slug, id);
   }
 
   @Get('free-times')
-  freeTimes(
+  public freeTimes(
     @Param() { slug, id }: BookingParamsDto,
     @Query() query: FreeTimesQueryDto,
   ): Promise<FreeDayDto[]> {

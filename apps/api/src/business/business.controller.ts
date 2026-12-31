@@ -14,7 +14,7 @@ import {
 import type { Paginated } from '@salonhub/shared';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { IdParamsDto } from '../common/dto/id-params.dto';
 import { type LocationDto, SetLocationDto } from '../location/dto/location.dto';
 import { toBusinessView } from './business-view';
@@ -38,7 +38,7 @@ export class BusinessController {
 
   @Post()
   @UseGuards(RateLimitGuard)
-  async create(
+  public async create(
     @CurrentUser() { user_id }: Auth,
     @Body() dto: CreateBusinessDto,
   ): Promise<BusinessDto> {
@@ -46,7 +46,7 @@ export class BusinessController {
   }
 
   @Get('mine')
-  async list(
+  public async list(
     @CurrentUser() { user_id }: Auth,
     @Query() query: OwnedBusinessQueryDto,
   ): Promise<Paginated<BusinessDto>> {
@@ -55,12 +55,12 @@ export class BusinessController {
   }
 
   @Get('working')
-  working(@CurrentUser() { user_id }: Auth): Promise<WorkingBusinessDto[]> {
+  public working(@CurrentUser() { user_id }: Auth): Promise<WorkingBusinessDto[]> {
     return this.businesses.listWorking(user_id);
   }
 
   @Get(':id')
-  details(
+  public details(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
   ): Promise<OwnedBusinessDetailsDto> {
@@ -68,7 +68,7 @@ export class BusinessController {
   }
 
   @Patch(':id')
-  async update(
+  public async update(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() dto: UpdateBusinessDto,
@@ -78,7 +78,7 @@ export class BusinessController {
 
   @Post(':id/submit')
   @HttpCode(200)
-  submit(
+  public submit(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
   ): Promise<OwnedBusinessDetailsDto> {
@@ -87,7 +87,7 @@ export class BusinessController {
 
   @Post(':id/show')
   @HttpCode(200)
-  show(
+  public show(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
   ): Promise<OwnedBusinessDetailsDto> {
@@ -96,7 +96,7 @@ export class BusinessController {
 
   @Post(':id/hide')
   @HttpCode(200)
-  hide(
+  public hide(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
   ): Promise<OwnedBusinessDetailsDto> {
@@ -105,12 +105,15 @@ export class BusinessController {
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(@CurrentUser() { user_id }: Auth, @Param() { id }: IdParamsDto): Promise<void> {
+  public async remove(
+    @CurrentUser() { user_id }: Auth,
+    @Param() { id }: IdParamsDto,
+  ): Promise<void> {
     await this.businesses.remove(user_id, id);
   }
 
   @Put(':id/location')
-  setLocation(
+  public setLocation(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() dto: SetLocationDto,
@@ -119,7 +122,7 @@ export class BusinessController {
   }
 
   @Put(':id/working-hours')
-  setWorkingHours(
+  public setWorkingHours(
     @CurrentUser() { user_id }: Auth,
     @Param() { id }: IdParamsDto,
     @Body() dto: SetWorkingHoursDto,

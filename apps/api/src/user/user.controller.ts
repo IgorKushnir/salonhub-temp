@@ -12,7 +12,7 @@ import {
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
 import type { AuthResultDto } from '../auth/dto/auth.dto';
 import { RateLimitGuard } from '../auth/rate-limit.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { RegisterUserDto, UpdateUserDto, type UserDto } from './dto/user.dto';
 import { UserService } from './user.service';
 
@@ -23,7 +23,7 @@ export class UserController {
 
   @Post()
   @UseGuards(RateLimitGuard)
-  register(
+  public register(
     @Body() dto: RegisterUserDto,
     @Headers('user-agent') device?: string,
   ): Promise<AuthResultDto> {
@@ -32,20 +32,20 @@ export class UserController {
 
   @Get('me')
   @UseGuards(AuthGuard)
-  get(@CurrentUser() { user_id }: Auth): Promise<UserDto> {
+  public get(@CurrentUser() { user_id }: Auth): Promise<UserDto> {
     return this.users.get(user_id);
   }
 
   @Patch('me')
   @UseGuards(AuthGuard)
-  update(@CurrentUser() { user_id }: Auth, @Body() dto: UpdateUserDto): Promise<UserDto> {
+  public update(@CurrentUser() { user_id }: Auth, @Body() dto: UpdateUserDto): Promise<UserDto> {
     return this.users.update(user_id, dto);
   }
 
   @Delete('me')
   @HttpCode(204)
   @UseGuards(AuthGuard)
-  async remove(@CurrentUser() { user_id }: Auth): Promise<void> {
+  public async remove(@CurrentUser() { user_id }: Auth): Promise<void> {
     await this.users.remove(user_id);
   }
 }

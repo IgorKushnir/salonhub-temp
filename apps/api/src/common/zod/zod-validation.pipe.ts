@@ -10,7 +10,7 @@ import { isZodDto } from './create-zod-dto';
 /** Parses every parameter typed with a `createZodDto` class; other parameters pass through. */
 @Injectable()
 export class ZodValidationPipe implements PipeTransform {
-  transform(value: unknown, { metatype }: ArgumentMetadata): unknown {
+  public transform(value: unknown, { metatype }: ArgumentMetadata): unknown {
     if (!isZodDto(metatype)) return value;
     const result = metatype.schema.safeParse(value);
     if (result.success) return result.data;

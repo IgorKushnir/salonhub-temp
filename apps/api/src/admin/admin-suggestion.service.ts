@@ -5,20 +5,26 @@ import {
   type Paginated,
   type SuggestionDecision,
 } from '@salonhub/shared';
-import { DataSource, type EntityManager, IsNull, LessThan } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { BusinessAccessService } from '../business/business-access.service';
-import { findOtherGroup } from '../catalog-suggestion/other-group';
+import { CatalogSuggestionRepository } from '../catalog-suggestion/catalog-suggestion.repository';
+import { CatalogRepository } from '../catalog/catalog.repository';
 import { conflict, notFound, unprocessable } from '../common/errors';
-import { CatalogSuggestion, Category, Procedure, ProcedureGroup } from '../database/entities';
+import { CatalogSuggestion } from '../database/entities';
 import { otherGroup } from '../database/seed-data';
 import { violatedUnique } from '../database/unique-violation';
+import { ProcedureRepository } from '../procedure/procedure.repository';
 import type { PaginationDto } from './dto/admin.dto';
+import type { CatalogAddition, SuggestionResult } from './types/admin-suggestion.types';
 
-type Addition = Omit<Extract<SuggestionDecision, { action: 'ADD' }>, 'action'>;
-/** What the business should use, new or already existing. */
-type Result = Pick<CatalogSuggestion, 'result_category_id' | 'result_group_id'>;
-const categoryResult = (id: string): Result => ({ result_category_id: id, result_group_id: null });
-const groupResult = (id: string): Result => ({ result_category_id: null, result_group_id: id });
+const categoryResult = (id: string): SuggestionResult => ({
+  result_category_id: id,
+  result_group_id: null,
+});
+const groupResult = (id: string): SuggestionResult => ({
+  result_category_id: null,
+  result_group_id: id,
+});
 
 const SLUG_CONSTRAINTS = ['uq_categories_slug', 'uq_procedure_groups_category_id_slug'];
 function slugTaken(error: unknown): never {
@@ -34,28 +40,20 @@ export class AdminSuggestionService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly access: BusinessAccessService,
+    private readonly catalogSuggestionRepository: CatalogSuggestionRepository,
+    private readonly catalogRepository: CatalogRepository,
+    private readonly procedureRepository: ProcedureRepository,
   ) {}
 
   /** The oldest first. Of the business only the name: it may be a draft nobody else has seen. */
-  async listPending({ page, page_size }: PaginationDto): Promise<Paginated<AdminSuggestion>> {
-    const node = { id: true, name: true } as const;
-    const [suggestions, total] = await this.dataSource.manager.findAndCount(CatalogSuggestion, {
-      where: { status: 'PENDING', business: { deleted_at: IsNull() } },
-      relations: { business: true, category: true, nearest_category: true },
-      select: {
-        id: true,
-        kind: true,
-        name: true,
-        comment: true,
-        created_at: true,
-        business: node,
-        category: node,
-        nearest_category: node,
-      },
-      order: { created_at: 'ASC', id: 'ASC' },
-      take: page_size,
-      skip: (page - 1) * page_size,
-    });
+  public async listPending({
+    page,
+    page_size,
+  }: PaginationDto): Promise<Paginated<AdminSuggestion>> {
+    const [suggestions, total] = await this.catalogSuggestionRepository.findPendingPage(
+      this.dataSource.manager,
+      { page, page_size },
+    );
     const items = suggestions.map((suggestion) =>
       AdminSuggestionSchema.parse({
         ...suggestion,
@@ -70,7 +68,7 @@ export class AdminSuggestionService {
    * The business is locked before the suggestion, as when a procedure is saved: a procedure saved at
    * the same moment is either moved here or already sees the answer.
    */
-  decide(
+  public decide(
     admin_id: string,
     id: string,
     decision: SuggestionDecision,
@@ -78,14 +76,10 @@ export class AdminSuggestionService {
   ): Promise<void> {
     return this.dataSource
       .transaction(async (manager) => {
-        const live = { id, business: { deleted_at: IsNull() } };
-        const found = await manager.findOneBy(CatalogSuggestion, live);
+        const found = await this.catalogSuggestionRepository.findById(manager, id);
         if (!found) throw notFound('Suggestion');
         await this.access.lock(manager, found.business_id);
-        const suggestion = await manager.findOne(CatalogSuggestion, {
-          where: { id },
-          lock: { mode: 'pessimistic_write' },
-        });
+        const suggestion = await this.catalogSuggestionRepository.lockById(manager, id);
         if (!suggestion) throw notFound('Suggestion');
         if (suggestion.status !== 'PENDING') {
           throw conflict('SUGGESTION_DECIDED', 'The suggestion was already answered');
@@ -93,14 +87,22 @@ export class AdminSuggestionService {
         const answer = { decided_at: now, decided_by: admin_id };
         if (decision.action === 'REJECT') {
           const { reason } = decision;
-          await manager.update(CatalogSuggestion, id, { ...answer, status: 'REJECTED', reason });
+          await this.catalogSuggestionRepository.update(manager, id, {
+            ...answer,
+            status: 'REJECTED',
+            reason,
+          });
           return;
         }
         const result =
           decision.action === 'ADD'
             ? await this.add(manager, suggestion, decision)
             : await this.findExisting(manager, suggestion, decision.target_id);
-        await manager.update(CatalogSuggestion, id, { ...answer, status: 'APPROVED', ...result });
+        await this.catalogSuggestionRepository.update(manager, id, {
+          ...answer,
+          status: 'APPROVED',
+          ...result,
+        });
         await this.moveProcedures(manager, id, result);
       })
       .catch(slugTaken);
@@ -110,36 +112,39 @@ export class AdminSuggestionService {
   private async moveProcedures(
     manager: EntityManager,
     suggestion_id: string,
-    { result_category_id, result_group_id }: Result,
+    { result_category_id, result_group_id }: SuggestionResult,
   ): Promise<void> {
     let group_id = result_group_id;
     if (result_category_id) {
-      const other = await findOtherGroup(manager, result_category_id);
+      const other = await this.catalogRepository.findOtherGroup(manager, result_category_id);
       if (other?.is_active) group_id = other.id;
     }
     if (!group_id) throw unprocessable('RESULT_NOT_AVAILABLE', 'This entry cannot be used');
-    await manager.update(Procedure, { suggestion_id }, { group_id, suggestion_id: null });
+    await this.procedureRepository.moveFromSuggestion(manager, suggestion_id, group_id);
   }
 
   private add(
     manager: EntityManager,
     { category_id }: CatalogSuggestion,
-    { name, slug }: Addition,
-  ): Promise<Result> {
+    { name, slug }: CatalogAddition,
+  ): Promise<SuggestionResult> {
     return category_id
       ? this.addGroup(manager, category_id, { name, slug })
       : this.addCategory(manager, { name, slug });
   }
 
   /** At the end of the catalog, with the group `other`: a category without groups is of no use. */
-  private async addCategory(manager: EntityManager, node: Addition): Promise<Result> {
-    // Two additions at once would otherwise get the same place.
-    await manager.query(`SELECT pg_advisory_xact_lock(hashtext('salonhub-categories'))`);
-    const last = await manager.maximum(Category, 'sort', {});
-    const { id } = await manager.save(
-      manager.create(Category, { ...node, sort: (last ?? -1) + 1 }),
-    );
-    await manager.insert(ProcedureGroup, { ...otherGroup, category_id: id });
+  private async addCategory(
+    manager: EntityManager,
+    node: CatalogAddition,
+  ): Promise<SuggestionResult> {
+    await this.catalogRepository.lockCategoryOrder(manager);
+    const last = await this.catalogRepository.findLastCategorySort(manager);
+    const { id } = await this.catalogRepository.createCategory(manager, {
+      ...node,
+      sort: (last ?? -1) + 1,
+    });
+    await this.catalogRepository.createGroup(manager, { ...otherGroup, category_id: id });
     return categoryResult(id);
   }
 
@@ -147,20 +152,18 @@ export class AdminSuggestionService {
   private async addGroup(
     manager: EntityManager,
     category_id: string,
-    node: Addition,
-  ): Promise<Result> {
-    const category = await manager.findOne(Category, {
-      where: { id: category_id, is_active: true },
-      lock: { mode: 'for_no_key_update' },
-    });
+    node: CatalogAddition,
+  ): Promise<SuggestionResult> {
+    const category = await this.catalogRepository.lockActiveCategory(manager, category_id);
     if (!category) throw unprocessable('CATEGORY_NOT_AVAILABLE', 'The category is not available');
-    const before = { category_id, sort: LessThan(otherGroup.sort) };
-    const last = await manager.maximum(ProcedureGroup, 'sort', before);
+    const last = await this.catalogRepository.findLastGroupSort(manager, category_id);
     // Never on the place of `other`, however many groups there are.
     const sort = Math.min((last ?? -1) + 1, otherGroup.sort - 1);
-    const { id } = await manager.save(
-      manager.create(ProcedureGroup, { ...node, category_id, sort }),
-    );
+    const { id } = await this.catalogRepository.createGroup(manager, {
+      ...node,
+      category_id,
+      sort,
+    });
     return groupResult(id);
   }
 
@@ -169,15 +172,11 @@ export class AdminSuggestionService {
     manager: EntityManager,
     { kind }: CatalogSuggestion,
     id: string,
-  ): Promise<Result> {
+  ): Promise<SuggestionResult> {
     const found =
       kind === 'CATEGORY'
-        ? await manager.existsBy(Category, { id, is_active: true })
-        : await manager.existsBy(ProcedureGroup, {
-            id,
-            is_active: true,
-            category: { is_active: true },
-          });
+        ? await this.catalogRepository.existsActiveCategory(manager, id)
+        : await this.catalogRepository.existsActiveGroup(manager, id);
     if (!found) throw unprocessable('RESULT_NOT_AVAILABLE', 'This entry cannot be used');
     return kind === 'CATEGORY' ? categoryResult(id) : groupResult(id);
   }

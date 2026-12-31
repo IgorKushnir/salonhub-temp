@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { AuthGuard, CurrentUser } from '../auth/auth.guard';
-import type { Auth } from '../auth/token.service';
+import type { Auth } from '../auth/types/auth.types';
 import { BusinessItemParamsDto, BusinessParamsDto } from '../common/dto/id-params.dto';
 import {
   CreateEmployeeDto,
@@ -30,7 +30,7 @@ export class EmployeeController {
   ) {}
 
   @Get()
-  list(
+  public list(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
   ): Promise<StaffEmployeeDto[]> {
@@ -38,7 +38,7 @@ export class EmployeeController {
   }
 
   @Post()
-  create(
+  public create(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id }: BusinessParamsDto,
     @Body() dto: CreateEmployeeDto,
@@ -47,7 +47,7 @@ export class EmployeeController {
   }
 
   @Get(':id')
-  get(
+  public get(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<StaffEmployeeDto> {
@@ -55,7 +55,7 @@ export class EmployeeController {
   }
 
   @Patch(':id')
-  update(
+  public update(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
     @Body() dto: UpdateEmployeeDto,
@@ -65,7 +65,7 @@ export class EmployeeController {
 
   @Delete(':id')
   @HttpCode(204)
-  remove(
+  public remove(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<void> {
@@ -73,7 +73,7 @@ export class EmployeeController {
   }
 
   @Post(':id/invite')
-  invite(
+  public invite(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<CreatedInviteDto> {
@@ -82,7 +82,7 @@ export class EmployeeController {
 
   @Delete(':id/invite')
   @HttpCode(204)
-  revokeInvite(
+  public revokeInvite(
     @CurrentUser() { user_id }: Auth,
     @Param() { business_id, id }: BusinessItemParamsDto,
   ): Promise<void> {

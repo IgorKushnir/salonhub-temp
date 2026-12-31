@@ -10,11 +10,24 @@ import { Business } from './business.entity';
   '"is_closed" OR ("opens_at" IS NOT NULL AND "closes_at" IS NOT NULL AND "opens_at" < "closes_at")',
 )
 export class BusinessWorkingHour {
-  @PrimaryGeneratedColumn('uuid') id!: string;
-  @Column({ type: 'uuid' }) business_id!: string;
-  @BelongsTo(() => Business, 'business_id', 'CASCADE') business?: Business;
-  @Column({ type: 'integer' }) weekday!: number;
-  @Column({ type: 'time', nullable: true, transformer: timeTransformer }) opens_at!: string | null;
-  @Column({ type: 'time', nullable: true, transformer: timeTransformer }) closes_at!: string | null;
-  @Column({ type: 'boolean', default: false }) is_closed!: boolean;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ type: 'uuid' })
+  business_id!: string;
+
+  @BelongsTo(() => Business, 'business_id', 'CASCADE')
+  business?: Business;
+
+  @Column({ type: 'integer' })
+  weekday!: number;
+
+  @Column({ type: 'time', nullable: true, transformer: timeTransformer })
+  opens_at!: string | null;
+
+  @Column({ type: 'time', nullable: true, transformer: timeTransformer })
+  closes_at!: string | null;
+
+  @Column({ type: 'boolean', default: false })
+  is_closed!: boolean;
 }
