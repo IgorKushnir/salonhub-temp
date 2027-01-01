@@ -50,6 +50,11 @@ export async function startApi(env: Record<string, string> = {}) {
     // Never the real key of the developer.
     GEOAPIFY_API_KEY: '',
     SMS_SENDER: '',
+    // Never the real bucket.
+    S3_ENDPOINT: '',
+    S3_BUCKET: '',
+    S3_ACCESS_KEY_ID: '',
+    S3_SECRET_ACCESS_KEY: '',
     ...env,
   });
   const restore = () => {

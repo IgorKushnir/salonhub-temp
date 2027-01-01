@@ -18,6 +18,7 @@ import { MediaService } from './media/media.service';
 import { NotificationService } from './notification/notification.service';
 import { OtpService } from './otp/otp.service';
 import { ProcedureService } from './procedure/procedure.service';
+import { S3Module } from './providers/s3/s3.module';
 import { RepositoriesModule } from './repositories.module';
 import { ReviewService } from './review/review.service';
 import { AvailabilityService } from './schedule/availability.service';
@@ -52,7 +53,7 @@ const services = [
 
 /** Rules of the domain. Feature modules with endpoints build on these services. */
 @Module({
-  imports: [RepositoriesModule],
+  imports: [RepositoriesModule, S3Module],
   providers: [
     ...services,
     {
